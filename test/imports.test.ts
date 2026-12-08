@@ -1,0 +1,37 @@
+// `.` and `./testing` run without React or the UI library: nothing they reach imports the views.
+import { readFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+
+const src = join(import.meta.dirname, "..", "src");
+const IMPORT = /^(?:import|export)\b[^;]*?from\s+"([^"]+)"/gms;
+
+function specifiers(file: string): string[] {
+  return [...readFileSync(file, "utf8").matchAll(IMPORT)].map((m) => m[1]);
+}
+
+/** Every file an entry reaches through relative imports, and every package it names. */
+function reach(entry: string): { files: Set<string>; packages: Set<string> } {
+  const files = new Set<string>();
+  const packages = new Set<string>();
+  const queue = [entry];
+  for (let file = queue.pop(); file !== undefined; file = queue.pop()) {
+    if (files.has(file)) continue;
+    files.add(file);
+    const named = specifiers(file);
+    for (const specifier of named.filter((s) => !s.startsWith("."))) packages.add(specifier);
+    queue.push(
+      ...named.filter((s) => s.startsWith(".")).map((s) => `${resolve(dirname(file), s)}.ts`),
+    );
+  }
+  return { files, packages };
+}
+
+describe("entries without views", () => {
+  it.each(["index.ts", "testing/index.ts"])("%s reaches no React, UI library or view", (entry) => {
+    const { files, packages } = reach(join(src, entry));
+    expect([...packages]).toEqual([]);
+    expect([...files].filter((f) => f.includes(`${src}/presentation`))).toEqual([]);
+    expect(files.size).toBeGreaterThan(5);
+  });
+});

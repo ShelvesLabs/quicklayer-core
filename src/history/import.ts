@@ -1,0 +1,213 @@
+// Reads QuickLayer's own export back. Every field is checked and an entry that fails is skipped,
+// never repaired: a missing session can be imported later, a wrong one cannot be told from play.
+import { isAppId, isHexId } from "../sessions/events";
+import {
+  DEFAULT_BUILDER_OPTIONS,
+  type BatteryReading,
+  type Session,
+  type SessionFlags,
+} from "../sessions/sessions";
+import { DAY, SECOND } from "../shared/time";
+import { dailyKey, isObject, type DailyAggregate } from "./records";
+
+export interface ImportedSession {
+  /** Under the entry's own id, with its device and the observed time. */
+  readonly session: Session;
+  /** The time the user set, for an entry whose source is manual. */
+  readonly correctedMs?: number;
+}
+
+export interface ExportFile {
+  readonly sessions: readonly ImportedSession[];
+  readonly daily: readonly DailyAggregate[];
+  readonly malformed: number;
+}
+
+const MARKS = new Map<unknown, keyof SessionFlags>([
+  ["start-uncertain", "startUncertain"],
+  ["end-uncertain", "endUncertain"],
+  ["sleep-uncertain", "suspendUncertain"],
+  ["capped", "capped"],
+  ["clock-adjusted", "clockAdjusted"],
+]);
+
+const MAX_SECONDS = DEFAULT_BUILDER_OPTIONS.maxSessionMs / SECOND;
+
+const instant = (v: unknown) =>
+  typeof v === "string" && v.endsWith("Z") ? Date.parse(v) : Number.NaN;
+const isCount = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 0;
+const isLevel = (v: unknown) => typeof v === "number" && v >= 0 && v <= 100;
+const isName = (v: unknown) => v === undefined || typeof v === "string";
+const isAccount = (v: unknown): v is string | null => v === null || isHexId(v);
+
+function battery(v: unknown): BatteryReading | null | undefined {
+  if (v === undefined) return undefined;
+  if (!isObject(v) || !isLevel(v.from) || !isLevel(v.to)) return null;
+  if (v.state !== "charge" && v.state !== "discharge") return null;
+  return { state: v.state, from: v.from as number, to: v.to as number };
+}
+
+function flags(v: unknown): SessionFlags | null {
+  if (!Array.isArray(v) || v.some((mark) => !MARKS.has(mark))) return null;
+  return Object.fromEntries(v.map((mark) => [MARKS.get(mark), true]));
+}
+
+type Entry = Record<string, unknown>;
+
+/** The device an entry's id starts with, or nothing when the id is not text. */
+const deviceOf = (id: unknown) => (typeof id === "string" ? id.slice(0, 32) : "");
+const isSeconds = (v: unknown): v is number => isCount(v) && v <= MAX_SECONDS;
+const isSessionId = (id: unknown) =>
+  isHexId(deviceOf(id)) && (id as string).length > 33 && (id as string)[32] === "/";
+const isSource = (v: unknown) => v === "observed" || v === "manual";
+
+function validSession(e: Entry, start: number, end: number): boolean {
+  return (
+    isSessionId(e.id) &&
+    isAppId(e.appId) &&
+    isName(e.name) &&
+    start <= end &&
+    isSeconds(e.activeSeconds) &&
+    isSeconds(e.observedSeconds) &&
+    isSource(e.source) &&
+    isAccount(e.account)
+  );
+}
+
+function sessionOf(
+  e: Entry,
+  start: number,
+  end: number,
+  marks: SessionFlags,
+  reading?: BatteryReading,
+): Session {
+  return {
+    id: e.id as string,
+    appId: e.appId as number,
+    ...(e.name !== undefined ? { name: e.name as string } : {}),
+    ...(e.account ? { account: e.account as string } : {}),
+    device: deviceOf(e.id),
+    start,
+    end,
+    activeMs: (e.observedSeconds as number) * SECOND,
+    idleMs: 0,
+    uncertainMs: 0,
+    interruptions: 0,
+    restarts: 0,
+    resumed: false,
+    endReason: "stop",
+    flags: marks,
+    ...(reading ? { battery: reading } : {}),
+    firstSeq: 0,
+    lastSeq: 0,
+    originSeq: 0,
+  };
+}
+
+function session(e: Entry): ImportedSession | null {
+  if (e.kind !== "session") return null;
+  const [start, end] = [instant(e.start), instant(e.end)];
+  const marks = flags(e.marks);
+  const reading = battery(e.battery);
+  if (!validSession(e, start, end) || !marks || reading === null) return null;
+  return {
+    session: sessionOf(e, start, end, marks, reading),
+    ...(e.source === "manual" ? { correctedMs: (e.activeSeconds as number) * SECOND } : {}),
+  };
+}
+
+const dayOf = (v: unknown) =>
+  typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v)
+    ? Date.parse(`${v}T00:00:00Z`) / DAY
+    : Number.NaN;
+
+function validDaily(e: Entry, day: number, start: number, end: number): boolean {
+  return (
+    isHexId(deviceOf(e.id)) &&
+    isAppId(e.appId) &&
+    isName(e.name) &&
+    Number.isInteger(day) &&
+    start <= end &&
+    isAccount(e.account) &&
+    isCount(e.sessions) &&
+    e.sessions > 0 &&
+    isCount(e.activeSeconds) &&
+    (e.corrected === undefined || isCount(e.corrected))
+  );
+}
+
+function dailyOf(
+  e: Entry,
+  key: Pick<DailyAggregate, "appId" | "day" | "account" | "device">,
+  start: number,
+  end: number,
+): DailyAggregate {
+  const activeMs = (e.activeSeconds as number) * SECOND;
+  const sessions = e.sessions as number;
+  return {
+    appId: key.appId,
+    day: key.day,
+    ...(key.account ? { account: key.account } : {}),
+    device: key.device,
+    ...(e.name !== undefined ? { name: e.name as string } : {}),
+    start,
+    end,
+    sessions,
+    activeMs,
+    // The file has neither the longest session nor the continued ones: the mean is the most a
+    // day's total can say about the first, and nothing about the second.
+    longestMs: Math.round(activeMs / sessions),
+    continued: 0,
+    ...(e.corrected ? { corrected: e.corrected as number } : {}),
+  };
+}
+
+function daily(e: Entry): DailyAggregate | null {
+  const day = dayOf(e.day);
+  const [start, end] = [instant(e.start), instant(e.end)];
+  if (!validDaily(e, day, start, end)) return null;
+  const key = {
+    appId: e.appId as number,
+    day,
+    account: (e.account as string | null) ?? undefined,
+    device: deviceOf(e.id),
+  };
+  return e.id === dailyKey(key) ? dailyOf(e, key, start, end) : null;
+}
+
+function parsed(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+}
+
+function isHistoryDoc(doc: unknown): doc is { readonly entries: readonly unknown[] } {
+  return (
+    isObject(doc) &&
+    doc.format === "quicklayer-history" &&
+    doc.version === 1 &&
+    doc.durationUnit === "seconds" &&
+    isHexId(doc.device) &&
+    Array.isArray(doc.entries)
+  );
+}
+
+function readEntry(entry: unknown): ImportedSession | DailyAggregate | null {
+  if (!isObject(entry)) return null;
+  return entry.kind === "daily" ? daily(entry) : session(entry);
+}
+
+/** The entries of an export's text, or null when the text is not a QuickLayer history. */
+export function readExport(text: string): ExportFile | null {
+  const doc = parsed(text);
+  if (!isHistoryDoc(doc)) return null;
+  const reads = doc.entries.map(readEntry);
+  const kept = reads.filter((read) => read !== null);
+  return {
+    sessions: kept.filter((read): read is ImportedSession => "session" in read),
+    daily: kept.filter((read): read is DailyAggregate => !("session" in read)),
+    malformed: reads.length - kept.length,
+  };
+}

@@ -1,0 +1,113 @@
+{
+  "name": "@shelveslabs/quicklayer-core",
+  "version": "0.0.0",
+  "description": "QuickLayer's core: play sessions from app events, a bounded local history with export and import, ranked context cards with their reasons, statistics summaries and the engine that joins them through small ports.",
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./testing": {
+      "import": {
+        "types": "./dist/testing.d.ts",
+        "default": "./dist/testing.js"
+      },
+      "require": {
+        "types": "./dist/testing.d.cts",
+        "default": "./dist/testing.cjs"
+      }
+    },
+    "./presentation": {
+      "import": {
+        "types": "./dist/presentation.d.ts",
+        "default": "./dist/presentation.js"
+      },
+      "require": {
+        "types": "./dist/presentation.d.cts",
+        "default": "./dist/presentation.cjs"
+      }
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "PROVENANCE.md"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.test.json",
+    "lint": "biome lint",
+    "format": "biome format --write",
+    "format:check": "biome format",
+    "test": "vitest run --project unit --project presentation",
+    "test:coverage": "vitest run --project unit --project presentation --coverage",
+    "check:pack": "publint && attw --pack . --profile node16 --entrypoints . ./testing ./presentation && vitest run --project package",
+    "check": "pnpm run format:check && pnpm run typecheck && pnpm run lint && pnpm run test:coverage"
+  },
+  "keywords": [
+    "games",
+    "play-time",
+    "sessions",
+    "history",
+    "statistics"
+  ],
+  "author": "Jonathan Santos",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/shelveslabs/quicklayer-core.git"
+  },
+  "bugs": {
+    "url": "https://github.com/shelveslabs/quicklayer-core/issues"
+  },
+  "homepage": "https://github.com/shelveslabs/quicklayer-core#readme",
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "peerDependencies": {
+    "@shelveslabs/ui": "*",
+    "react": ">=18"
+  },
+  "peerDependenciesMeta": {
+    "@shelveslabs/ui": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@arethetypeswrong/cli": "^0.18.5",
+    "@biomejs/biome": "~2.6.7",
+    "@shelveslabs/ui": "link:../ui",
+    "@types/node": "^26.6.6",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@typescript/native": "npm:typescript@^7.0.2",
+    "@vitest/coverage-v8": "^5.1.0",
+    "jsdom": "^31.0.1",
+    "publint": "^0.3.25",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tsdown": "^0.23.7",
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "vitest": "^5.1.0"
+  },
+  "packageManager": "pnpm@12.21.0"
+}

@@ -1,0 +1,529 @@
+{
+  "en": {
+    "explanation.duration.under-minute": "under a minute",
+    "explanation.duration.minutes": "{count} min",
+    "explanation.duration.hours": "{count} h",
+    "explanation.duration.half-hours": "{count}.5 h",
+    "explanation.sessions-week": {
+      "cardinal": {
+        "one": "Played once this week",
+        "=2": "Played twice this week",
+        "other": "Played {count} times this week"
+      }
+    },
+    "explanation.days-week": {
+      "cardinal": {
+        "one": "on {count} day this week",
+        "other": "on {count} days this week"
+      }
+    },
+    "explanation.time-week": "about {duration} this week",
+    "explanation.time-total": "about {duration} in total",
+    "explanation.last-played": {
+      "cardinal": {
+        "=0": "Played today",
+        "=1": "Played yesterday",
+        "one": "Played {count} day ago",
+        "other": "Played {count} days ago"
+      }
+    },
+    "explanation.resumed": {
+      "cardinal": {
+        "one": "picked up again once",
+        "=2": "picked up again twice",
+        "other": "picked up again {count} times"
+      }
+    },
+    "explanation.current.unknown": "Started before capture began",
+    "explanation.current.about": "About {duration} so far",
+    "explanation.current.exact": "{duration} so far",
+    "explanation.current.place": {
+      "ordinal": {
+        "one": "{count}st session this week",
+        "two": "{count}nd session this week",
+        "few": "{count}rd session this week",
+        "other": "{count}th session this week"
+      }
+    },
+    "explanation.separator": " · ",
+    "overlay.card.current": "Current session",
+    "overlay.card.recent": "Recently",
+    "overlay.card.unknown-app": "App {id}",
+    "overlay.quiet.title": "QuickLayer",
+    "overlay.quiet.paused": "Capture is paused. Nothing new is being remembered.",
+    "overlay.quiet.capture-unavailable": "Play tracking is not available on this system yet.",
+    "overlay.quiet.no-data": "Play something and it will show up here.",
+    "overlay.quiet.thin-evidence": "Not enough play yet to say what matters.",
+    "panel.capture.starting": "Capture starting",
+    "panel.capture.running": "Capture on",
+    "panel.capture.paused": "Capture paused",
+    "panel.capture.unavailable": "Capture not available",
+    "panel.capture.unavailable-detail": "This system does not report game start and stop yet",
+    "panel.capture.sessions": {
+      "cardinal": {
+        "one": "{count} session in the last 30 days",
+        "other": "{count} sessions in the last 30 days"
+      }
+    },
+    "panel.display.label": "Card layout",
+    "panel.display.stack": "Stack",
+    "panel.display.list": "List",
+    "panel.display.grid": "Grid",
+    "panel.privacy.title": "Privacy",
+    "panel.privacy.note": "Everything stays on this device. Nothing is sent anywhere.",
+    "panel.pause.label": "Pause capture",
+    "panel.pause.description": "Stop remembering new sessions",
+    "panel.storage.label": "Saved",
+    "panel.storage.persistent": "On this device",
+    "panel.storage.memory": "Until restart (no storage)",
+    "panel.storage.read-only": "Read-only (saved by a newer version)",
+    "panel.accounts.label": "Steam accounts",
+    "panel.accounts.value": "One history for all",
+    "panel.export.button": "Export history",
+    "panel.export.saved": "Saved as {name}",
+    "panel.import.button": "Import history",
+    "panel.import.added": "Sessions imported: {sessions} · daily totals: {daily}",
+    "panel.import.malformed": {
+      "cardinal": {
+        "one": "{count} entry not understood",
+        "other": "{count} entries not understood"
+      }
+    },
+    "panel.import.nothing": "Nothing new in this file",
+    "panel.import.unreadable": "Not a QuickLayer history file",
+    "panel.import.read-only": "This history is read-only",
+    "panel.delete.button": "Delete history",
+    "panel.delete.title": "Delete {name} history?",
+    "panel.delete.description": "Every remembered session on this device is deleted. This cannot be undone.",
+    "panel.delete.confirm": "Delete",
+    "panel.delete.cancel": "Cancel",
+    "panel.stats.title": "Statistics",
+    "panel.stats.subtitle": "Play time by game and period",
+    "stats.back": "Back",
+    "stats.periods": "Period",
+    "stats.period.today": "Today",
+    "stats.period.week": "This week",
+    "stats.period.month": "Last 30 days",
+    "stats.period.quarter": "Last 90 days",
+    "stats.period.range": "Range",
+    "stats.range.from": "From",
+    "stats.range.to": "To",
+    "stats.now.label": "Now playing",
+    "stats.now.none": "Nothing running",
+    "stats.totals.time": "Play time",
+    "stats.totals.sessions": "Sessions",
+    "stats.totals.games": "Games",
+    "stats.note.estimated": "Some time is estimated",
+    "stats.note.overlap": "Two games at once count once",
+    "stats.games.title": "By game",
+    "stats.games.empty": "No play in this period",
+    "stats.games.sessions": {
+      "cardinal": {
+        "one": "{count} session",
+        "other": "{count} sessions"
+      }
+    },
+    "stats.asof": "As of {time}",
+    "stats.duration.exact": "{hours} h {minutes} min",
+    "stats.detail.client": "On Steam: {duration} on every device",
+    "stats.detail.sessions": "Sessions",
+    "stats.detail.daily": "Daily totals",
+    "stats.detail.daily-row": {
+      "cardinal": {
+        "one": "Daily total · {count} session",
+        "other": "Daily total · {count} sessions"
+      }
+    },
+    "stats.detail.empty": "No sessions kept for this period",
+    "stats.source.observed": "Observed",
+    "stats.source.corrected": "Corrected (observed {duration})",
+    "stats.device.this": "This device",
+    "stats.device.other": "Another device",
+    "stats.account.this": "This account",
+    "stats.account.other": "Another account",
+    "stats.account.none": "No account",
+    "stats.mark.start": "Start not captured",
+    "stats.mark.end": "End not captured",
+    "stats.mark.sleep": "Sleep not seen cleanly",
+    "stats.battery.used": "Battery: used {percent}%",
+    "stats.battery.charging": "Battery: charging",
+    "stats.battery.none": "No battery reading",
+    "stats.correct.title": "Correct duration",
+    "stats.correct.minutes": "Time played",
+    "stats.correct.save": "Save",
+    "stats.correct.cancel": "Cancel"
+  },
+  "pt": {
+    "explanation.duration.under-minute": "menos de um minuto",
+    "explanation.duration.minutes": "{count} min",
+    "explanation.duration.hours": "{count} h",
+    "explanation.duration.half-hours": "{count},5 h",
+    "explanation.sessions-week": {
+      "cardinal": {
+        "one": "Jogou uma vez esta semana",
+        "=2": "Jogou duas vezes esta semana",
+        "other": "Jogou {count} vezes esta semana"
+      }
+    },
+    "explanation.days-week": {
+      "cardinal": {
+        "one": "em {count} dia esta semana",
+        "other": "em {count} dias esta semana"
+      }
+    },
+    "explanation.time-week": "cerca de {duration} esta semana",
+    "explanation.time-total": "cerca de {duration} no total",
+    "explanation.last-played": {
+      "cardinal": {
+        "=0": "Jogou hoje",
+        "=1": "Jogou ontem",
+        "one": "Jogou há {count} dia",
+        "other": "Jogou há {count} dias"
+      }
+    },
+    "explanation.resumed": {
+      "cardinal": {
+        "one": "voltou a jogar uma vez",
+        "=2": "voltou a jogar duas vezes",
+        "other": "voltou a jogar {count} vezes"
+      }
+    },
+    "explanation.current.unknown": "Começou antes do início da captura",
+    "explanation.current.about": "Cerca de {duration} até agora",
+    "explanation.current.exact": "{duration} até agora",
+    "explanation.current.place": {
+      "ordinal": {
+        "other": "{count}ª sessão esta semana"
+      }
+    },
+    "explanation.separator": " · ",
+    "overlay.card.current": "Sessão atual",
+    "overlay.card.recent": "Recentemente",
+    "overlay.card.unknown-app": "App {id}",
+    "overlay.quiet.title": "QuickLayer",
+    "overlay.quiet.paused": "A captura está pausada. Nada novo está sendo lembrado.",
+    "overlay.quiet.capture-unavailable": "O registro das sessões de jogo ainda não está disponível neste sistema.",
+    "overlay.quiet.no-data": "Jogue alguma coisa e ela vai aparecer aqui.",
+    "overlay.quiet.thin-evidence": "Ainda falta jogar um pouco mais para dizer o que importa.",
+    "panel.capture.starting": "Iniciando a captura",
+    "panel.capture.running": "Captura ativa",
+    "panel.capture.paused": "Captura pausada",
+    "panel.capture.unavailable": "Captura indisponível",
+    "panel.capture.unavailable-detail": "Este sistema ainda não informa quando um jogo abre ou fecha",
+    "panel.capture.sessions": {
+      "cardinal": {
+        "=0": "Nenhuma sessão nos últimos 30 dias",
+        "one": "{count} sessão nos últimos 30 dias",
+        "other": "{count} sessões nos últimos 30 dias"
+      }
+    },
+    "panel.display.label": "Disposição dos cartões",
+    "panel.display.stack": "Pilha",
+    "panel.display.list": "Lista",
+    "panel.display.grid": "Grade",
+    "panel.privacy.title": "Privacidade",
+    "panel.privacy.note": "Tudo fica neste dispositivo. Nada é enviado a lugar nenhum.",
+    "panel.pause.label": "Pausar a captura",
+    "panel.pause.description": "Parar de lembrar novas sessões",
+    "panel.storage.label": "Salvo",
+    "panel.storage.persistent": "Neste dispositivo",
+    "panel.storage.memory": "Até reiniciar (sem armazenamento)",
+    "panel.storage.read-only": "Somente leitura (salvo por uma versão mais nova)",
+    "panel.accounts.label": "Contas Steam",
+    "panel.accounts.value": "Um histórico para todas",
+    "panel.export.button": "Exportar o histórico",
+    "panel.export.saved": "Salvo como {name}",
+    "panel.import.button": "Importar um histórico",
+    "panel.import.added": "Sessões importadas: {sessions} · totais diários: {daily}",
+    "panel.import.malformed": {
+      "cardinal": {
+        "one": "{count} entrada não entendida",
+        "other": "{count} entradas não entendidas"
+      }
+    },
+    "panel.import.nothing": "Nada de novo neste arquivo",
+    "panel.import.unreadable": "Não é um arquivo de histórico do QuickLayer",
+    "panel.import.read-only": "Este histórico é somente leitura",
+    "panel.delete.button": "Apagar o histórico",
+    "panel.delete.title": "Apagar o histórico do {name}?",
+    "panel.delete.description": "Todas as sessões lembradas neste dispositivo serão apagadas. Isso não pode ser desfeito.",
+    "panel.delete.confirm": "Apagar",
+    "panel.delete.cancel": "Cancelar",
+    "panel.stats.title": "Estatísticas",
+    "panel.stats.subtitle": "Tempo de jogo por jogo e período",
+    "stats.back": "Voltar",
+    "stats.periods": "Período",
+    "stats.period.today": "Hoje",
+    "stats.period.week": "Esta semana",
+    "stats.period.month": "Últimos 30 dias",
+    "stats.period.quarter": "Últimos 90 dias",
+    "stats.period.range": "Intervalo",
+    "stats.range.from": "De",
+    "stats.range.to": "Até",
+    "stats.now.label": "Jogando agora",
+    "stats.now.none": "Nada aberto",
+    "stats.totals.time": "Tempo de jogo",
+    "stats.totals.sessions": "Sessões",
+    "stats.totals.games": "Jogos",
+    "stats.note.estimated": "Parte do tempo é estimada",
+    "stats.note.overlap": "Dois jogos ao mesmo tempo contam uma vez",
+    "stats.games.title": "Por jogo",
+    "stats.games.empty": "Sem jogo neste período",
+    "stats.games.sessions": {
+      "cardinal": {
+        "one": "{count} sessão",
+        "other": "{count} sessões"
+      }
+    },
+    "stats.asof": "Em {time}",
+    "stats.duration.exact": "{hours} h {minutes} min",
+    "stats.detail.client": "Na Steam: {duration} em todos os dispositivos",
+    "stats.detail.sessions": "Sessões",
+    "stats.detail.daily": "Totais diários",
+    "stats.detail.daily-row": {
+      "cardinal": {
+        "one": "Total do dia · {count} sessão",
+        "other": "Total do dia · {count} sessões"
+      }
+    },
+    "stats.detail.empty": "Nenhuma sessão guardada neste período",
+    "stats.source.observed": "Observado",
+    "stats.source.corrected": "Corrigido (observado {duration})",
+    "stats.device.this": "Este dispositivo",
+    "stats.device.other": "Outro dispositivo",
+    "stats.account.this": "Esta conta",
+    "stats.account.other": "Outra conta",
+    "stats.account.none": "Sem conta",
+    "stats.mark.start": "Início não capturado",
+    "stats.mark.end": "Fim não capturado",
+    "stats.mark.sleep": "Suspensão não vista com clareza",
+    "stats.battery.used": "Bateria: usou {percent}%",
+    "stats.battery.charging": "Bateria: carregando",
+    "stats.battery.none": "Sem leitura de bateria",
+    "stats.correct.title": "Corrigir duração",
+    "stats.correct.minutes": "Tempo jogado",
+    "stats.correct.save": "Salvar",
+    "stats.correct.cancel": "Cancelar"
+  },
+  "settings": {
+    "sections": [
+      {
+        "id": "cards",
+        "label": {
+          "en-US": "Cards",
+          "pt-BR": "Cartões"
+        },
+        "fields": [
+          {
+            "id": "showCards",
+            "type": "toggle",
+            "label": {
+              "en-US": "Show cards",
+              "pt-BR": "Mostrar cartões"
+            },
+            "description": {
+              "en-US": "Hide the cards and keep remembering sessions",
+              "pt-BR": "Esconder os cartões e continuar guardando as sessões"
+            },
+            "default": true
+          },
+          {
+            "id": "cardMode",
+            "type": "select",
+            "label": {
+              "en-US": "Layout",
+              "pt-BR": "Disposição"
+            },
+            "description": {
+              "en-US": "How the cards sit left of the menu: stacked in a block beside it, or a list or a grid across the whole area",
+              "pt-BR": "Como os cartões ficam à esquerda do menu: empilhados num bloco ao lado dele, ou em lista ou grade na área inteira"
+            },
+            "default": "stack",
+            "options": [
+              {
+                "value": "stack",
+                "label": {
+                  "en-US": "Stacked beside the menu",
+                  "pt-BR": "Empilhados ao lado do menu"
+                }
+              },
+              {
+                "value": "list",
+                "label": {
+                  "en-US": "Centered list",
+                  "pt-BR": "Lista centralizada"
+                }
+              },
+              {
+                "value": "grid",
+                "label": {
+                  "en-US": "Centered grid",
+                  "pt-BR": "Grade centralizada"
+                }
+              }
+            ]
+          },
+          {
+            "id": "gridSize",
+            "type": "select",
+            "label": {
+              "en-US": "Grid size",
+              "pt-BR": "Tamanho da grade"
+            },
+            "description": {
+              "en-US": "Grid layout only: the most blocks it shows",
+              "pt-BR": "Só na grade: o máximo de blocos que ela mostra"
+            },
+            "default": 4,
+            "options": [
+              {
+                "value": 2,
+                "label": {
+                  "en-US": "2 blocks (1 × 2)",
+                  "pt-BR": "2 blocos (1 × 2)"
+                }
+              },
+              {
+                "value": 3,
+                "label": {
+                  "en-US": "3 blocks (1 × 3)",
+                  "pt-BR": "3 blocos (1 × 3)"
+                }
+              },
+              {
+                "value": 4,
+                "label": {
+                  "en-US": "4 blocks (2 × 2)",
+                  "pt-BR": "4 blocos (2 × 2)"
+                }
+              },
+              {
+                "value": 6,
+                "label": {
+                  "en-US": "6 blocks (2 × 3)",
+                  "pt-BR": "6 blocos (2 × 3)"
+                }
+              }
+            ]
+          },
+          {
+            "id": "gridText",
+            "type": "select",
+            "label": {
+              "en-US": "Text in the grid",
+              "pt-BR": "Texto na grade"
+            },
+            "description": {
+              "en-US": "Grid layout only: where the text sits next to the big picture",
+              "pt-BR": "Só na grade: onde o texto fica em relação à imagem grande"
+            },
+            "default": "below",
+            "options": [
+              {
+                "value": "below",
+                "label": {
+                  "en-US": "Below the picture",
+                  "pt-BR": "Abaixo da imagem"
+                }
+              },
+              {
+                "value": "beside",
+                "label": {
+                  "en-US": "Beside the picture",
+                  "pt-BR": "Ao lado da imagem"
+                }
+              }
+            ]
+          },
+          {
+            "id": "showIcons",
+            "type": "toggle",
+            "label": {
+              "en-US": "Show icons",
+              "pt-BR": "Mostrar ícones"
+            },
+            "description": {
+              "en-US": "The game's art from your library, or an icon for the kind of card",
+              "pt-BR": "A arte do jogo da sua biblioteca, ou um ícone do tipo de cartão"
+            },
+            "default": true
+          },
+          {
+            "id": "showCurrentSession",
+            "type": "toggle",
+            "label": {
+              "en-US": "Show the game running now",
+              "pt-BR": "Mostrar o jogo aberto agora"
+            },
+            "description": {
+              "en-US": "Reserve the first card for the current session",
+              "pt-BR": "Reservar o primeiro cartão para a sessão atual"
+            },
+            "default": true
+          }
+        ]
+      },
+      {
+        "id": "history",
+        "label": {
+          "en-US": "History",
+          "pt-BR": "Histórico"
+        },
+        "fields": [
+          {
+            "id": "retentionDays",
+            "type": "select",
+            "label": {
+              "en-US": "Keep history for",
+              "pt-BR": "Guardar o histórico por"
+            },
+            "description": {
+              "en-US": "Finished sessions older than this are deleted from this device",
+              "pt-BR": "Sessões terminadas mais antigas que isso são apagadas deste dispositivo"
+            },
+            "default": 30,
+            "options": [
+              {
+                "value": 7,
+                "label": {
+                  "en-US": "7 days",
+                  "pt-BR": "7 dias"
+                }
+              },
+              {
+                "value": 30,
+                "label": {
+                  "en-US": "30 days",
+                  "pt-BR": "30 dias"
+                }
+              },
+              {
+                "value": 90,
+                "label": {
+                  "en-US": "90 days",
+                  "pt-BR": "90 dias"
+                }
+              }
+            ]
+          },
+          {
+            "id": "minSessionMinutes",
+            "type": "number",
+            "label": {
+              "en-US": "Ignore launches shorter than (minutes)",
+              "pt-BR": "Ignorar aberturas mais curtas que (minutos)"
+            },
+            "description": {
+              "en-US": "Shorter sessions are treated as accidental launches",
+              "pt-BR": "Sessões mais curtas contam como aberturas acidentais"
+            },
+            "default": 5,
+            "min": 1,
+            "max": 30,
+            "step": 1
+          }
+        ]
+      }
+    ]
+  }
+}

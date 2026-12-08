@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "release/**"]
+  pull_request:
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  node:
+    uses: shelveslabs/.github/.github/workflows/node-package.yml@main
+    with:
+      node-versions: '["26"]'
+      pack-checks: true
+      upload-tarball: true
+      siblings: "ui"
+      app-client-id: ${{ vars.ORG_BOT_CLIENT_ID }}
+    secrets:
+      app-private-key: ${{ secrets.ORG_BOT_PRIVATE_KEY }}
+
+  # Required status check: `ci / validate`.
+  validate:
+    name: ci / validate
+    needs: node
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          RESULT: ${{ needs.node.result }}
+        run: test "$RESULT" = "success"
+
+  # Required status check: `compliance / validate`.
+  compliance:
+    uses: shelveslabs/.github/.github/workflows/compliance.yml@main

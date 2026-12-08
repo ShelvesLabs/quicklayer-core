@@ -1,0 +1,103 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { REASONS_EN_US } from "../../src/index";
+import {
+  CATALOGS,
+  capacity,
+  createDisplay,
+  DEFAULT_DISPLAY,
+  DEFAULT_SETTINGS,
+  displayOptions,
+  isDense,
+  SETTINGS_DECLARATION,
+  VIEW_CATALOGS,
+  VIEWS_EN_US,
+} from "../../src/presentation/index";
+import { catalogProblems, texts } from "../catalogs";
+
+/** The texts recorded from the code the package came from, without the lines only an edition has. */
+const recorded = JSON.parse(
+  readFileSync(join(import.meta.dirname, "..", "fixtures", "equivalence", "texts.json"), "utf8"),
+);
+
+describe("the views' texts", () => {
+  it("ship complete catalogs with no plugin or loader vocabulary", () => {
+    expect(catalogProblems(VIEWS_EN_US, VIEW_CATALOGS)).toEqual([]);
+    const words = VIEW_CATALOGS.flatMap((c) => Object.values(c.messages).flatMap(texts));
+    expect(words.filter((text) => /\b(plugins?|loaders?)\b/i.test(text))).toEqual([]);
+  });
+
+  it("join the reasons and the views per language, English first", () => {
+    expect(CATALOGS.map((c) => c.tag)).toEqual(["en-US", "pt-BR"]);
+    const keys = Object.keys(CATALOGS[0]?.messages ?? {}).length;
+    expect(keys).toBe(
+      Object.keys(REASONS_EN_US.messages).length + Object.keys(VIEWS_EN_US.messages).length,
+    );
+  });
+
+  it("say what the recorded texts said", () => {
+    const [english, portuguese] = CATALOGS;
+    expect(english?.messages).toEqual(recorded.en);
+    expect(portuguese?.messages).toEqual(recorded.pt);
+  });
+
+  it("declare the settings as recorded, each in both languages", () => {
+    expect(SETTINGS_DECLARATION).toEqual(recorded.settings);
+    expect(DEFAULT_SETTINGS).toEqual({
+      showCards: true,
+      cardMode: "stack",
+      gridSize: 4,
+      gridText: "below",
+      showIcons: true,
+      showCurrentSession: true,
+      retentionDays: 30,
+      minSessionMinutes: 5,
+    });
+  });
+});
+
+describe("display options", () => {
+  it("reads the display options from the declared settings defensively", () => {
+    expect(displayOptions({})).toEqual(DEFAULT_DISPLAY);
+    expect(
+      displayOptions({
+        showCards: false,
+        cardMode: "list",
+        gridSize: "6",
+        gridText: "beside",
+        showIcons: false,
+      }),
+    ).toEqual({ showCards: false, mode: "list", gridSize: 6, gridText: "beside", icons: false });
+    expect(
+      displayOptions({
+        showCards: "no",
+        cardMode: "tiles",
+        gridSize: 5,
+        gridText: "left",
+        showIcons: "no",
+      }),
+    ).toEqual(DEFAULT_DISPLAY);
+  });
+
+  it("gives each mode its capacity and density", () => {
+    const grid = { ...DEFAULT_DISPLAY, mode: "grid" as const, gridSize: 3 as const };
+    expect([capacity(DEFAULT_DISPLAY), capacity(grid)]).toEqual([6, 3]);
+    expect([isDense(DEFAULT_DISPLAY, 4), isDense(DEFAULT_DISPLAY, 3), isDense(grid, 6)]).toEqual([
+      true,
+      false,
+      false,
+    ]);
+  });
+
+  it("notifies only on a real change and stops after dispose", () => {
+    const display = createDisplay({ declared: DEFAULT_DISPLAY });
+    let notified = 0;
+    display.state.subscribe(() => notified++);
+    display.updateDeclared({ ...DEFAULT_DISPLAY });
+    display.updateDeclared({ ...DEFAULT_DISPLAY, mode: "list" });
+    display.dispose();
+    display.updateDeclared({ ...DEFAULT_DISPLAY, mode: "grid" });
+    expect([notified, display.state.get().options.mode]).toEqual([1, "list"]);
+  });
+});
