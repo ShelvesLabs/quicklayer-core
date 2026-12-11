@@ -134,7 +134,7 @@ export function createEngine(options: EngineOptions): Engine {
   let history: HistoryStore | null = null;
   let handle: CaptureHandle | null = null;
   let offAccount: (() => void) | null = null;
-  // The newest event of the runs before this one. A restarted plugin learns of the running game
+  // The newest event of the runs before this one. A restarted edition learns of the running game
   // dated by its first start, often inside the previous run; read at that date, the run's next
   // step would count that stretch a second time.
   let runFloor = Number.NEGATIVE_INFINITY;
@@ -513,7 +513,7 @@ export interface Clock {
   timeZone?(): string | undefined;
 }
 
-/** Timer port for the few timers the plugin owns (the checkpoint), so tests can count wakeups. */
+/** Timer port for the few timers the engine owns (the checkpoint), so tests can count wakeups. */
 export interface Scheduler {
   setTimeout(fn: () => void, ms: number): unknown;
   clearTimeout(handle: unknown): void;

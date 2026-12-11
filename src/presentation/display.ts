@@ -6,6 +6,8 @@ import { createStore, type Store } from "../index";
 export type CardMode = "stack" | "list" | "grid";
 export type GridSize = 2 | 3 | 4 | 6;
 export type TextPosition = "beside" | "below";
+/** `native` draws the cards as the client's own surfaces; `clean` as QuickLayer's. */
+export type Appearance = "native" | "clean";
 
 export interface DisplayOptions {
   readonly showCards: boolean;
@@ -13,11 +15,14 @@ export interface DisplayOptions {
   readonly gridSize: GridSize;
   readonly gridText: TextPosition;
   readonly icons: boolean;
+  readonly appearance: Appearance;
 }
 
 export const CARD_MODES: readonly CardMode[] = ["stack", "list", "grid"];
 export const GRID_SIZES: readonly GridSize[] = [2, 3, 4, 6];
 const TEXT_POSITIONS: readonly TextPosition[] = ["beside", "below"];
+/** The looks the cards come in, the default first. */
+export const APPEARANCES: readonly Appearance[] = ["native", "clean"];
 
 export const DEFAULT_DISPLAY: DisplayOptions = {
   showCards: true,
@@ -25,6 +30,7 @@ export const DEFAULT_DISPLAY: DisplayOptions = {
   gridSize: 4,
   gridText: "below",
   icons: true,
+  appearance: "native",
 };
 
 /** Most blocks on one row of the grid; from one more on, the blocks take two rows. */
@@ -63,14 +69,19 @@ function numeric(value: unknown): unknown {
   return typeof value === "string" && value.trim() !== "" ? Number(value) : value;
 }
 
-/** Declared settings → display options, ignoring values outside their sets. */
-export function displayOptions(values: Readonly<Record<string, unknown>>): DisplayOptions {
+/** Declared settings → display options, ignoring values outside their sets. A look the edition
+ *  imposes wins over the one chosen in the settings. */
+export function displayOptions(
+  values: Readonly<Record<string, unknown>>,
+  imposed?: Appearance,
+): DisplayOptions {
   return {
     showCards: values.showCards !== false,
     mode: oneOf(CARD_MODES, values.cardMode, DEFAULT_DISPLAY.mode),
     gridSize: oneOf(GRID_SIZES, numeric(values.gridSize), DEFAULT_DISPLAY.gridSize),
     gridText: oneOf(TEXT_POSITIONS, values.gridText, DEFAULT_DISPLAY.gridText),
     icons: values.showIcons !== false,
+    appearance: imposed ?? oneOf(APPEARANCES, values.appearance, DEFAULT_DISPLAY.appearance),
   };
 }
 
@@ -96,7 +107,8 @@ const same = (a: DisplayOptions, b: DisplayOptions) =>
   a.mode === b.mode &&
   a.gridSize === b.gridSize &&
   a.gridText === b.gridText &&
-  a.icons === b.icons;
+  a.icons === b.icons &&
+  a.appearance === b.appearance;
 
 export function createDisplay(config: DisplayConfig): Display {
   let disposed = false;

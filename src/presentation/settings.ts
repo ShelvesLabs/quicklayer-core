@@ -1,6 +1,6 @@
 import type { ShSettingsDeclaration } from "@shelveslabs/ui";
 
-/** The settings every edition declares: the cards' layout and the history's length. */
+/** The settings every edition declares: the cards' layout and look, and the history's length. */
 export const SETTINGS_DECLARATION: ShSettingsDeclaration = {
   sections: [
     {
@@ -158,6 +158,46 @@ export const SETTINGS_DECLARATION: ShSettingsDeclaration = {
             "pt-BR": "Reservar o primeiro cartão para a sessão atual",
           },
           default: true,
+        },
+      ],
+    },
+    {
+      id: "appearance",
+      label: {
+        "en-US": "Look",
+        "pt-BR": "Aparência",
+      },
+      fields: [
+        {
+          id: "appearance",
+          type: "select",
+          label: {
+            "en-US": "Cards' look",
+            "pt-BR": "Visual dos cartões",
+          },
+          description: {
+            "en-US":
+              "Native draws the cards as the client's own surfaces; clean keeps QuickLayer's",
+            "pt-BR":
+              "O nativo desenha os cartões como as superfícies do próprio cliente; o limpo mantém os do QuickLayer",
+          },
+          default: "native",
+          options: [
+            {
+              value: "native",
+              label: {
+                "en-US": "Native",
+                "pt-BR": "Nativo",
+              },
+            },
+            {
+              value: "clean",
+              label: {
+                "en-US": "Clean",
+                "pt-BR": "Limpo",
+              },
+            },
+          ],
         },
       ],
     },

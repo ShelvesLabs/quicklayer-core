@@ -112,7 +112,7 @@ describe("panel pieces", () => {
     );
     expect(marked.sort()).toEqual(Object.keys(DEFAULT_SETTINGS).sort());
     const titles = [...view.container.querySelectorAll(".sh-section__title")];
-    expect(titles.map((el) => el.textContent)).toEqual(["Cards", "History"]);
+    expect(titles.map((el) => el.textContent)).toEqual(["Cards", "Look", "History"]);
     await click(byText(view.container, "Grid")?.closest("button"));
     expect(settings.values().cardMode).toBe("grid");
     await view.unmount();

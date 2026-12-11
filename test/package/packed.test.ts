@@ -8,8 +8,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 const root = join(import.meta.dirname, "..", "..");
 const folder = mkdtempSync(join(tmpdir(), "quicklayer-core-packed-"));
 const modules = join(folder, "node_modules");
-const ENTRIES = ["", "/testing", "/presentation"];
-const PEERS = ["react", "react-dom", "@shelveslabs/ui"];
+const ENTRIES = ["", "/testing", "/presentation", "/deck-shelves"];
+const PEERS = ["react", "react-dom", "@shelveslabs/ui", "@deck-shelves/api"];
 
 const node = (args: string[]) =>
   execFileSync("node", args, { cwd: folder, encoding: "utf8", stdio: "pipe" });
@@ -53,7 +53,7 @@ describe("the packed package", () => {
       "README.md",
       "package.json",
     ]);
-    for (const entry of ["index", "testing", "presentation"])
+    for (const entry of ["index", "testing", "presentation", "deck-shelves"])
       for (const end of ["js", "cjs", "d.ts", "d.cts"])
         expect(packed).toContain(`dist/${entry}.${end}`);
   });
@@ -72,24 +72,38 @@ describe("the packed package", () => {
       names('require("@shelveslabs/quicklayer-core" + e)'),
     ]);
     expect(JSON.parse(required)).toEqual(JSON.parse(imported));
-    expect(JSON.parse(imported).map((list: string[]) => list.length > 10)).toEqual([
-      true,
-      true,
-      true,
+    expect(JSON.parse(imported).map((list: string[]) => list.length)).toEqual([
+      expect.toSatisfy((n: number) => n > 10),
+      expect.toSatisfy((n: number) => n > 10),
+      expect.toSatisfy((n: number) => n > 10),
+      5,
     ]);
   });
 
   it("runs a synthetic week through the engine with the core alone", () => {
     const run = `
-      import { createEngine, memoryKeyValue } from "@shelveslabs/quicklayer-core";
+      import { createEngine, explain, memoryKeyValue } from "@shelveslabs/quicklayer-core";
       import { createSyntheticSource, manualTime, SCENARIOS, seedHistory } from "@shelveslabs/quicklayer-core/testing";
       const time = manualTime();
       const scenario = SCENARIOS["week-of-play"];
       const engine = createEngine({ kv: memoryKeyValue(), storage: "memory", source: createSyntheticSource(scenario, time),
         clock: time.clock, scheduler: time.scheduler, beforeCapture: (h, now) => seedHistory(h, scenario, now) });
       await engine.start();
-      console.log(engine.rankNow().cards.map((c) => c.explanation).join("\\n"));
+      console.log(engine.rankNow().cards.map((c) => explain(c.evidence, c.place)).join("\\n"));
       await engine.dispose();`;
     expect(node(["--input-type=module", "-e", run]).split("\n")[0]).toBe("42 min so far");
+  });
+
+  it("offers the habits to a loaded Deck Shelves through the installed client", () => {
+    const run = `
+      import { registerHabits } from "@shelveslabs/quicklayer-core/deck-shelves";
+      const seen = [];
+      const api = { registerDataProvider: (p) => { seen.push(p.id); return () => {}; } };
+      globalThis.deckShelves = { version: 5, contractVersion: "5.0.0", api,
+        register: (integration) => { integration.onMount(api); return () => {}; } };
+      const engine = { state: { get: () => ({ revision: 0 }) }, summary: () => ({}), today: () => 0 };
+      registerHabits(engine);
+      console.log(seen.join());`;
+    expect(node(["--input-type=module", "-e", run]).trim()).toBe("quicklayer");
   });
 });

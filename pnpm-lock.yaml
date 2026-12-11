@@ -181,6 +181,9 @@ importers:
       '@biomejs/biome':
         specifier: ~2.6.7
         version: 2.6.10
+      '@deck-shelves/api':
+        specifier: link:../deck-shelves-api
+        version: link:../deck-shelves-api
       '@shelveslabs/ui':
         specifier: link:../ui
         version: link:../ui
@@ -775,6 +778,7 @@ packages:
   dts-resolver@3.0.0:
     resolution: {integrity: sha512-1T1f+z+4tl9XD+m+0HBgWoL/nm0bOIffyWaUuUSBlFg/86IWvfx+wjNaO/ybU0AJzG9/Mi5hBUgGV6zCmWEN7Q==}
     engines: {node: ^22.18.0 || >=24.0.0}
+    deprecated: 'Deprecated: oxc-resolver now has a built-in .d.ts resolver. Use ResolverFactory#resolveDtsSync from oxc-resolver >= 11.25.0 instead. See https://github.com/sxzz/dts-resolver#migration'
     peerDependencies:
       oxc-resolver: '>=11.0.0'
     peerDependenciesMeta:

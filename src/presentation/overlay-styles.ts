@@ -10,7 +10,7 @@ export const OVERLAY_CSS = `
 :where([data-sh-plugin]) .ql-card__text{display:flex;flex-direction:column;gap:2px;flex:1 1 auto;min-width:0;max-width:100%}
 :where([data-sh-plugin]) .ql-card__name{font-size:var(--sh-fs-md);font-weight:600;color:var(--sh-text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 :where([data-sh-plugin]) .ql-card__why{font-size:var(--sh-fs-sm);color:var(--sh-text-dim);line-height:1.35}
-:where([data-sh-plugin]) .ql-card--current{box-shadow:inset 3px 0 0 var(--sh-accent),0 6px 24px rgba(0,0,0,.45)}
+:where([data-sh-plugin]) .ql-slot[data-ql-appearance="native"] .ql-card{background:var(--sh-surface-raised);box-shadow:none}
 :where([data-sh-plugin]) .ql-quiet{opacity:.72}
 :where([data-sh-plugin]) .ql-quiet .ql-card__why{font-size:var(--sh-fs-xs)}
 :where([data-sh-plugin]) .ql-icon{flex:0 0 auto;width:var(--ql-icon,32px);height:var(--ql-icon,32px);border-radius:var(--sh-radius-sm);object-fit:cover}

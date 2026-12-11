@@ -152,12 +152,12 @@ describe("statistics page", () => {
     const { c, view, engine } = await boot(async (appId) => (appId === 1 ? 7200 : undefined));
     await click(rowLabeled(c, "Alpha"));
     await settle();
-    expect(byText(c, "On Steam: 120 h on every device")).toBeDefined();
+    expect(byText(c, "In your library: 120 h on every device")).toBeDefined();
     expect(rowLabeled(c, "Play time")?.querySelector(".sh-row__control")?.textContent).toBe("1 h");
     await click(backButton(c));
     await click(rowLabeled(c, "Beta"));
     await settle();
-    expect(c.textContent).not.toContain("On Steam");
+    expect(c.textContent).not.toContain("In your library");
     await view.unmount();
     await engine.dispose();
   });

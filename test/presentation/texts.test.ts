@@ -51,6 +51,7 @@ describe("the views' texts", () => {
       gridText: "below",
       showIcons: true,
       showCurrentSession: true,
+      appearance: "native",
       retentionDays: 30,
       minSessionMinutes: 5,
     });
@@ -68,7 +69,14 @@ describe("display options", () => {
         gridText: "beside",
         showIcons: false,
       }),
-    ).toEqual({ showCards: false, mode: "list", gridSize: 6, gridText: "beside", icons: false });
+    ).toEqual({
+      showCards: false,
+      mode: "list",
+      gridSize: 6,
+      gridText: "beside",
+      icons: false,
+      appearance: "native",
+    });
     expect(
       displayOptions({
         showCards: "no",
@@ -76,8 +84,15 @@ describe("display options", () => {
         gridSize: 5,
         gridText: "left",
         showIcons: "no",
+        appearance: "plain",
       }),
     ).toEqual(DEFAULT_DISPLAY);
+  });
+
+  it("takes the chosen look unless the edition imposes one", () => {
+    expect(displayOptions({ appearance: "clean" }).appearance).toBe("clean");
+    expect(displayOptions({ appearance: "clean" }, "native").appearance).toBe("native");
+    expect(displayOptions({}, "clean").appearance).toBe("clean");
   });
 
   it("gives each mode its capacity and density", () => {

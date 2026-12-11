@@ -14,7 +14,7 @@ export const GAMES = {
   raceway: { appId: 910004, name: "Pocket Raceway" },
   lantern: { appId: 910005, name: "Hollow Lantern" },
   farm: { appId: 910006, name: "Sunpatch Farm" },
-  // A non-Steam shortcut: its id is above 2^31, as the client gives them.
+  // A shortcut added to the library by hand: its id is above 2^31, as the client gives them.
   garden: { appId: 4241608999, name: "Pixel Garden" },
 } as const satisfies Record<string, Game>;
 
@@ -86,7 +86,7 @@ function buildScenarios(): Readonly<Record<string, Scenario>> {
   const crashRecovery: Scenario = {
     id: "crash-recovery",
     description:
-      "The plugin stopped without a clean end while a game ran; on restart the game is still running.",
+      "The edition stopped without a clean end while a game ran; on restart the game is still running.",
     history: [
       [...play(GAMES.starfall, at(2, 20), 60), ...play(GAMES.starfall, at(1, 20), 45)],
       [

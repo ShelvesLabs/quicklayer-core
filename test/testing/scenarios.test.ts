@@ -1,3 +1,4 @@
+import { explain } from "../../src/explanation/explain";
 import { describe, expect, it, vi } from "vitest";
 import { createSyntheticSource } from "../../src/testing/synthetic";
 import { SCENARIOS } from "../../src/testing/scenarios";
@@ -33,8 +34,10 @@ describe("scenarios", () => {
       "Starfall Tactics",
       "Moss Valley",
     ]);
-    expect(result.cards[0].explanation).toBe("42 min so far");
-    expect(result.cards[1].explanation).toBe("Played 4 times this week · about 4.5 h in total");
+    expect(explain(result.cards[0].evidence, result.cards[0].place)).toBe("42 min so far");
+    expect(explain(result.cards[1].evidence, result.cards[1].place)).toBe(
+      "Played 4 times this week · about 4.5 h in total",
+    );
   });
 
   it("thin-evidence and first-run stay quiet", async () => {

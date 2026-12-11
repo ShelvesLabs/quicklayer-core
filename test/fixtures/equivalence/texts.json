@@ -77,7 +77,7 @@
     "panel.storage.persistent": "On this device",
     "panel.storage.memory": "Until restart (no storage)",
     "panel.storage.read-only": "Read-only (saved by a newer version)",
-    "panel.accounts.label": "Steam accounts",
+    "panel.accounts.label": "Accounts",
     "panel.accounts.value": "One history for all",
     "panel.export.button": "Export history",
     "panel.export.saved": "Saved as {name}",
@@ -110,6 +110,7 @@
     "stats.range.to": "To",
     "stats.now.label": "Now playing",
     "stats.now.none": "Nothing running",
+    "playing.average": "{duration} a session on average",
     "stats.totals.time": "Play time",
     "stats.totals.sessions": "Sessions",
     "stats.totals.games": "Games",
@@ -125,7 +126,7 @@
     },
     "stats.asof": "As of {time}",
     "stats.duration.exact": "{hours} h {minutes} min",
-    "stats.detail.client": "On Steam: {duration} on every device",
+    "stats.detail.client": "In your library: {duration} on every device",
     "stats.detail.sessions": "Sessions",
     "stats.detail.daily": "Daily totals",
     "stats.detail.daily-row": {
@@ -229,7 +230,7 @@
     "panel.storage.persistent": "Neste dispositivo",
     "panel.storage.memory": "Até reiniciar (sem armazenamento)",
     "panel.storage.read-only": "Somente leitura (salvo por uma versão mais nova)",
-    "panel.accounts.label": "Contas Steam",
+    "panel.accounts.label": "Contas",
     "panel.accounts.value": "Um histórico para todas",
     "panel.export.button": "Exportar o histórico",
     "panel.export.saved": "Salvo como {name}",
@@ -262,6 +263,7 @@
     "stats.range.to": "Até",
     "stats.now.label": "Jogando agora",
     "stats.now.none": "Nada aberto",
+    "playing.average": "{duration} por sessão, em média",
     "stats.totals.time": "Tempo de jogo",
     "stats.totals.sessions": "Sessões",
     "stats.totals.games": "Jogos",
@@ -277,7 +279,7 @@
     },
     "stats.asof": "Em {time}",
     "stats.duration.exact": "{hours} h {minutes} min",
-    "stats.detail.client": "Na Steam: {duration} em todos os dispositivos",
+    "stats.detail.client": "Na sua biblioteca: {duration} em todos os dispositivos",
     "stats.detail.sessions": "Sessões",
     "stats.detail.daily": "Totais diários",
     "stats.detail.daily-row": {
@@ -460,6 +462,44 @@
               "pt-BR": "Reservar o primeiro cartão para a sessão atual"
             },
             "default": true
+          }
+        ]
+      },
+      {
+        "id": "appearance",
+        "label": {
+          "en-US": "Look",
+          "pt-BR": "Aparência"
+        },
+        "fields": [
+          {
+            "id": "appearance",
+            "type": "select",
+            "label": {
+              "en-US": "Cards' look",
+              "pt-BR": "Visual dos cartões"
+            },
+            "description": {
+              "en-US": "Native draws the cards as the client's own surfaces; clean keeps QuickLayer's",
+              "pt-BR": "O nativo desenha os cartões como as superfícies do próprio cliente; o limpo mantém os do QuickLayer"
+            },
+            "default": "native",
+            "options": [
+              {
+                "value": "native",
+                "label": {
+                  "en-US": "Native",
+                  "pt-BR": "Nativo"
+                }
+              },
+              {
+                "value": "clean",
+                "label": {
+                  "en-US": "Clean",
+                  "pt-BR": "Limpo"
+                }
+              }
+            ]
           }
         ]
       },

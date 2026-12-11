@@ -14,7 +14,7 @@ export interface ScriptedEvent {
 export interface Scenario {
   readonly id: string;
   readonly description: string;
-  /** Earlier capture runs (one array per plugin boot, in time order), written straight into the history. */
+  /** Earlier capture runs (one array per edition start, in time order), written straight into the history. */
   readonly history: readonly (readonly ScriptedEvent[])[];
   /** Signals of the live run: past ones are replayed at start, future ones on a timer. */
   readonly live: readonly ScriptedEvent[];

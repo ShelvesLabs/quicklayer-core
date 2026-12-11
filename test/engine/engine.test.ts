@@ -1,3 +1,4 @@
+import { explain } from "../../src/explanation/explain";
 import { describe, expect, it } from "vitest";
 import { createSyntheticSource } from "../../src/testing/synthetic";
 import { SCENARIOS } from "../../src/testing/scenarios";
@@ -161,7 +162,7 @@ describe("engine", () => {
     const [card] = b.rankNow().cards;
     expect(card).toMatchObject({ kind: "current", appId: 1, name: "Alpha" });
     // Idle state was never reported and the restart gap is a guess: the card says "about".
-    expect(card.explanation).toBe("About 43 min so far");
+    expect(explain(card.evidence, card.place)).toBe("About 43 min so far");
     await b.dispose();
   });
 
@@ -340,7 +341,9 @@ describe("engine", () => {
     src.emit({ kind: "idle", state: "active" });
     await flush();
     time.advance(10 * MINUTE);
-    expect(engine.rankNow().cards[0].explanation).toBe("10 min so far");
+    expect(explain(engine.rankNow().cards[0].evidence, engine.rankNow().cards[0].place)).toBe(
+      "10 min so far",
+    );
     await engine.dispose();
   });
 

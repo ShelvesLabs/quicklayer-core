@@ -1,7 +1,6 @@
 import {
   buildSessions,
   type BuildReport,
-  type BuildResult,
   type BuilderOptions,
   type Session,
 } from "../sessions/sessions";
@@ -9,6 +8,16 @@ import { isRawEvent, type CaptureSignal, type RawEvent } from "../sessions/event
 import { DEFAULT_BUILDER_OPTIONS } from "../sessions/sessions";
 import { DAY, dayIndex, MINUTE } from "../shared/time";
 import type { ExportFile, ImportedSession } from "./import";
+import {
+  applyCorrection,
+  correctedIds,
+  type FoldScope,
+  fitQuota,
+  foldOldest,
+  type Retained,
+  rawToKeep,
+  unexpired,
+} from "./retention";
 import {
   dailyKey,
   DEFAULT_RETENTION,
@@ -70,26 +79,13 @@ export interface HistoryView {
 }
 
 /** Signals a source may deliver twice; a second copy in the same run with the same wall time is
- *  the same event. Across runs it is not: a restarted plugin reads the running game again, dated
+ *  the same event. Across runs it is not: a restarted edition reads the running game again, dated
  *  by its first start, and that start must reach the builder to continue the session. */
 const ONCE: ReadonlySet<string> = new Set(["app.start", "app.stop", "suspend", "resume"]);
 
 function sameEvent(a: RawEvent, signal: CaptureSignal, at: number, run: number): boolean {
   if (a.run !== run || a.kind !== signal.kind || a.at !== at) return false;
   return !("appId" in signal) || ("appId" in a && a.appId === signal.appId);
-}
-
-const correctedIds = (sessions: readonly Session[]) =>
-  new Set(sessions.filter((s) => s.corrected).map((s) => s.id));
-
-function applyCorrection(s: Session, c: Correction | undefined): Session {
-  if (!c) return s;
-  return {
-    ...s,
-    activeMs: c.activeMs,
-    uncertainMs: 0,
-    corrected: { observedMs: s.activeMs, at: c.at },
-  };
 }
 
 /** Corrections stay within a whole number of minutes, up to the builder's session cap. */
@@ -258,7 +254,7 @@ export class HistoryStore {
     this.policy = { ...this.policy, ...policy };
   }
 
-  /** Starts a new capture run (one per plugin boot). */
+  /** Starts a new capture run (one per edition start). */
   async startRun(): Promise<number> {
     this.meta.run += 1;
     this.liveRun = this.meta.run;
@@ -422,27 +418,35 @@ export class HistoryStore {
     const built = buildSessions(this.raw, now, options, this.liveRun);
     const cutoff = now - this.policy.rawKeepMs;
     const final = built.sessions.filter((s) => s.end < cutoff);
-    const keepFrom = this.keepFromSeq(built, cutoff, new Set(final.map((s) => s.id)));
     const rawBefore = this.raw.length;
-    const oldest = now - this.policy.rawMaxAgeMs;
-    const state = this.stateEventsBefore(keepFrom);
-    this.raw = this.raw.filter((e) => (e.seq >= keepFrom || state.has(e.seq)) && e.at >= oldest);
+    this.raw = rawToKeep(this.raw, {
+      built,
+      cutoff,
+      finalIds: new Set(final.map((s) => s.id)),
+      oldest: now - this.policy.rawMaxAgeMs,
+      nextSeq: this.meta.nextSeq,
+    });
     this.stored = mergeSessions(this.stored, final);
-    // Sessions still rebuilt from raw events are never folded: they would be counted twice.
     const live = buildSessions(this.raw, now, options, this.liveRun);
-    const rebuilt = new Set(live.sessions.map((s) => s.id));
-    // Past the retention the detail goes and the daily totals stay.
-    const retired = this.fold(
-      this.stored.length,
-      rebuilt,
+    const scope: FoldScope = {
+      rebuilt: new Set(live.sessions.map((s) => s.id)),
+      device: this.meta.device,
       tzOffsetMin,
-      now - this.policy.retentionDays * DAY,
-    );
-    const capped = this.fold(this.stored.length - this.policy.maxSessions, rebuilt, tzOffsetMin);
+    };
+    // Past the retention the detail goes and the daily totals stay.
+    const retired = this.fold(this.stored.length, scope, now - this.policy.retentionDays * DAY);
+    const capped = this.fold(this.stored.length - this.policy.maxSessions, scope);
     const dailyBefore = this.daily.length;
-    this.daily = this.daily.filter((d) => d.end >= now - this.policy.aggregateDays * DAY);
+    this.daily = unexpired(this.daily, now, this.policy.aggregateDays);
     const expired = dailyBefore - this.daily.length;
-    const quota = this.enforceQuota(now, rebuilt, tzOffsetMin);
+    const quota = fitQuota(
+      this.retained(),
+      (retained) => this.bytesOf(retained),
+      this.policy.quotaBytes,
+      now,
+      scope,
+    );
+    this.keep(quota.retained);
     const known = new Set([...this.stored, ...live.sessions].map((s) => s.id));
     this.corrections = this.corrections.filter((c) => known.has(c.sessionId));
     if (this.writable) await this.persist([KEYS.raw, KEYS.sessions, KEYS.daily, KEYS.corrections]);
@@ -457,86 +461,36 @@ export class HistoryStore {
     };
   }
 
-  /** Folds up to `count` of the oldest foldable sessions (or all with `end < before`) into daily aggregates. */
-  private fold(
-    count: number,
-    rebuilt: ReadonlySet<string>,
-    tzOffsetMin: number,
-    before = Number.POSITIVE_INFINITY,
-  ): number {
-    if (count <= 0) return 0;
-    const candidates = this.stored
-      .filter((s) => !rebuilt.has(s.id) && s.end < before)
-      .slice(0, count);
-    if (candidates.length === 0) return 0;
-    const ids = new Set(candidates.map((s) => s.id));
-    const byId = new Map(this.corrections.map((c) => [c.sessionId, c]));
-    const folded = candidates.map((s) => applyCorrection(s, byId.get(s.id)));
-    this.daily = foldIntoDaily(
-      this.daily,
-      folded,
-      this.meta.device,
-      tzOffsetMin,
-      correctedIds(folded),
-    );
-    this.corrections = this.corrections.filter((c) => !ids.has(c.sessionId));
-    this.stored = this.stored.filter((s) => !ids.has(s.id));
-    return candidates.length;
+  private fold(count: number, scope: FoldScope, before?: number): number {
+    const step = foldOldest(this.retained(), count, scope, before);
+    this.keep(step.retained);
+    return step.folded;
   }
 
-  /** Over the quota: fold sessions older than a week, then two days, then all; only then delete the oldest aggregates. */
-  private enforceQuota(
-    now: number,
-    rebuilt: ReadonlySet<string>,
-    tzOffsetMin: number,
-  ): { folded: number; deleted: number } {
-    let folded = 0;
-    for (const age of [7 * DAY, 2 * DAY, 0]) {
-      if (this.bytes() <= this.policy.quotaBytes) break;
-      folded += this.fold(this.stored.length, rebuilt, tzOffsetMin, now - age);
-    }
-    let deleted = 0;
-    while (this.daily.length > 0 && this.bytes() > this.policy.quotaBytes) {
-      const drop = Math.max(1, Math.ceil(this.daily.length / 10));
-      this.daily = [...this.daily].sort((a, b) => a.end - b.end).slice(drop);
-      deleted += drop;
-    }
-    return { folded, deleted };
+  private retained(): Retained {
+    return { stored: this.stored, daily: this.daily, corrections: this.corrections };
+  }
+
+  private keep(retained: Retained): void {
+    this.stored = retained.stored;
+    this.daily = retained.daily;
+    this.corrections = retained.corrections;
   }
 
   bytes(): number {
+    return this.bytesOf(this.retained());
+  }
+
+  private bytesOf(retained: Retained): number {
     const text = JSON.stringify([
       this.meta,
       this.raw,
-      this.stored,
-      this.daily,
-      this.corrections,
+      retained.stored,
+      retained.daily,
+      retained.corrections,
       this.prefs,
     ]);
     return typeof TextEncoder === "function" ? new TextEncoder().encode(text).length : text.length;
-  }
-
-  /**
-   * First raw event still needed: the start of any session in progress or recent, moved back
-   * so the cut never falls inside a session (a cut there would make its later events look new).
-   */
-  private keepFromSeq(built: BuildResult, cutoff: number, finalIds: ReadonlySet<string>): number {
-    const recent = this.raw.find((e) => e.at >= cutoff)?.seq ?? Number.POSITIVE_INFINITY;
-    const keep = [...built.sessions, ...built.open]
-      .filter((s) => !finalIds.has(s.id))
-      .reduce((first, s) => Math.min(first, s.originSeq), recent);
-    if (keep === Number.POSITIVE_INFINITY) return this.meta.nextSeq;
-    return outsideSpans(keep, built.spans);
-  }
-
-  /** The last idle, focus and account events before `seq` in the same run: kept so rebuilt sessions start in the same state. */
-  private stateEventsBefore(seq: number): Set<number> {
-    const first = this.raw.find((e) => e.seq >= seq);
-    if (!first) return new Set();
-    const latest = new Map<string, number>();
-    for (const e of this.raw)
-      if (e.seq < seq && e.run === first.run && STATE_KINDS.has(e.kind)) latest.set(e.kind, e.seq);
-    return new Set(latest.values());
   }
 
   async setPaused(paused: boolean): Promise<void> {
@@ -600,26 +554,12 @@ export class HistoryStore {
   }
 }
 
-/** The kinds that set the state sessions accrue in: kept before a cut so it starts the same. */
-const STATE_KINDS: ReadonlySet<string> = new Set(["idle", "focus", "account"]);
-
 /** How an export names a session: an imported one by its own id, this device's under its id. */
 const exportId = (s: Session, own: string) => (s.device ? s.id : `${own}/${s.id}`);
 
 function sessionDay(s: Session, own: string, tzOffsetMin: number): string {
   const day = dayIndex(s.start, tzOffsetMin);
   return dailyKey({ appId: s.appId, day, account: s.account, device: s.device ?? own });
-}
-
-const spanAround = (at: number, spans: BuildResult["spans"]) =>
-  spans.find(([origin, last]) => origin < at && at <= last);
-
-/** Moves the cut back to a session's first event until no session has it inside. The order of
- *  the moves does not matter: no move can jump over a point no session holds. */
-function outsideSpans(keep: number, spans: BuildResult["spans"]): number {
-  let at = keep;
-  for (let inside = spanAround(at, spans); inside; inside = spanAround(at, spans)) at = inside[0];
-  return at;
 }
 
 /** The slice of a key-value store the history needs; each edition's storage fits behind an adapter. */
