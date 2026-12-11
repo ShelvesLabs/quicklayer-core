@@ -1,3 +1,4 @@
+import { explain } from "../../src/explanation/explain";
 import { describe, expect, it } from "vitest";
 import { rank } from "../../src/ranking/ranker";
 import { buildSessions } from "../../src/sessions/sessions";
@@ -15,7 +16,7 @@ describe("ranking properties", () => {
     for (const c of result.cards) {
       expect(c.score).toBeGreaterThanOrEqual(0);
       expect(c.score).toBeLessThanOrEqual(1);
-      expect(c.explanation.length).toBeGreaterThan(0);
+      expect(explain(c.evidence, c.place).length).toBeGreaterThan(0);
       expect(c.type).not.toBe("achievement");
     }
     const currentIndex = result.cards.findIndex((c) => c.kind === "current");

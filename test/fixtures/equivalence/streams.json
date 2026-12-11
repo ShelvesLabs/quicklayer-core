@@ -2798,8 +2798,7 @@
               "uncertain": true
             }
           ],
-          "place": 8,
-          "explanation": "About 1.5 h so far · 8th session this week"
+          "place": 8
         },
         {
           "kind": "context",
@@ -2822,8 +2821,7 @@
               "kind": "time-week",
               "ms": 18631275
             }
-          ],
-          "explanation": "Played 4 times this week · about 5 h in total"
+          ]
         },
         {
           "kind": "context",
@@ -2846,8 +2844,7 @@
               "kind": "time-week",
               "ms": 39726995
             }
-          ],
-          "explanation": "Played 5 times this week · about 11 h in total"
+          ]
         },
         {
           "kind": "context",
@@ -2870,8 +2867,7 @@
               "kind": "time-week",
               "ms": 14400000
             }
-          ],
-          "explanation": "Played 4 times this week · about 4 h in total"
+          ]
         }
       ],
       "considered": 4,
@@ -5602,8 +5598,7 @@
               "uncertain": false
             }
           ],
-          "place": 5,
-          "explanation": "under a minute so far · 5th session this week"
+          "place": 5
         },
         {
           "kind": "context",
@@ -5626,8 +5621,7 @@
               "kind": "time-week",
               "ms": 51262483
             }
-          ],
-          "explanation": "Played 8 times this week · about 14 h in total"
+          ]
         },
         {
           "kind": "context",
@@ -5650,8 +5644,7 @@
               "kind": "time-week",
               "ms": 31414945
             }
-          ],
-          "explanation": "Played 5 times this week · about 8.5 h in total"
+          ]
         },
         {
           "kind": "context",
@@ -5674,8 +5667,7 @@
               "kind": "time-week",
               "ms": 14400000
             }
-          ],
-          "explanation": "Played twice this week · about 4 h in total"
+          ]
         }
       ],
       "considered": 4,
@@ -8076,8 +8068,7 @@
               "uncertain": true
             }
           ],
-          "place": 4,
-          "explanation": "About 1 h so far · 4th session this week"
+          "place": 4
         },
         {
           "kind": "context",
@@ -8100,8 +8091,7 @@
               "kind": "time-week",
               "ms": 44118310
             }
-          ],
-          "explanation": "Played 5 times this week · about 12 h in total"
+          ]
         },
         {
           "kind": "context",
@@ -8124,8 +8114,7 @@
               "kind": "time-week",
               "ms": 35891005
             }
-          ],
-          "explanation": "Played 5 times this week · about 10 h in total"
+          ]
         },
         {
           "kind": "context",
@@ -8148,8 +8137,7 @@
               "kind": "time-week",
               "ms": 13110928
             }
-          ],
-          "explanation": "Played 3 times this week · about 3.5 h in total"
+          ]
         }
       ],
       "considered": 4,
@@ -10563,8 +10551,7 @@
               "uncertain": true
             }
           ],
-          "place": 5,
-          "explanation": "About 6.5 h so far · 5th session this week"
+          "place": 5
         },
         {
           "kind": "context",
@@ -10587,8 +10574,7 @@
               "kind": "time-week",
               "ms": 43200000
             }
-          ],
-          "explanation": "Played 4 times this week · about 12 h in total"
+          ]
         },
         {
           "kind": "context",
@@ -10611,8 +10597,7 @@
               "kind": "time-week",
               "ms": 28800000
             }
-          ],
-          "explanation": "Played 4 times this week · about 8 h in total"
+          ]
         },
         {
           "kind": "context",
@@ -10635,8 +10620,7 @@
               "kind": "time-week",
               "ms": 26958449
             }
-          ],
-          "explanation": "Played 4 times this week · about 7.5 h in total"
+          ]
         }
       ],
       "considered": 4,
@@ -13071,8 +13055,7 @@
               "uncertain": true
             }
           ],
-          "place": 4,
-          "explanation": "About 3.5 h so far · 4th session this week"
+          "place": 4
         },
         {
           "kind": "context",
@@ -13095,8 +13078,7 @@
               "kind": "time-week",
               "ms": 51806109
             }
-          ],
-          "explanation": "Played 5 times this week · about 14 h in total"
+          ]
         },
         {
           "kind": "context",
@@ -13119,8 +13101,7 @@
               "kind": "time-week",
               "ms": 35201637
             }
-          ],
-          "explanation": "Played 4 times this week · about 10 h in total"
+          ]
         },
         {
           "kind": "context",
@@ -13143,8 +13124,7 @@
               "kind": "time-week",
               "ms": 43200000
             }
-          ],
-          "explanation": "Played 3 times this week · about 12 h in total"
+          ]
         }
       ],
       "considered": 4,
@@ -15869,8 +15849,7 @@
               "uncertain": false
             }
           ],
-          "place": 7,
-          "explanation": "4.5 h so far · 7th session this week"
+          "place": 7
         },
         {
           "kind": "context",
@@ -15893,8 +15872,7 @@
               "kind": "time-week",
               "ms": 47247970
             }
-          ],
-          "explanation": "Played 6 times this week · about 13 h in total"
+          ]
         },
         {
           "kind": "context",
@@ -15917,8 +15895,7 @@
               "kind": "time-week",
               "ms": 35908585
             }
-          ],
-          "explanation": "Played 4 times this week · about 10 h in total"
+          ]
         },
         {
           "kind": "context",
@@ -15941,8 +15918,7 @@
               "kind": "time-week",
               "ms": 24722179
             }
-          ],
-          "explanation": "Played 4 times this week · about 7 h in total"
+          ]
         }
       ],
       "considered": 4,
@@ -18529,8 +18505,7 @@
               "uncertain": true
             }
           ],
-          "place": 5,
-          "explanation": "About 1 h so far · 5th session this week"
+          "place": 5
         },
         {
           "kind": "context",
@@ -18553,8 +18528,7 @@
               "kind": "time-week",
               "ms": 50574857
             }
-          ],
-          "explanation": "Played 7 times this week · about 14 h in total"
+          ]
         },
         {
           "kind": "context",
@@ -18577,8 +18551,7 @@
               "kind": "time-week",
               "ms": 43200000
             }
-          ],
-          "explanation": "Played 6 times this week · about 12 h in total"
+          ]
         },
         {
           "kind": "context",
@@ -18601,8 +18574,7 @@
               "kind": "time-week",
               "ms": 19557065
             }
-          ],
-          "explanation": "Played twice this week · about 5.5 h in total"
+          ]
         }
       ],
       "considered": 4,
@@ -21714,8 +21686,7 @@
               "kind": "time-week",
               "ms": 48064054
             }
-          ],
-          "explanation": "Played 5 times this week · about 13 h in total"
+          ]
         },
         {
           "kind": "context",
@@ -21738,8 +21709,7 @@
               "kind": "time-week",
               "ms": 55486201
             }
-          ],
-          "explanation": "Played 9 times this week · about 15 h in total"
+          ]
         },
         {
           "kind": "context",
@@ -21762,8 +21732,7 @@
               "kind": "time-week",
               "ms": 42282716
             }
-          ],
-          "explanation": "Played 7 times this week · about 12 h in total"
+          ]
         },
         {
           "kind": "context",
@@ -21786,8 +21755,7 @@
               "kind": "time-week",
               "ms": 43200000
             }
-          ],
-          "explanation": "Played 4 times this week · about 12 h in total"
+          ]
         }
       ],
       "considered": 4,
@@ -24572,8 +24540,7 @@
               "uncertain": true
             }
           ],
-          "place": 6,
-          "explanation": "About 1.5 h so far · 6th session this week"
+          "place": 6
         },
         {
           "kind": "context",
@@ -24596,8 +24563,7 @@
               "kind": "time-week",
               "ms": 31420223
             }
-          ],
-          "explanation": "Played 6 times this week · about 8.5 h in total"
+          ]
         },
         {
           "kind": "context",
@@ -24620,8 +24586,7 @@
               "kind": "time-week",
               "ms": 48456856
             }
-          ],
-          "explanation": "Played 5 times this week · about 13 h in total"
+          ]
         },
         {
           "kind": "context",
@@ -24644,8 +24609,7 @@
               "kind": "time-week",
               "ms": 19017728
             }
-          ],
-          "explanation": "Played 4 times this week · about 5.5 h in total"
+          ]
         }
       ],
       "considered": 4,
@@ -27723,8 +27687,7 @@
               "uncertain": true
             }
           ],
-          "place": 6,
-          "explanation": "About 4.5 h so far · 6th session this week"
+          "place": 6
         },
         {
           "kind": "context",
@@ -27747,8 +27710,7 @@
               "kind": "time-week",
               "ms": 43200000
             }
-          ],
-          "explanation": "Played 7 times this week · about 12 h in total"
+          ]
         },
         {
           "kind": "context",
@@ -27771,8 +27733,7 @@
               "kind": "time-week",
               "ms": 30519224
             }
-          ],
-          "explanation": "Played 7 times this week · about 8.5 h in total"
+          ]
         },
         {
           "kind": "context",
@@ -27795,8 +27756,7 @@
               "kind": "time-week",
               "ms": 26600491
             }
-          ],
-          "explanation": "Played 5 times this week · about 7.5 h in total"
+          ]
         }
       ],
       "considered": 4,
@@ -30273,8 +30233,7 @@
               "uncertain": false
             }
           ],
-          "place": 8,
-          "explanation": "1.5 h so far · 8th session this week"
+          "place": 8
         },
         {
           "kind": "context",
@@ -30297,8 +30256,7 @@
               "kind": "time-week",
               "ms": 34744375
             }
-          ],
-          "explanation": "Played 4 times this week · about 9.5 h in total"
+          ]
         },
         {
           "kind": "context",
@@ -30321,8 +30279,7 @@
               "kind": "time-week",
               "ms": 31531705
             }
-          ],
-          "explanation": "Played 3 times this week · about 9 h in total"
+          ]
         },
         {
           "kind": "context",
@@ -30345,8 +30302,7 @@
               "kind": "time-week",
               "ms": 19253514
             }
-          ],
-          "explanation": "Played 3 times this week · about 5.5 h in total"
+          ]
         }
       ],
       "considered": 4,
@@ -32892,8 +32848,7 @@
               "uncertain": true
             }
           ],
-          "place": 5,
-          "explanation": "About 5.5 h so far · 5th session this week"
+          "place": 5
         },
         {
           "kind": "context",
@@ -32916,8 +32871,7 @@
               "kind": "time-week",
               "ms": 43580555
             }
-          ],
-          "explanation": "Played 5 times this week · about 12 h in total"
+          ]
         },
         {
           "kind": "context",
@@ -32940,8 +32894,7 @@
               "kind": "time-week",
               "ms": 43200000
             }
-          ],
-          "explanation": "Played 4 times this week · about 12 h in total"
+          ]
         },
         {
           "kind": "context",
@@ -32964,8 +32917,7 @@
               "kind": "time-week",
               "ms": 32046436
             }
-          ],
-          "explanation": "Played 4 times this week · about 9 h in total"
+          ]
         }
       ],
       "considered": 4,
@@ -35419,8 +35371,7 @@
               "kind": "time-week",
               "ms": 26530571
             }
-          ],
-          "explanation": "Played 5 times this week · about 7.5 h in total"
+          ]
         },
         {
           "kind": "context",
@@ -35443,8 +35394,7 @@
               "kind": "time-week",
               "ms": 29124031
             }
-          ],
-          "explanation": "Played 4 times this week · about 8 h in total"
+          ]
         },
         {
           "kind": "context",
@@ -35467,8 +35417,7 @@
               "kind": "time-week",
               "ms": 37880943
             }
-          ],
-          "explanation": "Played 4 times this week · about 11 h in total"
+          ]
         },
         {
           "kind": "context",
@@ -35491,8 +35440,7 @@
               "kind": "time-week",
               "ms": 32020793
             }
-          ],
-          "explanation": "Played 4 times this week · about 9 h in total"
+          ]
         }
       ],
       "considered": 4,
@@ -38027,8 +37975,7 @@
               "uncertain": true
             }
           ],
-          "place": 3,
-          "explanation": "About 12 h so far · 3rd session this week"
+          "place": 3
         },
         {
           "kind": "context",
@@ -38051,8 +37998,7 @@
               "kind": "time-week",
               "ms": 37394070
             }
-          ],
-          "explanation": "Played 5 times this week · about 10 h in total"
+          ]
         },
         {
           "kind": "context",
@@ -38075,8 +38021,7 @@
               "kind": "time-week",
               "ms": 43200000
             }
-          ],
-          "explanation": "Played 5 times this week · about 12 h in total"
+          ]
         },
         {
           "kind": "context",
@@ -38099,8 +38044,7 @@
               "kind": "time-week",
               "ms": 43200000
             }
-          ],
-          "explanation": "Played 5 times this week · about 12 h in total"
+          ]
         }
       ],
       "considered": 4,
@@ -41082,8 +41026,7 @@
               "uncertain": true
             }
           ],
-          "place": 7,
-          "explanation": "About 4.5 h so far · 7th session this week"
+          "place": 7
         },
         {
           "kind": "context",
@@ -41106,8 +41049,7 @@
               "kind": "time-week",
               "ms": 41351399
             }
-          ],
-          "explanation": "Played 9 times this week · about 11 h in total"
+          ]
         },
         {
           "kind": "context",
@@ -41130,8 +41072,7 @@
               "kind": "time-week",
               "ms": 43200000
             }
-          ],
-          "explanation": "Played 6 times this week · about 12 h in total"
+          ]
         },
         {
           "kind": "context",
@@ -41154,8 +41095,7 @@
               "kind": "time-week",
               "ms": 16560739
             }
-          ],
-          "explanation": "Played 3 times this week · about 4.5 h in total"
+          ]
         }
       ],
       "considered": 4,
@@ -44318,8 +44258,7 @@
               "kind": "time-week",
               "ms": 44332023
             }
-          ],
-          "explanation": "Played 9 times this week · about 12 h in total"
+          ]
         },
         {
           "kind": "context",
@@ -44342,8 +44281,7 @@
               "kind": "time-week",
               "ms": 57600000
             }
-          ],
-          "explanation": "Played 7 times this week · about 16 h in total"
+          ]
         },
         {
           "kind": "context",
@@ -44366,8 +44304,7 @@
               "kind": "time-week",
               "ms": 52197212
             }
-          ],
-          "explanation": "Played 7 times this week · about 14 h in total"
+          ]
         },
         {
           "kind": "context",
@@ -44390,8 +44327,7 @@
               "kind": "time-week",
               "ms": 34881679
             }
-          ],
-          "explanation": "Played 3 times this week · about 9.5 h in total"
+          ]
         }
       ],
       "considered": 4,
@@ -46701,8 +46637,7 @@
               "uncertain": false
             }
           ],
-          "place": 5,
-          "explanation": "4.5 h so far · 5th session this week"
+          "place": 5
         },
         {
           "kind": "context",
@@ -46725,8 +46660,7 @@
               "kind": "time-week",
               "ms": 24996047
             }
-          ],
-          "explanation": "Played 4 times this week · about 7 h in total"
+          ]
         },
         {
           "kind": "context",
@@ -46749,8 +46683,7 @@
               "kind": "time-week",
               "ms": 28800000
             }
-          ],
-          "explanation": "Played 3 times this week · about 8 h in total"
+          ]
         },
         {
           "kind": "context",
@@ -46773,8 +46706,7 @@
               "kind": "time-week",
               "ms": 18137998
             }
-          ],
-          "explanation": "Played twice this week · about 5 h in total"
+          ]
         }
       ],
       "considered": 4,
@@ -49639,8 +49571,7 @@
               "uncertain": false
             }
           ],
-          "place": 5,
-          "explanation": "under a minute so far · 5th session this week"
+          "place": 5
         },
         {
           "kind": "context",
@@ -49663,8 +49594,7 @@
               "kind": "time-week",
               "ms": 44856514
             }
-          ],
-          "explanation": "Played 7 times this week · about 12 h in total"
+          ]
         },
         {
           "kind": "context",
@@ -49687,8 +49617,7 @@
               "kind": "time-week",
               "ms": 32663632
             }
-          ],
-          "explanation": "Played 6 times this week · about 9 h in total"
+          ]
         },
         {
           "kind": "context",
@@ -49711,8 +49640,7 @@
               "kind": "time-week",
               "ms": 28742223
             }
-          ],
-          "explanation": "Played 5 times this week · about 8 h in total"
+          ]
         }
       ],
       "considered": 4,
@@ -52214,8 +52142,7 @@
               "uncertain": false
             }
           ],
-          "place": 6,
-          "explanation": "under a minute so far · 6th session this week"
+          "place": 6
         },
         {
           "kind": "context",
@@ -52238,8 +52165,7 @@
               "kind": "time-week",
               "ms": 57600000
             }
-          ],
-          "explanation": "Played 4 times this week · about 16 h in total"
+          ]
         },
         {
           "kind": "context",
@@ -52262,8 +52188,7 @@
               "kind": "time-week",
               "ms": 40880657
             }
-          ],
-          "explanation": "Played 5 times this week · about 11 h in total"
+          ]
         },
         {
           "kind": "context",
@@ -52286,8 +52211,7 @@
               "kind": "time-week",
               "ms": 43200000
             }
-          ],
-          "explanation": "Played 3 times this week · about 12 h in total"
+          ]
         }
       ],
       "considered": 4,
@@ -53875,8 +53799,7 @@
               "uncertain": true
             }
           ],
-          "place": 3,
-          "explanation": "About 1.5 h so far · 3rd session this week"
+          "place": 3
         },
         {
           "kind": "context",
@@ -53899,8 +53822,7 @@
               "kind": "time-week",
               "ms": 17240210
             }
-          ],
-          "explanation": "Played twice this week · about 5 h in total"
+          ]
         },
         {
           "kind": "context",
@@ -53923,8 +53845,7 @@
               "kind": "time-week",
               "ms": 14400000
             }
-          ],
-          "explanation": "Played 2 days ago · about 4 h this week"
+          ]
         },
         {
           "kind": "context",
@@ -53947,8 +53868,7 @@
               "kind": "time-week",
               "ms": 14400000
             }
-          ],
-          "explanation": "Played 2 days ago · about 4 h this week"
+          ]
         }
       ],
       "considered": 4,

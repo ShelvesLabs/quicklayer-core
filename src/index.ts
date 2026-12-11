@@ -19,4 +19,5 @@ export * from "./sessions/events";
 export * from "./sessions/sessions";
 export * from "./shared/store";
 export * from "./shared/time";
+export * from "./stats/habits";
 export * from "./stats/summary";

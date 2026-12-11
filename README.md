@@ -17,6 +17,8 @@ know where it runs.
 - **Cards:** up to six games ranked by recency, repeated days, time and continuity, each with a
   reason built from its evidence, in English and Brazilian Portuguese.
 - **Engine:** joins them, event-driven, with one timer only while a game runs.
+- **Habits:** a game's sessions, captured time and active days over the week and 30 days,
+  and its last session, for other products to read; a game never captured is unknown, not zero.
 
 ## Entries
 
@@ -24,7 +26,8 @@ know where it runs.
 |---|---|---|
 | `@shelveslabs/quicklayer-core` | the domain, the engine, the ports and their system and in-memory implementations | nothing |
 | `@shelveslabs/quicklayer-core/testing` | scripted scenarios with fictional games, a manual clock, random event streams | nothing |
-| `@shelveslabs/quicklayer-core/presentation` | the cards, the statistics page, the panel's pieces, the display options, the texts and the declared settings | `react`, `@shelveslabs/ui` |
+| `@shelveslabs/quicklayer-core/presentation` | the cards in two looks, the statistics page, the running game's block, the panel's pieces, the display options, the texts and the declared settings | `react`, `@shelveslabs/ui` |
+| `@shelveslabs/quicklayer-core/deck-shelves` | the habits as Deck Shelves fields, and `registerHabits`, which offers them through its client | `@deck-shelves/api` 5 |
 
 ## Install
 
@@ -35,12 +38,13 @@ pnpm add @shelveslabs/quicklayer-core @shelveslabs/ui react
 ```
 
 ESM and CJS builds, each with its type declarations. React and the UI library are optional peer
-dependencies, read only by `./presentation`.
+dependencies, read only by `./presentation`; `@deck-shelves/api` is one too, read only by
+`./deck-shelves`.
 
 ## Quick start
 
 ```ts
-import { createEngine, memoryKeyValue } from "@shelveslabs/quicklayer-core";
+import { createEngine, explain, memoryKeyValue } from "@shelveslabs/quicklayer-core";
 import {
   createSyntheticSource,
   manualTime,
@@ -60,10 +64,30 @@ const engine = createEngine({
 });
 
 await engine.start();
-engine.rankNow().cards.map((card) => card.explanation);
+engine.rankNow().cards.map((card) => explain(card.evidence, card.place));
 // ["42 min so far", "Played 4 times this week · about 4.5 h in total", ...]
 await engine.dispose();
 ```
+
+## Deck Shelves
+
+`./deck-shelves` gives Deck Shelves six fields per game, all for conditions and sorts:
+`quicklayer.sessions30`, `quicklayer.activeDays30`, `quicklayer.capturedWeek`,
+`quicklayer.captured30`, `quicklayer.averageSession` (minutes) and `quicklayer.lastSession`. A game
+the history holds nothing of is unknown in every field; only captured time counts, summed over
+every account on the device, imported history included.
+
+```ts
+import { registerHabits } from "@shelveslabs/quicklayer-core/deck-shelves";
+
+// Works whichever loads first, and Deck Shelves mounts it again after each restart or update.
+const cancel = registerHabits(engine);
+// on unload, or when another edition takes over the capture:
+cancel();
+```
+
+Register from one edition only: Deck Shelves takes one integration per name, so the edition that
+holds the capture lease is the one that offers the fields.
 
 ## Ports
 
@@ -77,7 +101,7 @@ scheduler is optional.
 | `Clock`, `Scheduler` | wall and monotonic time, the time zone, one timer (`systemClock`, `systemScheduler`) |
 | `AccountSource`, `BatterySource` | the signed-in account and the battery, recorded with each session |
 | `LocaleSource` | the language the texts follow (`fixedLocale`) |
-| `CaptureLease` | who records play when two editions run side by side |
+| `CaptureLease` | who records play when two editions run side by side (`sharedLease` speaks the protocol over an object both can reach, `leasedSource` captures only while holding it) |
 | `ArtSource`, `ClientPlaytime`, `HistoryFiles` | the games' art, the client's own playtime and the history's file, for the views |
 
 ## Development

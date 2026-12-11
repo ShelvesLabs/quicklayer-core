@@ -11,6 +11,7 @@ import {
   type GridSize,
   gridShape,
   OverlayCardRoot,
+  OVERLAY_CSS,
   OverlayCards,
   quietText,
 } from "../../src/presentation/index";
@@ -29,7 +30,6 @@ const fiveCards: ContextCard[] = TYPES.map((type, i) => ({
   score: 0.9,
   confidence: "high",
   evidence: [],
-  explanation: "x",
 }));
 const five = { cards: fiveCards, considered: 5, suppressed: 0 };
 const none = { cards: [], empty: "no-data" as const, considered: 0, suppressed: 0 };
@@ -168,6 +168,16 @@ describe("overlay cards", () => {
     );
     expect(grid.container.querySelector(".ql-slot")?.hasAttribute("data-ql-dense")).toBe(false);
     await grid.unmount();
+  });
+
+  it("marks the slot with the look, and gives no card an accent strip", async () => {
+    for (const appearance of ["native", "clean"] as const) {
+      const view = await mount(<OverlayCards result={five} display={options({ appearance })} />);
+      const slot = view.container.querySelector(".ql-slot");
+      expect(slot?.getAttribute("data-ql-appearance")).toBe(appearance);
+      await view.unmount();
+    }
+    expect(OVERLAY_CSS).not.toMatch(/inset/);
   });
 
   it("tries the art candidates in order and falls back to the type icon", async () => {

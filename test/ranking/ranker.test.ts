@@ -1,3 +1,4 @@
+import { explain } from "../../src/explanation/explain";
 import { describe, expect, it } from "vitest";
 import {
   aggregate,
@@ -116,7 +117,9 @@ describe("ranker", () => {
   it("returns the top three with explanations tied to evidence", () => {
     const result = rank({ sessions: week, open: [], now: T0 });
     expect(result.cards.map((c) => c.appId)).toEqual([1, 2, 3]);
-    expect(result.cards[0].explanation).toBe("Played 3 times this week · about 2.5 h in total");
+    expect(explain(result.cards[0].evidence, result.cards[0].place)).toBe(
+      "Played 3 times this week · about 2.5 h in total",
+    );
     expect(result.cards[0].evidence[0]).toEqual({ kind: "sessions-week", count: 3 });
     expect(result.cards.every((c) => c.kind === "context")).toBe(true);
     expect(result.suppressed).toBe(1);
@@ -125,17 +128,16 @@ describe("ranker", () => {
   it("reserves the first card for the current session", () => {
     const result = rank({ sessions: week, open: [open(26, 42, { name: "Zeta" })], now: T0 });
     expect(result.cards.map((c) => c.appId)).toEqual([26, 1, 2, 3]);
-    expect(result.cards[0]).toMatchObject({
-      kind: "current",
-      explanation: "42 min so far",
-      confidence: "high",
-    });
+    expect(result.cards[0]).toMatchObject({ kind: "current", confidence: "high" });
+    expect(explain(result.cards[0].evidence)).toBe("42 min so far");
   });
 
   it("does not repeat the current game in a context card", () => {
     const result = rank({ sessions: week, open: [open(1, 10, { name: "Alpha" })], now: T0 });
     expect(result.cards.map((c) => c.appId)).toEqual([1, 2, 3]);
-    expect(result.cards[0].explanation).toBe("10 min so far · 4th session this week");
+    expect(explain(result.cards[0].evidence, result.cards[0].place)).toBe(
+      "10 min so far · 4th session this week",
+    );
   });
 
   it("is honest about a current session whose start is unknown", () => {
@@ -144,10 +146,8 @@ describe("ranker", () => {
       open: [open(26, 30, { flags: { startUncertain: true } })],
       now: T0,
     });
-    expect(result.cards[0]).toMatchObject({
-      explanation: "Started before capture began",
-      confidence: "medium",
-    });
+    expect(result.cards[0].confidence).toBe("medium");
+    expect(explain(result.cards[0].evidence)).toBe("Started before capture began");
   });
 
   it("can leave the current session out", () => {
@@ -176,7 +176,9 @@ describe("ranker", () => {
 
   it("accepts one long session as enough evidence", () => {
     const result = rank({ sessions: [session(1, 1, 90)], open: [], now: T0 });
-    expect(result.cards[0].explanation).toBe("Played yesterday · about 1.5 h this week");
+    expect(explain(result.cards[0].evidence, result.cards[0].place)).toBe(
+      "Played yesterday · about 1.5 h this week",
+    );
   });
 
   it("never returns more than maxCards", () => {

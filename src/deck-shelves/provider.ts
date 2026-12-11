@@ -1,0 +1,111 @@
+// QuickLayer's habits as Deck Shelves fields: each game's sessions, captured time and active days
+// over the week and 30 days, and its last session. A game the history holds nothing of is unknown
+// in every field, never zero.
+import type {
+  DataCell,
+  DataProviderDescriptor,
+  DeckShelvesIntegration,
+  FieldDescriptor,
+} from "@deck-shelves/api";
+import type { Engine } from "../engine/engine";
+import { type GameHabits, gameHabits, type HabitSummaries } from "../stats/habits";
+import { MINUTE } from "../shared/time";
+
+const PROVIDER = "quicklayer";
+/** The contract versions the provider works with. */
+export const API_RANGE = ">=5.0.0 <6.0.0";
+
+type Read = (habits: GameHabits) => number | null;
+
+interface HabitField {
+  readonly field: FieldDescriptor;
+  readonly read: Read;
+}
+
+const minutes = (ms: number | null) => (ms === null ? null : Math.round(ms / MINUTE));
+
+const KINDS = {
+  count: { type: "number" },
+  time: { type: "duration", unit: "minutes" },
+  when: { type: "datetime" },
+} as const;
+
+function field(name: string, displayName: string, kind: keyof typeof KINDS, read: Read) {
+  const described: FieldDescriptor = {
+    ...KINDS[kind],
+    id: `${PROVIDER}.${name}`,
+    scope: "game",
+    displayName,
+    uses: ["filter", "sort"],
+    // Every account on the device counts together: Deck Shelves' account id is not the history's.
+    dependsOnAccount: false,
+  };
+  return { field: described, read };
+}
+
+export const HABIT_FIELDS: readonly HabitField[] = [
+  field("sessions30", "Sessions in 30 days", "count", (h) => h.sessions30),
+  field("capturedWeek", "Time played this week", "time", (h) => minutes(h.capturedWeekMs)),
+  field("captured30", "Time played in 30 days", "time", (h) => minutes(h.captured30Ms)),
+  field("lastSession", "Last session", "when", (h) => h.lastPlayed),
+  field("activeDays30", "Days played in 30 days", "count", (h) => h.activeDays30),
+  field("averageSession", "Average session", "time", (h) => minutes(h.averageSessionMs)),
+];
+
+const BY_ID = new Map(HABIT_FIELDS.map((f) => [f.field.id, f]));
+const UNKNOWN: DataCell = { known: false };
+
+function cellOf(habits: GameHabits | null, id: string): DataCell {
+  const value = habits ? BY_ID.get(id)?.read(habits) : null;
+  return value === null || value === undefined ? UNKNOWN : { known: true, value };
+}
+
+function rowOf(habits: GameHabits | null, fields: readonly string[]) {
+  return Object.fromEntries(fields.map((id) => [id, cellOf(habits, id)]));
+}
+
+export type ProviderEngine = Pick<Engine, "state" | "summary" | "today">;
+
+function summariesOf(engine: ProviderEngine): HabitSummaries {
+  const today = engine.today();
+  return {
+    week: engine.summary("week"),
+    month: engine.summary("month"),
+    all: engine.summary({ from: today - 729, to: today }),
+  };
+}
+
+/** The data provider over the engine; one answer for every game asked. */
+export function habitsProvider(engine: ProviderEngine): DataProviderDescriptor {
+  return {
+    id: PROVIDER,
+    displayName: "QuickLayer",
+    fields: HABIT_FIELDS.map((f) => f.field),
+    async resolve(query) {
+      if (query.scope !== "game") return { cells: {}, complete: true };
+      const summaries = summariesOf(engine);
+      const cells = Object.fromEntries(
+        query.entities.map((id) => [id, rowOf(gameHabits(summaries, Number(id)), query.fields)]),
+      );
+      return { cells, complete: true };
+    },
+    subscribe(onChange) {
+      let revision = engine.state.get().revision;
+      return engine.state.subscribe(() => {
+        const next = engine.state.get().revision;
+        if (next !== revision) onChange({});
+        revision = next;
+      });
+    },
+  };
+}
+
+/** The integration Deck Shelves mounts: it registers the provider on each mount, and Deck Shelves
+ *  releases it when the mount ends. */
+export function habitsIntegration(engine: ProviderEngine): DeckShelvesIntegration {
+  return {
+    name: "QuickLayer",
+    apiRange: API_RANGE,
+    onMount: (api) => void api.registerDataProvider(habitsProvider(engine)),
+  };
+}

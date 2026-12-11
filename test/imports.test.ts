@@ -1,4 +1,5 @@
-// `.` and `./testing` run without React or the UI library: nothing they reach imports the views.
+// `.` and `./testing` run without React or the UI library: nothing they reach imports the views
+// or the Deck Shelves binding.
 import { readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -32,6 +33,13 @@ describe("entries without views", () => {
     const { files, packages } = reach(join(src, entry));
     expect([...packages]).toEqual([]);
     expect([...files].filter((f) => f.includes(`${src}/presentation`))).toEqual([]);
+    expect([...files].filter((f) => f.includes(`${src}/deck-shelves`))).toEqual([]);
     expect(files.size).toBeGreaterThan(5);
+  });
+
+  it("keeps the Deck Shelves binding apart from the views and from any package but its client", () => {
+    const { files, packages } = reach(join(src, "deck-shelves/index.ts"));
+    expect([...packages]).toEqual(["@deck-shelves/api"]);
+    expect([...files].filter((f) => f.includes(`${src}/presentation`))).toEqual([]);
   });
 });

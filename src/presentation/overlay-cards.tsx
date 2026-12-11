@@ -137,6 +137,7 @@ function modeAttributes(display: DisplayOptions, count: number) {
     "data-ql-grid": grid.size,
     "data-ql-text": grid.text,
     "data-ql-icons": display.icons ? "on" : "off",
+    "data-ql-appearance": display.appearance,
     "data-ql-dense": isDense(display, count) ? "on" : undefined,
     style: grid.style,
   };

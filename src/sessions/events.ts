@@ -30,7 +30,7 @@ export type CaptureSignal =
   | { readonly kind: "clock.jump"; readonly deltaMs: number }
   /** Liveness mark written while a game runs, so a crash loses at most one interval. */
   | { readonly kind: "checkpoint" }
-  /** Clean end of a capture run (plugin unloaded); open sessions may continue in the next run. */
+  /** Clean end of a capture run (edition unloaded); open sessions may continue in the next run. */
   | { readonly kind: "run.stop" }
   /** Battery level in percent and whether it charges, sampled by a source that can read it. */
   | { readonly kind: "battery"; readonly level: number; readonly charging: boolean }

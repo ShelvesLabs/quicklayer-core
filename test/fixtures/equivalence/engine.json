@@ -31,8 +31,7 @@
                 "uncertain": false
               }
             ],
-            "place": 1,
-            "explanation": "25 min so far"
+            "place": 1
           },
           {
             "kind": "context",
@@ -56,8 +55,7 @@
                 "kind": "time-week",
                 "ms": 10500000
               }
-            ],
-            "explanation": "Played 3 times this week · about 3 h in total"
+            ]
           },
           {
             "kind": "context",
@@ -81,8 +79,7 @@
                 "kind": "time-week",
                 "ms": 7800000
               }
-            ],
-            "explanation": "Played 3 times this week · about 2 h in total"
+            ]
           },
           {
             "kind": "context",
@@ -106,8 +103,7 @@
                 "kind": "time-week",
                 "ms": 6600000
               }
-            ],
-            "explanation": "Played 3 times this week · about 2 h in total"
+            ]
           },
           {
             "kind": "context",
@@ -131,8 +127,7 @@
                 "kind": "time-week",
                 "ms": 4500000
               }
-            ],
-            "explanation": "Played 3 times this week · about 1.5 h in total"
+            ]
           },
           {
             "kind": "context",
@@ -156,8 +151,7 @@
                 "kind": "time-week",
                 "ms": 14400000
               }
-            ],
-            "explanation": "Played twice this week · about 4 h in total"
+            ]
           }
         ],
         "considered": 5,
@@ -937,8 +931,7 @@
                 "uncertain": false
               }
             ],
-            "place": 1,
-            "explanation": "55 min so far"
+            "place": 1
           },
           {
             "kind": "context",
@@ -962,8 +955,7 @@
                 "kind": "time-week",
                 "ms": 10500000
               }
-            ],
-            "explanation": "Played 3 times this week · about 3 h in total"
+            ]
           },
           {
             "kind": "context",
@@ -987,8 +979,7 @@
                 "kind": "time-week",
                 "ms": 7800000
               }
-            ],
-            "explanation": "Played 3 times this week · about 2 h in total"
+            ]
           },
           {
             "kind": "context",
@@ -1012,8 +1003,7 @@
                 "kind": "time-week",
                 "ms": 6600000
               }
-            ],
-            "explanation": "Played 3 times this week · about 2 h in total"
+            ]
           },
           {
             "kind": "context",
@@ -1037,8 +1027,7 @@
                 "kind": "time-week",
                 "ms": 4500000
               }
-            ],
-            "explanation": "Played 3 times this week · about 1.5 h in total"
+            ]
           },
           {
             "kind": "context",
@@ -1062,8 +1051,7 @@
                 "kind": "time-week",
                 "ms": 14400000
               }
-            ],
-            "explanation": "Played twice this week · about 4 h in total"
+            ]
           }
         ],
         "considered": 5,
@@ -1865,8 +1853,7 @@
                 "uncertain": false
               }
             ],
-            "place": 1,
-            "explanation": "55 min so far"
+            "place": 1
           },
           {
             "kind": "context",
@@ -1890,8 +1877,7 @@
                 "kind": "time-week",
                 "ms": 19020000
               }
-            ],
-            "explanation": "Played 6 times this week · about 5.5 h in total"
+            ]
           },
           {
             "kind": "context",
@@ -1915,8 +1901,7 @@
                 "kind": "time-week",
                 "ms": 15600000
               }
-            ],
-            "explanation": "Played 6 times this week · about 4.5 h in total"
+            ]
           },
           {
             "kind": "context",
@@ -1940,8 +1925,7 @@
                 "kind": "time-week",
                 "ms": 13200000
               }
-            ],
-            "explanation": "Played 6 times this week · about 3.5 h in total"
+            ]
           },
           {
             "kind": "context",
@@ -1965,8 +1949,7 @@
                 "kind": "time-week",
                 "ms": 25200000
               }
-            ],
-            "explanation": "Played 4 times this week · about 7 h in total"
+            ]
           },
           {
             "kind": "context",
@@ -1990,8 +1973,7 @@
                 "kind": "time-week",
                 "ms": 9000000
               }
-            ],
-            "explanation": "Played 6 times this week · about 2.5 h in total"
+            ]
           }
         ],
         "considered": 5,
@@ -3054,8 +3036,7 @@
                 "kind": "time-week",
                 "ms": 19020000
               }
-            ],
-            "explanation": "Played 6 times this week · about 5.5 h in total"
+            ]
           },
           {
             "kind": "context",
@@ -3079,8 +3060,7 @@
                 "kind": "time-week",
                 "ms": 15600000
               }
-            ],
-            "explanation": "Played 6 times this week · about 4.5 h in total"
+            ]
           },
           {
             "kind": "context",
@@ -3104,8 +3084,7 @@
                 "kind": "time-week",
                 "ms": 13200000
               }
-            ],
-            "explanation": "Played 6 times this week · about 3.5 h in total"
+            ]
           },
           {
             "kind": "context",
@@ -3129,8 +3108,7 @@
                 "kind": "time-week",
                 "ms": 25200000
               }
-            ],
-            "explanation": "Played 4 times this week · about 7 h in total"
+            ]
           },
           {
             "kind": "context",
@@ -3154,8 +3132,7 @@
                 "kind": "time-week",
                 "ms": 9000000
               }
-            ],
-            "explanation": "Played 6 times this week · about 2.5 h in total"
+            ]
           }
         ],
         "considered": 5,
@@ -5045,8 +5022,7 @@
                 "uncertain": false
               }
             ],
-            "place": 1,
-            "explanation": "50 min so far"
+            "place": 1
           },
           {
             "kind": "context",
@@ -5070,8 +5046,7 @@
                 "kind": "time-week",
                 "ms": 6300000
               }
-            ],
-            "explanation": "Played twice this week · about 2 h in total"
+            ]
           }
         ],
         "considered": 1,
@@ -5387,8 +5362,7 @@
                 "uncertain": false
               }
             ],
-            "place": 1,
-            "explanation": "1.5 h so far"
+            "place": 1
           },
           {
             "kind": "context",
@@ -5412,8 +5386,7 @@
                 "kind": "time-week",
                 "ms": 6300000
               }
-            ],
-            "explanation": "Played twice this week · about 2 h in total"
+            ]
           }
         ],
         "considered": 1,
@@ -5751,8 +5724,7 @@
                 "uncertain": false
               }
             ],
-            "place": 3,
-            "explanation": "1.5 h so far · 3rd session this week"
+            "place": 3
           },
           {
             "kind": "context",
@@ -5776,8 +5748,7 @@
                 "kind": "time-week",
                 "ms": 14820000
               }
-            ],
-            "explanation": "Played 5 times this week · about 4 h in total"
+            ]
           },
           {
             "kind": "context",
@@ -5801,8 +5772,7 @@
                 "kind": "time-week",
                 "ms": 7800000
               }
-            ],
-            "explanation": "Played 3 times this week · about 2 h in total"
+            ]
           },
           {
             "kind": "context",
@@ -5826,8 +5796,7 @@
                 "kind": "time-week",
                 "ms": 6600000
               }
-            ],
-            "explanation": "Played 3 times this week · about 2 h in total"
+            ]
           },
           {
             "kind": "context",
@@ -5851,8 +5820,7 @@
                 "kind": "time-week",
                 "ms": 4500000
               }
-            ],
-            "explanation": "Played 3 times this week · about 1.5 h in total"
+            ]
           }
         ],
         "considered": 5,
@@ -6415,8 +6383,7 @@
                 "kind": "time-week",
                 "ms": 14820000
               }
-            ],
-            "explanation": "Played 5 times this week · about 4 h in total"
+            ]
           },
           {
             "kind": "context",
@@ -6440,8 +6407,7 @@
                 "kind": "time-week",
                 "ms": 7800000
               }
-            ],
-            "explanation": "Played 3 times this week · about 2 h in total"
+            ]
           },
           {
             "kind": "context",
@@ -6465,8 +6431,7 @@
                 "kind": "time-week",
                 "ms": 6600000
               }
-            ],
-            "explanation": "Played 3 times this week · about 2 h in total"
+            ]
           },
           {
             "kind": "context",
@@ -6490,8 +6455,7 @@
                 "kind": "time-week",
                 "ms": 4500000
               }
-            ],
-            "explanation": "Played 3 times this week · about 1.5 h in total"
+            ]
           },
           {
             "kind": "context",
@@ -6515,8 +6479,7 @@
                 "kind": "time-week",
                 "ms": 14400000
               }
-            ],
-            "explanation": "Played twice this week · about 4 h in total"
+            ]
           }
         ],
         "considered": 5,
@@ -7872,8 +7835,7 @@
                 "kind": "time-week",
                 "ms": 10500000
               }
-            ],
-            "explanation": "Played 3 times this week · about 3 h in total"
+            ]
           },
           {
             "kind": "context",
@@ -7897,8 +7859,7 @@
                 "kind": "time-week",
                 "ms": 7800000
               }
-            ],
-            "explanation": "Played 3 times this week · about 2 h in total"
+            ]
           },
           {
             "kind": "context",
@@ -7922,8 +7883,7 @@
                 "kind": "time-week",
                 "ms": 6600000
               }
-            ],
-            "explanation": "Played 3 times this week · about 2 h in total"
+            ]
           },
           {
             "kind": "context",
@@ -7947,8 +7907,7 @@
                 "kind": "time-week",
                 "ms": 4500000
               }
-            ],
-            "explanation": "Played 3 times this week · about 1.5 h in total"
+            ]
           },
           {
             "kind": "context",
@@ -7972,8 +7931,7 @@
                 "kind": "time-week",
                 "ms": 14400000
               }
-            ],
-            "explanation": "Played twice this week · about 4 h in total"
+            ]
           }
         ],
         "considered": 5,
@@ -8325,8 +8283,7 @@
                 "kind": "time-week",
                 "ms": 10500000
               }
-            ],
-            "explanation": "Played 3 times this week · about 3 h in total"
+            ]
           },
           {
             "kind": "context",
@@ -8350,8 +8307,7 @@
                 "kind": "time-week",
                 "ms": 7800000
               }
-            ],
-            "explanation": "Played 3 times this week · about 2 h in total"
+            ]
           },
           {
             "kind": "context",
@@ -8375,8 +8331,7 @@
                 "kind": "time-week",
                 "ms": 6600000
               }
-            ],
-            "explanation": "Played 3 times this week · about 2 h in total"
+            ]
           },
           {
             "kind": "context",
@@ -8400,8 +8355,7 @@
                 "kind": "time-week",
                 "ms": 4500000
               }
-            ],
-            "explanation": "Played 3 times this week · about 1.5 h in total"
+            ]
           },
           {
             "kind": "context",
@@ -8425,8 +8379,7 @@
                 "kind": "time-week",
                 "ms": 14400000
               }
-            ],
-            "explanation": "Played twice this week · about 4 h in total"
+            ]
           }
         ],
         "considered": 5,
@@ -9189,8 +9142,7 @@
                 "kind": "time-week",
                 "ms": 3600000
               }
-            ],
-            "explanation": "Played 2 days ago · about 1 h this week"
+            ]
           }
         ],
         "considered": 3,
@@ -9570,8 +9522,7 @@
                 "kind": "time-week",
                 "ms": 3600000
               }
-            ],
-            "explanation": "Played 2 days ago · about 1 h this week"
+            ]
           }
         ],
         "considered": 3,
@@ -9968,8 +9919,7 @@
                 "kind": "time-week",
                 "ms": 10500000
               }
-            ],
-            "explanation": "Played 3 times this week · about 3 h in total"
+            ]
           },
           {
             "kind": "context",
@@ -9993,8 +9943,7 @@
                 "kind": "time-week",
                 "ms": 8520000
               }
-            ],
-            "explanation": "Played 4 times this week · about 2.5 h in total"
+            ]
           },
           {
             "kind": "context",
@@ -10018,8 +9967,7 @@
                 "kind": "time-week",
                 "ms": 7800000
               }
-            ],
-            "explanation": "Played 3 times this week · about 2 h in total"
+            ]
           },
           {
             "kind": "context",
@@ -10043,8 +9991,7 @@
                 "kind": "time-week",
                 "ms": 18000000
               }
-            ],
-            "explanation": "Played 3 times this week · about 5 h in total"
+            ]
           },
           {
             "kind": "context",
@@ -10068,8 +10015,7 @@
                 "kind": "time-week",
                 "ms": 4500000
               }
-            ],
-            "explanation": "Played 3 times this week · about 1.5 h in total"
+            ]
           }
         ],
         "considered": 6,
@@ -10683,8 +10629,7 @@
                 "kind": "time-week",
                 "ms": 10500000
               }
-            ],
-            "explanation": "Played 3 times this week · about 3 h in total"
+            ]
           },
           {
             "kind": "context",
@@ -10708,8 +10653,7 @@
                 "kind": "time-week",
                 "ms": 8520000
               }
-            ],
-            "explanation": "Played 4 times this week · about 2.5 h in total"
+            ]
           },
           {
             "kind": "context",
@@ -10733,8 +10677,7 @@
                 "kind": "time-week",
                 "ms": 7800000
               }
-            ],
-            "explanation": "Played 3 times this week · about 2 h in total"
+            ]
           },
           {
             "kind": "context",
@@ -10758,8 +10701,7 @@
                 "kind": "time-week",
                 "ms": 18000000
               }
-            ],
-            "explanation": "Played 3 times this week · about 5 h in total"
+            ]
           },
           {
             "kind": "context",
@@ -10783,8 +10725,7 @@
                 "kind": "time-week",
                 "ms": 4500000
               }
-            ],
-            "explanation": "Played 3 times this week · about 1.5 h in total"
+            ]
           }
         ],
         "considered": 6,
@@ -11889,8 +11830,7 @@
                 "kind": "time-week",
                 "ms": 7500000
               }
-            ],
-            "explanation": "Played twice this week · about 2 h in total"
+            ]
           }
         ],
         "considered": 1,
@@ -12116,8 +12056,7 @@
                 "kind": "time-week",
                 "ms": 7500000
               }
-            ],
-            "explanation": "Played twice this week · about 2 h in total"
+            ]
           }
         ],
         "considered": 1,
@@ -12360,8 +12299,7 @@
                 "kind": "time-week",
                 "ms": 13320000
               }
-            ],
-            "explanation": "Played 5 times this week · about 3.5 h in total"
+            ]
           },
           {
             "kind": "context",
@@ -12385,8 +12323,7 @@
                 "kind": "time-week",
                 "ms": 10500000
               }
-            ],
-            "explanation": "Played 3 times this week · about 3 h in total"
+            ]
           },
           {
             "kind": "context",
@@ -12410,8 +12347,7 @@
                 "kind": "time-week",
                 "ms": 7800000
               }
-            ],
-            "explanation": "Played 3 times this week · about 2 h in total"
+            ]
           },
           {
             "kind": "context",
@@ -12435,8 +12371,7 @@
                 "kind": "time-week",
                 "ms": 4500000
               }
-            ],
-            "explanation": "Played 3 times this week · about 1.5 h in total"
+            ]
           },
           {
             "kind": "context",
@@ -12460,8 +12395,7 @@
                 "kind": "time-week",
                 "ms": 14400000
               }
-            ],
-            "explanation": "Played twice this week · about 4 h in total"
+            ]
           }
         ],
         "considered": 5,
@@ -12928,8 +12862,7 @@
                 "kind": "time-week",
                 "ms": 13320000
               }
-            ],
-            "explanation": "Played 5 times this week · about 3.5 h in total"
+            ]
           },
           {
             "kind": "context",
@@ -12953,8 +12886,7 @@
                 "kind": "time-week",
                 "ms": 10500000
               }
-            ],
-            "explanation": "Played 3 times this week · about 3 h in total"
+            ]
           },
           {
             "kind": "context",
@@ -12978,8 +12910,7 @@
                 "kind": "time-week",
                 "ms": 7800000
               }
-            ],
-            "explanation": "Played 3 times this week · about 2 h in total"
+            ]
           },
           {
             "kind": "context",
@@ -13003,8 +12934,7 @@
                 "kind": "time-week",
                 "ms": 4500000
               }
-            ],
-            "explanation": "Played 3 times this week · about 1.5 h in total"
+            ]
           },
           {
             "kind": "context",
@@ -13028,8 +12958,7 @@
                 "kind": "time-week",
                 "ms": 14400000
               }
-            ],
-            "explanation": "Played twice this week · about 4 h in total"
+            ]
           }
         ],
         "considered": 5,
@@ -14348,8 +14277,7 @@
                 "kind": "time-week",
                 "ms": 10500000
               }
-            ],
-            "explanation": "Played 3 times this week · about 3 h in total"
+            ]
           },
           {
             "kind": "context",
@@ -14373,8 +14301,7 @@
                 "kind": "time-week",
                 "ms": 7800000
               }
-            ],
-            "explanation": "Played 3 times this week · about 2 h in total"
+            ]
           },
           {
             "kind": "context",
@@ -14398,8 +14325,7 @@
                 "kind": "time-week",
                 "ms": 6600000
               }
-            ],
-            "explanation": "Played 3 times this week · about 2 h in total"
+            ]
           },
           {
             "kind": "context",
@@ -14423,8 +14349,7 @@
                 "kind": "time-week",
                 "ms": 10380000
               }
-            ],
-            "explanation": "Played 3 times this week · about 3 h in total"
+            ]
           },
           {
             "kind": "context",
@@ -14448,8 +14373,7 @@
                 "kind": "time-week",
                 "ms": 4500000
               }
-            ],
-            "explanation": "Played 3 times this week · about 1.5 h in total"
+            ]
           }
         ],
         "considered": 5,
@@ -14953,8 +14877,7 @@
                 "kind": "time-week",
                 "ms": 10500000
               }
-            ],
-            "explanation": "Played 3 times this week · about 3 h in total"
+            ]
           },
           {
             "kind": "context",
@@ -14978,8 +14901,7 @@
                 "kind": "time-week",
                 "ms": 7800000
               }
-            ],
-            "explanation": "Played 3 times this week · about 2 h in total"
+            ]
           },
           {
             "kind": "context",
@@ -15003,8 +14925,7 @@
                 "kind": "time-week",
                 "ms": 6600000
               }
-            ],
-            "explanation": "Played 3 times this week · about 2 h in total"
+            ]
           },
           {
             "kind": "context",
@@ -15028,8 +14949,7 @@
                 "kind": "time-week",
                 "ms": 10380000
               }
-            ],
-            "explanation": "Played 3 times this week · about 3 h in total"
+            ]
           },
           {
             "kind": "context",
@@ -15053,8 +14973,7 @@
                 "kind": "time-week",
                 "ms": 4500000
               }
-            ],
-            "explanation": "Played 3 times this week · about 1.5 h in total"
+            ]
           }
         ],
         "considered": 5,
@@ -15993,8 +15912,7 @@
                 "uncertain": false
               }
             ],
-            "place": 1,
-            "explanation": "42 min so far"
+            "place": 1
           },
           {
             "kind": "context",
@@ -16018,8 +15936,7 @@
                 "kind": "time-week",
                 "ms": 15300000
               }
-            ],
-            "explanation": "Played 4 times this week · about 4.5 h in total"
+            ]
           },
           {
             "kind": "context",
@@ -16043,8 +15960,7 @@
                 "kind": "time-week",
                 "ms": 3900000
               }
-            ],
-            "explanation": "Played twice this week · about 1 h in total"
+            ]
           }
         ],
         "considered": 4,
@@ -16615,8 +16531,7 @@
                 "uncertain": false
               }
             ],
-            "place": 1,
-            "explanation": "1 h so far"
+            "place": 1
           },
           {
             "kind": "context",
@@ -16640,8 +16555,7 @@
                 "kind": "time-week",
                 "ms": 15300000
               }
-            ],
-            "explanation": "Played 4 times this week · about 4.5 h in total"
+            ]
           },
           {
             "kind": "context",
@@ -16665,8 +16579,7 @@
                 "kind": "time-week",
                 "ms": 3900000
               }
-            ],
-            "explanation": "Played twice this week · about 1 h in total"
+            ]
           }
         ],
         "considered": 4,
@@ -17259,8 +17172,7 @@
                 "uncertain": false
               }
             ],
-            "place": 1,
-            "explanation": "1 h so far"
+            "place": 1
           },
           {
             "kind": "context",
@@ -17284,8 +17196,7 @@
                 "kind": "time-week",
                 "ms": 23820000
               }
-            ],
-            "explanation": "Played 7 times this week · about 6.5 h in total"
+            ]
           },
           {
             "kind": "context",
@@ -17309,8 +17220,7 @@
                 "kind": "time-week",
                 "ms": 10500000
               }
-            ],
-            "explanation": "Played 5 times this week · about 3 h in total"
+            ]
           },
           {
             "kind": "context",
@@ -17334,8 +17244,7 @@
                 "kind": "time-week",
                 "ms": 7800000
               }
-            ],
-            "explanation": "Played 3 times this week · about 2 h in total"
+            ]
           },
           {
             "kind": "context",
@@ -17359,8 +17268,7 @@
                 "kind": "time-week",
                 "ms": 19800000
               }
-            ],
-            "explanation": "Played 3 times this week · about 5.5 h in total"
+            ]
           },
           {
             "kind": "context",
@@ -17384,8 +17292,7 @@
                 "kind": "time-week",
                 "ms": 4500000
               }
-            ],
-            "explanation": "Played 3 times this week · about 1.5 h in total"
+            ]
           }
         ],
         "considered": 5,
@@ -18322,8 +18229,7 @@
                 "kind": "time-week",
                 "ms": 23820000
               }
-            ],
-            "explanation": "Played 7 times this week · about 6.5 h in total"
+            ]
           },
           {
             "kind": "context",
@@ -18347,8 +18253,7 @@
                 "kind": "time-week",
                 "ms": 10500000
               }
-            ],
-            "explanation": "Played 5 times this week · about 3 h in total"
+            ]
           },
           {
             "kind": "context",
@@ -18372,8 +18277,7 @@
                 "kind": "time-week",
                 "ms": 7800000
               }
-            ],
-            "explanation": "Played 3 times this week · about 2 h in total"
+            ]
           },
           {
             "kind": "context",
@@ -18397,8 +18301,7 @@
                 "kind": "time-week",
                 "ms": 19800000
               }
-            ],
-            "explanation": "Played 3 times this week · about 5.5 h in total"
+            ]
           },
           {
             "kind": "context",
@@ -18422,8 +18325,7 @@
                 "kind": "time-week",
                 "ms": 4500000
               }
-            ],
-            "explanation": "Played 3 times this week · about 1.5 h in total"
+            ]
           }
         ],
         "considered": 5,

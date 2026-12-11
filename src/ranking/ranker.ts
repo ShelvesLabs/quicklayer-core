@@ -1,5 +1,5 @@
 // Context ranker. The weights are a starting proposal, not a measured result.
-import { explain, type Evidence } from "../explanation/explain";
+import type { Evidence } from "../explanation/explain";
 import { continues, type DailyAggregate } from "../history/records";
 import type { Session } from "../sessions/sessions";
 import { clamp, DAY, dayIndex, HOUR, MINUTE } from "../shared/time";
@@ -86,10 +86,9 @@ export interface ContextCard {
   readonly parts?: ScoreParts;
   readonly confidence: "high" | "medium";
   readonly evidence: readonly Evidence[];
-  /** The current session's place among the game's sessions this week (current card only). */
+  /** The current session's place among the game's sessions this week (current card only). The
+   *  reason text comes from `evidence` and `place`, through `explain` in the active language. */
   readonly place?: number;
-  /** English text built only from `evidence` and `place`; the views build theirs in the active language. */
-  readonly explanation: string;
 }
 
 export type EmptyReason = "no-data" | "thin-evidence";
@@ -334,7 +333,6 @@ function currentCard(
     confidence: current.uncertain ? "medium" : "high",
     evidence,
     place: weekSession,
-    explanation: explain(evidence, weekSession),
   };
 }
 
@@ -381,7 +379,6 @@ function contextCard(c: Candidate, now: number, o: RankerOptions): ContextCard {
     parts: c.parts,
     confidence,
     evidence,
-    explanation: explain(evidence),
   };
 }
 
