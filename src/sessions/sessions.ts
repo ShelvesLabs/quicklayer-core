@@ -17,6 +17,9 @@ export interface BuilderOptions {
   readonly recoveryGapMs: number;
   readonly focusInterruptMs: number;
   readonly clockToleranceMs: number;
+  /** Idle time counts as active, and uncertain, up to this long after the last input; past it,
+   *  idle. None by default. */
+  readonly idleCountedMs: number;
 }
 
 export const DEFAULT_BUILDER_OPTIONS: BuilderOptions = {
@@ -27,6 +30,7 @@ export const DEFAULT_BUILDER_OPTIONS: BuilderOptions = {
   recoveryGapMs: 10 * MINUTE,
   focusInterruptMs: 2 * MINUTE,
   clockToleranceMs: DEFAULT_CLOCK_TOLERANCE_MS,
+  idleCountedMs: 0,
 };
 
 export type EndReason = "stop" | "suspend" | "recovered" | "open";
@@ -40,7 +44,8 @@ export interface SessionFlags {
   readonly suspendUncertain?: boolean;
 }
 
-/** `charge` when the device charged during the session or its level rose; `discharge` otherwise. */
+/** `charge` when the device was on external power during the session or its level rose;
+ *  `discharge` otherwise. */
 export interface BatteryReading {
   readonly state: "charge" | "discharge";
   readonly from: number;
@@ -119,6 +124,7 @@ class Builder {
   private readonly lastStop = new Map<number, { run: number; mono: number }>();
   private account: string | undefined;
   private idle: IdleState = "unknown";
+  private idleSince: number | null = null;
   private focus: FocusState = "unknown";
   private backgroundSince: number | null = null;
   private run: number | null = null;
@@ -190,7 +196,7 @@ class Builder {
         this.setFocus(e.state, t);
         break;
       case "idle":
-        this.idle = e.state;
+        this.setIdle(e.state, t);
         break;
       case "account":
         this.setAccount(e.id);
@@ -243,6 +249,7 @@ class Builder {
     this.open.clear();
     this.account = undefined;
     this.idle = "unknown";
+    this.idleSince = null;
     this.focus = "unknown";
     this.backgroundSince = null;
   }
@@ -346,6 +353,12 @@ class Builder {
     this.open.set(appId, next);
   }
 
+  private setIdle(state: IdleState, t: number): void {
+    if (state === "idle") this.idleSince ??= t;
+    else this.idleSince = null;
+    this.idle = state;
+  }
+
   private setFocus(state: FocusState, t: number): void {
     if (state === "background") this.toBackground(t);
     else this.toForeground(t);
@@ -368,15 +381,19 @@ class Builder {
   }
 
   private accrue(d: Draft, t: number): void {
-    const elapsed = t - d.lastT;
+    const from = d.lastT;
     d.lastT = Math.max(d.lastT, t);
-    if (elapsed <= 0 || d.suspendedAt !== null) return;
-    if (this.idle === "idle") {
-      d.idleMs += elapsed;
-      return;
-    }
-    d.activeMs += elapsed;
-    if (this.idle === "unknown" || this.focus === "background") d.uncertainMs += elapsed;
+    if (t <= from || d.suspendedAt !== null) return;
+    const counted = this.idle === "idle" ? this.countedIdle(from, t) : t - from;
+    d.idleMs += t - from - counted;
+    d.activeMs += counted;
+    if (this.idle !== "active" || this.focus === "background") d.uncertainMs += counted;
+  }
+
+  /** The part of an idle stretch, from `from` to `t`, still inside the time idle counts as play. */
+  private countedIdle(from: number, t: number): number {
+    const until = (this.idleSince ?? from) + this.o.idleCountedMs;
+    return Math.max(0, Math.min(t, until) - from);
   }
 
   private close(d: Draft): void {

@@ -309,7 +309,7 @@ describe("engine", () => {
     expect(raw[raw.length - 1].kind).toBe("run.stop");
   });
 
-  it("after the run stop, a signal in flight reads and stores nothing, and no older copy lands", async () => {
+  it("after the run stop, a signal on its way reads and stores nothing, and no older copy lands", async () => {
     const kv = memoryKeyValue();
     let gate: Promise<void> | null = null;
     let open = () => {};
@@ -343,11 +343,14 @@ describe("engine", () => {
     src.emit({ kind: "app.start", appId: 1 });
     await flush();
     const done = engine.dispose();
+    src.emit({ kind: "app.stop", appId: 1 });
     gate = null;
     open();
     await done;
     const stored = kv.dump() as { raw: { kind: string }[]; meta: { nextSeq: number } };
-    expect(reads).toBe(0);
+    // The start's own sample, taken before the teardown; none for the stop.
+    expect(reads).toBe(1);
+    expect(stored.raw.map((e) => e.kind)).not.toContain("app.stop");
     expect(stored.raw[stored.raw.length - 1].kind).toBe("run.stop");
     expect(stored.meta.nextSeq).toBe(stored.raw.length + 1);
   });
@@ -371,6 +374,83 @@ describe("engine", () => {
       "10 min so far",
     );
     await engine.dispose();
+  });
+
+  describe("a session without input", () => {
+    function counted() {
+      const kv = memoryKeyValue();
+      let rawWrites = 0;
+      const counting = {
+        ...kv,
+        set: (key: string, value: unknown) => {
+          if (key === "raw") rawWrites++;
+          return kv.set(key, value);
+        },
+      };
+      const time = manualTime(T0);
+      const src = manualSource();
+      const engine = createEngine({
+        kv: counting,
+        storage: "memory",
+        clock: time.clock,
+        scheduler: time.scheduler,
+        source: src.source,
+      });
+      return { engine, src, time, kv, writes: () => rawWrites };
+    }
+
+    it("counts six minutes in a menu, idle after ten seconds", async () => {
+      const { engine, src, time } = counted();
+      await engine.start();
+      src.emit({ kind: "app.start", appId: 1 });
+      src.emit({ kind: "idle", state: "active" });
+      await flush();
+      time.advance(10 * SECOND);
+      src.emit({ kind: "idle", state: "idle" });
+      await flush();
+      time.advance(6 * MINUTE - 10 * SECOND);
+      await flush();
+      src.emit({ kind: "app.stop", appId: 1 });
+      await flush();
+      expect(engine.detail(1, "today").sessions[0]?.activeMs).toBe(6 * MINUTE);
+      await engine.dispose();
+    });
+
+    it("writes the log at the checkpoints and the stop, not at each idle change", async () => {
+      const { engine, src, time, kv, writes } = counted();
+      await engine.start();
+      src.emit({ kind: "app.start", appId: 1 });
+      await flush();
+      const before = writes();
+      const states = Array.from({ length: 30 }, (_, i) => (i % 2 === 0 ? "active" : "idle"));
+      for (const state of states) {
+        src.emit({ kind: "idle", state });
+        time.advance(10 * SECOND);
+        await flush();
+      }
+      expect(writes() - before).toBe(1);
+      src.emit({ kind: "app.stop", appId: 1 });
+      await flush();
+      const stored = kv.dump() as { raw: { kind: string }[] };
+      expect(stored.raw.filter((e) => e.kind === "idle")).toHaveLength(30);
+      await engine.dispose();
+    });
+
+    it("keeps an idle change held at a backup and at the teardown", async () => {
+      const { engine, src, kv } = counted();
+      await engine.start();
+      src.emit({ kind: "app.start", appId: 1 });
+      src.emit({ kind: "idle", state: "idle" });
+      await flush();
+      const kinds = () => (kv.dump() as { raw: { kind: string }[] }).raw.map((e) => e.kind);
+      expect(kinds()).not.toContain("idle");
+      await engine.backupFile();
+      expect(kinds()).toContain("idle");
+      src.emit({ kind: "idle", state: "active" });
+      await flush();
+      await engine.dispose();
+      expect(kinds().slice(-2)).toEqual(["idle", "run.stop"]);
+    });
   });
 
   describe("battery", () => {
@@ -446,11 +526,11 @@ describe("engine", () => {
       await engine.dispose();
     });
 
-    it("reads a charge on the charger and nothing spent on external power", async () => {
+    it("reads a charge on the charger and on external power at a full level", async () => {
       const charged = await play([on(40), { state: "charging", level: 46 }]);
       expect(charged.battery).toEqual({ state: "charge", from: 40, to: 46 });
       const docked = await play([{ state: "external", level: 100 }]);
-      expect(docked.battery).toEqual({ state: "discharge", from: 100, to: 100 });
+      expect(docked.battery).toEqual({ state: "charge", from: 100, to: 100 });
     });
 
     it("records nothing without a reading or a level", async () => {

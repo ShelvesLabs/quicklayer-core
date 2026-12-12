@@ -30,7 +30,7 @@ const KINDS = {
   count: { type: "number" },
   time: { type: "duration", unit: "minutes" },
   when: { type: "datetime" },
-  rate: { type: "number", unit: "% per hour" },
+  rate: { type: "number", unit: "%/h" },
 } as const;
 
 function field(name: string, displayName: string, kind: keyof typeof KINDS, read: Read) {
@@ -55,6 +55,23 @@ export const HABIT_FIELDS: readonly HabitField[] = [
   field("averageSession", "Average session", "time", (h) => minutes(h.averageSessionMs)),
   field("batteryPerHour", "Battery per hour", "rate", (h) => h.batteryPerHour),
 ];
+
+// Deck Shelves names a plugin's entries in the user's language by the texts the plugin gives for
+// `integration_<id>`; the display names above are the English ones.
+const PT_BR: Readonly<Record<string, string>> = {
+  sessions30: "Sessões em 30 dias",
+  capturedWeek: "Tempo jogado nesta semana",
+  captured30: "Tempo jogado em 30 dias",
+  lastSession: "Última sessão",
+  activeDays30: "Dias jogados em 30 dias",
+  averageSession: "Duração média da sessão",
+  batteryPerHour: "Bateria por hora",
+};
+
+/** The fields' names in Brazilian Portuguese, as Deck Shelves looks them up. */
+export const FIELD_NAMES_PT_BR: Readonly<Record<string, string>> = Object.fromEntries(
+  Object.entries(PT_BR).map(([name, text]) => [`integration_${PROVIDER}.${name}`, text]),
+);
 
 const BY_ID = new Map(HABIT_FIELDS.map((f) => [f.field.id, f]));
 const UNKNOWN: DataCell = { known: false };
@@ -112,6 +129,7 @@ export function habitsIntegration(engine: ProviderEngine): DeckShelvesIntegratio
     name: "QuickLayer",
     apiRange: API_RANGE,
     onMount: (api) => {
+      api.registerTranslations("pt-BR", FIELD_NAMES_PT_BR);
       api.registerDataProvider(habitsProvider(engine));
       api.registerHistoryProvider(historyProvider(engine));
     },

@@ -33,7 +33,7 @@ export type CaptureSignal =
   | { readonly kind: "checkpoint" }
   /** Clean end of a capture run (edition unloaded); open sessions may continue in the next run. */
   | { readonly kind: "run.stop" }
-  /** Battery level in percent and whether it charges, sampled by a source that can read it. */
+  /** Battery level in percent and whether the device is on external power, charging or not. */
   | { readonly kind: "battery"; readonly level: number; readonly charging: boolean }
   /** The signed-in account as the platform's opaque id, or null while none is known. */
   | { readonly kind: "account"; readonly id: string | null };

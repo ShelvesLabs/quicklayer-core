@@ -21,9 +21,8 @@ function reach(entry: string): { files: Set<string>; packages: Set<string> } {
     files.add(file);
     const named = specifiers(file);
     for (const specifier of named.filter((s) => !s.startsWith("."))) packages.add(specifier);
-    queue.push(
-      ...named.filter((s) => s.startsWith(".")).map((s) => `${resolve(dirname(file), s)}.ts`),
-    );
+    const code = named.filter((s) => s.startsWith(".") && !s.endsWith(".json"));
+    queue.push(...code.map((s) => `${resolve(dirname(file), s)}.ts`));
   }
   return { files, packages };
 }

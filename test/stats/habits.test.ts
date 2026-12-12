@@ -101,6 +101,7 @@ const played = (patch: Partial<Session>): Session =>
     appId: 7,
     start: 10 * MINUTE,
     activeMs: 30 * MINUTE,
+    idleMs: 0,
     battery: { state: "discharge", from: 80, to: 70 },
     ...patch,
   }) as Session;
@@ -115,6 +116,7 @@ describe("battery per hour", () => {
         played({ device: "other", battery: { state: "discharge", from: 90, to: 10 } }),
         played({ battery: undefined }),
         played({ start: 0, battery: { state: "discharge", from: 90, to: 10 } }),
+        played({ idleMs: 40 * MINUTE, battery: { state: "discharge", from: 90, to: 10 } }),
       ],
       MINUTE,
     );

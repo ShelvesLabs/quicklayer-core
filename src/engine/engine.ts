@@ -44,7 +44,8 @@ import {
 import { DEFAULT_ENGINE_SETTINGS, type EngineSettings } from "./settings";
 
 // Event-driven: work happens when a signal arrives. The only timer is the checkpoint, armed only
-// while a game runs, and the battery is read only beside a signal.
+// while a game runs, and the battery is read only beside a signal. Idle and focus changes stay in
+// memory until the next checkpoint, start, stop or other signal writes the log.
 
 /** `persistent`: kept across restarts; `memory`: until the edition restarts. */
 export type StorageKind = "persistent" | "memory";
@@ -120,6 +121,10 @@ export type RestoreOutcome =
 export const MIN_CHECKPOINT_MS = MINUTE;
 export const DEFAULT_CHECKPOINT_MS = 5 * MINUTE;
 
+/** Whose play a summary or a detail counts: the account signed in now, or every account on the
+ *  device. */
+export type AccountScope = "signed-in" | "device";
+
 export interface Engine {
   readonly state: Store<EngineState>;
   start(): Promise<void>;
@@ -129,9 +134,10 @@ export interface Engine {
   current(): CurrentSession | null;
   /** The local calendar day of now (`dayIndex`). */
   today(): number;
-  summary(span: SummarySpan): PeriodSummary;
+  /** A period's or range's totals and games, of every account unless `scope` says otherwise. */
+  summary(span: SummarySpan, scope?: AccountScope): PeriodSummary;
   /** One game's sessions and folded days in a period or range. */
-  detail(appId: number, span: SummarySpan): GameDetail;
+  detail(appId: number, span: SummarySpan, scope?: AccountScope): GameDetail;
   /** The history as of now, with the time it was read; null before it opens. */
   historyView(): { readonly now: number; readonly view: HistoryView } | null;
   /** Sets a closed session's active time; false when refused. */
@@ -168,8 +174,15 @@ export interface Engine {
   dispose(): Promise<void>;
 }
 
+/** How long idle time still counts as play: a menu, a scene or a game followed without touching
+ *  the controls is play too. */
+const IDLE_COUNTED_MS = 10 * MINUTE;
+
 function builderOptions(settings: EngineSettings): Partial<BuilderOptions> {
-  return { minSessionMs: Math.max(1, settings.minSessionMinutes) * MINUTE };
+  return {
+    minSessionMs: Math.max(1, settings.minSessionMinutes) * MINUTE,
+    idleCountedMs: IDLE_COUNTED_MS,
+  };
 }
 
 function retention(settings: EngineSettings): Partial<RetentionPolicy> {
@@ -178,8 +191,20 @@ function retention(settings: EngineSettings): Partial<RetentionPolicy> {
 
 const HISTORY_DAYS = DEFAULT_RETENTION.aggregateDays;
 
+/** The battery states on external power, charging or not: their samples count as charging. */
+const ON_POWER: ReadonlySet<string> = new Set(["charging", "external"]);
+
 /** The signals a battery sample follows; an app stop gets its sample first, while it still runs. */
 const SAMPLED: ReadonlySet<string> = new Set(["app.start", "checkpoint", "resume"]);
+
+/** The signals that only change how the time between events counts: they are written with the
+ *  next event that is not one of them, so going idle and back rewrites nothing. */
+const HELD: ReadonlySet<string> = new Set(["idle", "focus"]);
+
+/** One write for a signal and its battery sample, none for a held one. */
+function saveAfter(store: HistoryStore, signal: CaptureSignal): Promise<void> {
+  return HELD.has(signal.kind) ? Promise.resolve() : store.save();
+}
 
 /** Whether a battery sample follows this stored event. */
 function sampledAfter(stored: RawEvent | null): boolean {
@@ -196,6 +221,13 @@ function clampRange(range: DayRange, today: number): DayRange {
 
 function spanKey(span: SummarySpan): string {
   return typeof span === "string" ? span : `${span.from}-${span.to}`;
+}
+
+// The play of one account: its sessions, open and closed, and its folded days.
+function ofAccount(view: HistoryView, account: string | null): HistoryView {
+  const its = <T extends { readonly account?: string }>(items: readonly T[]) =>
+    items.filter((item) => (item.account ?? null) === account);
+  return { ...view, sessions: its(view.sessions), open: its(view.open), daily: its(view.daily) };
 }
 
 /** The engine's clock as the data library reads it. */
@@ -308,6 +340,13 @@ export function createEngine(options: EngineOptions): Engine {
     else disarm();
   }
 
+  // The signed-in scope follows the account: a change of account reads again.
+  const scopeKey = (scope: AccountScope) =>
+    scope === "device" ? scope : `${scope}:${state.get().account}`;
+
+  const scoped = (view: HistoryView, scope: AccountScope) =>
+    scope === "device" ? view : ofAccount(view, state.get().account);
+
   function memo<T>(name: string, compute: (now: number) => T): T {
     const now = clock.now();
     const prefix = `${state.get().revision}:${Math.floor(now / MINUTE)}`;
@@ -328,9 +367,12 @@ export function createEngine(options: EngineOptions): Engine {
     if (disposed) return;
     const reading = options.battery?.current();
     if (reading?.level === undefined) return;
-    const charging = reading.state === "charging";
-    await store.append({ kind: "battery", level: reading.level, charging }, at, mono);
+    const charging = ON_POWER.has(reading.state);
+    await store.append({ kind: "battery", level: reading.level, charging }, at, mono, true);
   }
+
+  const stopsGame = (signal: CaptureSignal) =>
+    signal.kind === "app.stop" && state.get().gameRunning;
 
   async function appendSampled(
     store: HistoryStore,
@@ -338,10 +380,10 @@ export function createEngine(options: EngineOptions): Engine {
     at: number,
     mono: number,
   ): Promise<void> {
-    const stopping = signal.kind === "app.stop" && state.get().gameRunning;
-    if (stopping) await sampleBattery(store, at, mono);
-    const stored = await store.append(signal, at, mono);
+    if (stopsGame(signal)) await sampleBattery(store, at, mono);
+    const stored = await store.append(signal, at, mono, true);
     if (sampledAfter(stored)) await sampleBattery(store, at, mono);
+    await saveAfter(store, signal);
   }
 
   async function recordNow(signal: CaptureSignal, at: number | undefined): Promise<void> {
@@ -589,19 +631,19 @@ export function createEngine(options: EngineOptions): Engine {
       const now = clock.now();
       return dayIndex(now, clock.tzOffsetMin(now));
     },
-    summary(span) {
+    summary(span, scope = "device") {
       const at = clock.now();
       if (!history) return emptySummary(spanOf(span, at), at, clock.tzOffsetMin(at));
       const store = history;
-      return memo(`summary:${spanKey(span)}`, (now) => {
-        const view = viewAt(store, now);
+      return memo(`summary:${scopeKey(scope)}:${spanKey(span)}`, (now) => {
+        const view = scoped(viewAt(store, now), scope);
         const period = spanOf(span, now);
         return summarize({ ...view, now, tzOffsetMin: clock.tzOffsetMin(now), period });
       });
     },
-    detail(appId, span) {
+    detail(appId, span, scope = "device") {
       const store = history;
-      return memo(`detail:${appId}:${spanKey(span)}`, (now) => {
+      return memo(`detail:${appId}:${scopeKey(scope)}:${spanKey(span)}`, (now) => {
         const tzOffsetMin = clock.tzOffsetMin(now);
         const period = spanOf(span, now);
         if (!store)
@@ -609,7 +651,7 @@ export function createEngine(options: EngineOptions): Engine {
             { sessions: [], open: [], now, tzOffsetMin, period, device: "" },
             appId,
           );
-        const view = viewAt(store, now);
+        const view = scoped(viewAt(store, now), scope);
         return gameDetail({ ...view, now, tzOffsetMin, period }, appId);
       });
     },
@@ -763,7 +805,8 @@ export interface AccountSource {
   onChange(listener: (id: string | null) => void): () => void;
 }
 
-/** The battery as the engine reads it: no level on a device without a battery. */
+/** The battery as the engine reads it: `charging`, `discharging`, or `external` on external power
+ *  without charging; no level on a device without a battery. */
 export interface BatterySource {
   current(): { readonly state: string; readonly level?: number } | null;
 }

@@ -152,6 +152,24 @@ describe("accounts", () => {
     await ctx.engine.dispose();
   });
 
+  it("counts the account signed in now or every account on the device", async () => {
+    const fake = fakeAccount(ACCOUNT_A);
+    const ctx = await booted(fake.account);
+    await play(ctx, 1, 40);
+    fake.set(ACCOUNT_B);
+    await play(ctx, 2, 30);
+    const games = (scope?: "signed-in" | "device") =>
+      ctx.engine.summary("week", scope).games.map((g) => g.appId);
+    expect(games()).toEqual([1, 2]);
+    expect(games("device")).toEqual([1, 2]);
+    expect(games("signed-in")).toEqual([2]);
+    expect(ctx.engine.detail(1, "week", "signed-in").sessions).toEqual([]);
+    fake.set(ACCOUNT_A);
+    expect(games("signed-in")).toEqual([1]);
+    expect(ctx.engine.detail(1, "week", "signed-in").sessions).toHaveLength(1);
+    await ctx.engine.dispose();
+  });
+
   it("records none without the member", async () => {
     const ctx = await booted();
     await play(ctx, 1, 40);

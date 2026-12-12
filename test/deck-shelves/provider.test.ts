@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { DataProviderDescriptor, DataQuery, DeckShelvesPublicAPI } from "@deck-shelves/api";
 import {
   API_RANGE,
+  FIELD_NAMES_PT_BR,
   HABIT_FIELDS,
   habitsIntegration,
   habitsProvider,
@@ -84,9 +85,11 @@ describe("the Deck Shelves provider", () => {
     const { engine } = await weekOfPlay();
     const registerDataProvider = vi.fn(() => () => {});
     const registerHistoryProvider = vi.fn(() => () => {});
+    const registerTranslations = vi.fn();
     const api = {
       registerDataProvider,
       registerHistoryProvider,
+      registerTranslations,
     } as unknown as DeckShelvesPublicAPI;
     const integration = habitsIntegration(engine);
     integration.onMount(api);
@@ -94,6 +97,7 @@ describe("the Deck Shelves provider", () => {
     expect(integration.apiRange).toBe(API_RANGE);
     expect(registerDataProvider).toHaveBeenCalledTimes(2);
     expect(registerHistoryProvider).toHaveBeenCalledTimes(2);
+    expect(registerTranslations).toHaveBeenCalledWith("pt-BR", FIELD_NAMES_PT_BR);
     await engine.dispose();
   });
 

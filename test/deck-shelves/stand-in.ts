@@ -86,6 +86,7 @@ export function standIn(contractVersion = "5.0.0"): StandIn {
       registerDataProvider: held(providers, mount),
       registerHistoryProvider: held(histories, mount),
       registerStatisticsProvider: () => () => {},
+      registerTranslations: () => {},
     }) as unknown as DeckShelvesPublicAPI;
 
   const standing = (name: string) =>
