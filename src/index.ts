@@ -1,17 +1,27 @@
 // Sessions, the local history, the ranked cards and their reasons, the statistics summaries and
 // the engine that joins them; no UI and no platform code.
 export * from "./capture/lease";
+export * from "./capture/shared-engine";
 export * from "./engine/engine";
+export type { PointOutcome, RestorePoint } from "./engine/points";
 export * from "./engine/settings";
 export * from "./explanation/en-us";
 export * from "./explanation/explain";
 export * from "./explanation/pt-br";
+export {
+  BACKUP_LIMIT_BYTES,
+  type BackupFile,
+  type BackupRefusal,
+} from "./history/backup";
 export * from "./history/export";
 export * from "./history/import";
 export * from "./history/records";
+export type { DataPlaces, KeyValue, SettingsValues } from "./history/storage";
 export * from "./history/store";
 export * from "./i18n/i18n";
 export * from "./i18n/translate";
+export * from "./native/native";
+export * from "./notices/notices";
 export * from "./platform";
 export * from "./ranking/ranker";
 export * from "./sessions/clock";

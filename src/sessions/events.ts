@@ -20,7 +20,8 @@ export type CaptureSignal =
       readonly name?: string;
       readonly snapshot?: boolean;
     }
-  | { readonly kind: "app.stop"; readonly appId: number }
+  /** `uncertain`: the source could not tell for sure when the app stopped. */
+  | { readonly kind: "app.stop"; readonly appId: number; readonly uncertain?: boolean }
   | { readonly kind: "focus"; readonly state: FocusState }
   | { readonly kind: "idle"; readonly state: IdleState }
   /** `uncertain`: the source could not tell for sure that the device slept or woke. */
@@ -75,13 +76,14 @@ type Payload = Record<string, unknown>;
 const validApp = (o: Payload) =>
   isAppId(o.appId) && (o.name === undefined || typeof o.name === "string");
 const validSleep = (o: Payload) => o.uncertain === undefined || typeof o.uncertain === "boolean";
+const validStop = (o: Payload) => validApp(o) && validSleep(o);
 const validBattery = (o: Payload) =>
   isNum(o.level) && o.level >= 0 && o.level <= 100 && typeof o.charging === "boolean";
 
 /** The payload check of each kind that carries one. */
 const PAYLOADS: Readonly<Partial<Record<SignalKind, (o: Payload) => boolean>>> = {
   "app.start": validApp,
-  "app.stop": validApp,
+  "app.stop": validStop,
   focus: (o) => FOCUS.has(o.state as string),
   idle: (o) => IDLE.has(o.state as string),
   "clock.jump": (o) => isNum(o.deltaMs),

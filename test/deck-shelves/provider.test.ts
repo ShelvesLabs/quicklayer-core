@@ -6,7 +6,11 @@ import {
   habitsIntegration,
   habitsProvider,
 } from "../../src/deck-shelves/provider";
-import type { Engine } from "../../src/engine/engine";
+import { createEngine, type Engine } from "../../src/engine/engine";
+import { memoryKeyValue } from "../../src/platform";
+import { SCENARIOS } from "../../src/testing/scenarios";
+import { createSyntheticSource, seedHistory } from "../../src/testing/synthetic";
+import { manualTime } from "../../src/testing/time";
 import { weekOfPlay } from "./week";
 
 const ids = HABIT_FIELDS.map((f) => f.field.id);
@@ -79,12 +83,42 @@ describe("the Deck Shelves provider", () => {
   it("registers the provider each time Deck Shelves mounts it", async () => {
     const { engine } = await weekOfPlay();
     const registerDataProvider = vi.fn(() => () => {});
-    const api = { registerDataProvider } as unknown as DeckShelvesPublicAPI;
+    const registerHistoryProvider = vi.fn(() => () => {});
+    const api = {
+      registerDataProvider,
+      registerHistoryProvider,
+    } as unknown as DeckShelvesPublicAPI;
     const integration = habitsIntegration(engine);
     integration.onMount(api);
     integration.onMount(api);
     expect(integration.apiRange).toBe(API_RANGE);
     expect(registerDataProvider).toHaveBeenCalledTimes(2);
+    expect(registerHistoryProvider).toHaveBeenCalledTimes(2);
+    await engine.dispose();
+  });
+
+  it("tells the battery a game drains per hour, unknown where it charged", async () => {
+    const time = manualTime();
+    const trip = SCENARIOS["on-the-go"];
+    const engine = createEngine({
+      kv: memoryKeyValue(),
+      storage: "memory",
+      source: createSyntheticSource(trip, time),
+      clock: time.clock,
+      scheduler: time.scheduler,
+      beforeCapture: (history, now) => seedHistory(history, trip, now),
+    });
+    await engine.start();
+    const games = engine.summary("month").games;
+    const id = (name: string) => String(games.find((g) => g.name === name)?.appId);
+    const answer = await ask(habitsProvider(engine), [id("Pixel Garden"), id("Moss Valley")]);
+    expect(answer.cells[id("Pixel Garden")]?.["quicklayer.batteryPerHour"]).toEqual({
+      known: true,
+      value: 21.6,
+    });
+    expect(answer.cells[id("Moss Valley")]?.["quicklayer.batteryPerHour"]).toEqual({
+      known: false,
+    });
     await engine.dispose();
   });
 });

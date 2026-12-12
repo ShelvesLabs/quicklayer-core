@@ -13,12 +13,23 @@ know where it runs.
   timeline that survives clock changes, crashes and restarts.
 - **History:** raw events only as long as recovery needs them, finished sessions kept for the
   retention, then folded into daily totals for two years, under a storage quota. Exports to a
-  `quicklayer-history` file and imports it back; importing a file twice adds nothing.
+  `quicklayer-history` file and imports it back; importing a file twice adds nothing. Each change
+  that spans several keys is one commit, so a cut one opens as before or after it.
+- **Backups:** the whole history, with the settings an edition keeps, in one `.slvault` file of up
+  to 8 MiB; restoring one merges as an import does. Where an edition keeps restore points, one is
+  taken before an import, a restore and a reset (the five newest stay, plus every one made by hand),
+  and one is offered when the history no longer reads. When one cannot be saved, nothing changes
+  unless the user goes on without it (`withoutRestorePoint`).
 - **Cards:** up to six games ranked by recency, repeated days, time and continuity, each with a
   reason built from its evidence, in English and Brazilian Portuguese.
 - **Engine:** joins them, event-driven, with one timer only while a game runs.
-- **Habits:** a game's sessions, captured time and active days over the week and 30 days,
-  and its last session, for other products to read; a game never captured is unknown, not zero.
+- **Habits:** a game's sessions, captured time and active days over the week and 30 days, its
+  last session and the battery it drains per hour, for other products to read; a game never
+  captured is unknown, not zero.
+- **Notices:** a session's chosen length, a low battery in a game, a session's summary and a failed
+  save, each off until turned on, through a `NoticePort` the edition binds. They sit behind the
+  native integrations switch and the user's consent, and only the edition holding the capture
+  gives them.
 
 ## Entries
 
@@ -27,7 +38,7 @@ know where it runs.
 | `@shelveslabs/quicklayer-core` | the domain, the engine, the ports and their system and in-memory implementations | nothing |
 | `@shelveslabs/quicklayer-core/testing` | scripted scenarios with fictional games, a manual clock, random event streams | nothing |
 | `@shelveslabs/quicklayer-core/presentation` | the cards in two looks, the statistics page, the running game's block, the panel's pieces, the display options, the texts and the declared settings | `react`, `@shelveslabs/ui` |
-| `@shelveslabs/quicklayer-core/deck-shelves` | the habits as Deck Shelves fields, and `registerHabits`, which offers them through its client | `@deck-shelves/api` 5 |
+| `@shelveslabs/quicklayer-core/deck-shelves` | the habits as Deck Shelves fields, the play history over a period, and `registerHabits`, which offers both through its client | `@deck-shelves/api` 5 |
 
 ## Install
 
@@ -37,9 +48,9 @@ pnpm add @shelveslabs/quicklayer-core
 pnpm add @shelveslabs/quicklayer-core @shelveslabs/ui react
 ```
 
-ESM and CJS builds, each with its type declarations. React and the UI library are optional peer
-dependencies, read only by `./presentation`; `@deck-shelves/api` is one too, read only by
-`./deck-shelves`.
+ESM and CJS builds, each with its type declarations. The history is kept through
+`@shelveslabs/data`, the one dependency. React and the UI library are optional peer dependencies,
+read only by `./presentation`; `@deck-shelves/api` is one too, read only by `./deck-shelves`.
 
 ## Quick start
 
@@ -71,11 +82,18 @@ await engine.dispose();
 
 ## Deck Shelves
 
-`./deck-shelves` gives Deck Shelves six fields per game, all for conditions and sorts:
+`./deck-shelves` gives Deck Shelves seven fields per game, all for conditions and sorts:
 `quicklayer.sessions30`, `quicklayer.activeDays30`, `quicklayer.capturedWeek`,
-`quicklayer.captured30`, `quicklayer.averageSession` (minutes) and `quicklayer.lastSession`. A game
-the history holds nothing of is unknown in every field; only captured time counts, summed over
-every account on the device, imported history included.
+`quicklayer.captured30`, `quicklayer.averageSession` (minutes), `quicklayer.lastSession` and
+`quicklayer.batteryPerHour` (percent per hour played, from the last 30 days of sessions this device
+played on battery; unknown under 30 minutes of them). A game the history holds nothing of is
+unknown in every field; only captured time counts, summed over every account on the device,
+imported history included.
+
+It also answers Deck Shelves' history queries over any period, counted by the local days of the
+query's time zone: `quicklayer.sessions`, `activeTime`, `activeDays`, `longestStreak`,
+`hourOfDay`, `devices` and `topGames`, for the signed-in account or the whole device. A period the
+history covers only in part is `partial`, with the covered span; one before it is `unknown`.
 
 ```ts
 import { registerHabits } from "@shelveslabs/quicklayer-core/deck-shelves";
@@ -87,7 +105,7 @@ cancel();
 ```
 
 Register from one edition only: Deck Shelves takes one integration per name, so the edition that
-holds the capture lease is the one that offers the fields.
+holds the capture lease is the one that offers the fields and the history.
 
 ## Ports
 
@@ -98,11 +116,12 @@ scheduler is optional.
 |---|---|
 | `CaptureSource` | app starts and stops, sleeps, focus and idle, as `CaptureSignal`s |
 | `KeyValue` | the history's storage (`memoryKeyValue` keeps it until a restart) |
+| `DataPlaces` | where restore points go and the settings a backup carries (`backupSettings` over a settings port); without them there are none |
 | `Clock`, `Scheduler` | wall and monotonic time, the time zone, one timer (`systemClock`, `systemScheduler`) |
 | `AccountSource`, `BatterySource` | the signed-in account and the battery, recorded with each session |
 | `LocaleSource` | the language the texts follow (`fixedLocale`) |
 | `CaptureLease` | who records play when two editions run side by side (`sharedLease` speaks the protocol over an object both can reach, `leasedSource` captures only while holding it) |
-| `ArtSource`, `ClientPlaytime`, `HistoryFiles` | the games' art, the client's own playtime and the history's file, for the views |
+| `ArtSource`, `ClientPlaytime`, `HistoryFiles` | the games' art, the client's own playtime and the history's and the backup's files, for the views |
 
 ## Development
 

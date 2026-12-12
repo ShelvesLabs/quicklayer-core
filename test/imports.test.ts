@@ -1,5 +1,5 @@
 // `.` and `./testing` run without React or the UI library: nothing they reach imports the views
-// or the Deck Shelves binding.
+// or the Deck Shelves binding, and the data library is the only package they name.
 import { readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -31,7 +31,7 @@ function reach(entry: string): { files: Set<string>; packages: Set<string> } {
 describe("entries without views", () => {
   it.each(["index.ts", "testing/index.ts"])("%s reaches no React, UI library or view", (entry) => {
     const { files, packages } = reach(join(src, entry));
-    expect([...packages]).toEqual([]);
+    expect([...packages]).toEqual(["@shelveslabs/data"]);
     expect([...files].filter((f) => f.includes(`${src}/presentation`))).toEqual([]);
     expect([...files].filter((f) => f.includes(`${src}/deck-shelves`))).toEqual([]);
     expect(files.size).toBeGreaterThan(5);
@@ -39,7 +39,7 @@ describe("entries without views", () => {
 
   it("keeps the Deck Shelves binding apart from the views and from any package but its client", () => {
     const { files, packages } = reach(join(src, "deck-shelves/index.ts"));
-    expect([...packages]).toEqual(["@deck-shelves/api"]);
+    expect([...packages].sort()).toEqual(["@deck-shelves/api", "@shelveslabs/data"]);
     expect([...files].filter((f) => f.includes(`${src}/presentation`))).toEqual([]);
   });
 });

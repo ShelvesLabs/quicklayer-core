@@ -25,8 +25,17 @@ import type {
   Engine,
   EngineState,
   ImportOutcome,
+  LeaseState,
+  Store,
   Translate as TranslateOf,
 } from "../index";
+import {
+  BackupActions,
+  type BackupEngine,
+  NoRestorePoint,
+  RecoveryOffer,
+  RestorePoints,
+} from "./backup";
 import type { PresentationKey } from "./catalogs";
 import { CARD_MODES, type CardMode, type Display } from "./display";
 import type { HistoryFiles } from "./files";
@@ -36,11 +45,13 @@ type Translate = TranslateOf<PresentationKey>;
 
 export type { HostUiPort };
 
-/** What the panel needs from the engine: the read model, the privacy actions and the file. */
+/** What the panel needs from the engine: the read model, the privacy actions, the files and the
+ *  restore points. */
 export type PanelEngine = Pick<
   Engine,
   "state" | "setPaused" | "purge" | "exportFile" | "importText"
->;
+> &
+  BackupEngine;
 
 /** What the panel needs from the display state: the options read from the declared settings. */
 export type PanelDisplay = Pick<Display, "state">;
@@ -154,6 +165,9 @@ function PurgeControl(props: { engine: PanelEngine; name: string; t: Translate }
   const { t } = props;
   const openConfirm = useShConfirm();
   const [inline, setInline] = useState(false);
+  const [kept, setKept] = useState(true);
+  const purge = (withoutRestorePoint: boolean) =>
+    void props.engine.purge({ withoutRestorePoint }).then(setKept);
   const confirm = {
     title: t("panel.delete.title", { name: props.name }),
     description: t("panel.delete.description"),
@@ -162,23 +176,26 @@ function PurgeControl(props: { engine: PanelEngine; name: string; t: Translate }
     destructive: true,
     onConfirm: () => {
       setInline(false);
-      void props.engine.purge();
+      purge(false);
     },
     onCancel: () => setInline(false),
   };
   if (inline) return <ShConfirm {...confirm} />;
   return (
-    <ShButton
-      variant="danger"
-      shape="wide"
-      onActivate={() => openConfirm(confirm) || setInline(true)}
-    >
-      {t("panel.delete.button")}
-    </ShButton>
+    <>
+      <ShButton
+        variant="danger"
+        shape="wide"
+        onActivate={() => openConfirm(confirm) || setInline(true)}
+      >
+        {t("panel.delete.button")}
+      </ShButton>
+      {kept ? null : <NoRestorePoint t={t} onContinue={() => purge(true)} />}
+    </>
   );
 }
 
-function importText(outcome: ImportOutcome, t: Translate): string {
+function importText(outcome: Exclude<ImportOutcome, "no-restore-point">, t: Translate): string {
   if (outcome === "unreadable") return t("panel.import.unreadable");
   if (outcome === "read-only") return t("panel.import.read-only");
   const { sessions, daily, malformed } = outcome;
@@ -199,6 +216,8 @@ function HistoryFile(props: {
 }) {
   const { engine, files, t } = props;
   const [outcome, setOutcome] = useState<{ ok: boolean; text: string } | null>(null);
+  // The file of an import that stopped for want of a restore point, kept for the user's answer.
+  const [stopped, setStopped] = useState<string | null>(null);
   // A closed picker is the user's answer, not a failure.
   const refused = (answer: { reason: string; message: string }) =>
     setOutcome(answer.reason === "cancelled" ? null : { ok: false, text: answer.message });
@@ -210,11 +229,19 @@ function HistoryFile(props: {
       setOutcome({ ok: true, text: t("panel.export.saved", { name: answer.name }) });
     });
   };
+  const merge = async (text: string, withoutRestorePoint = false) => {
+    const result = await engine.importText(text, { withoutRestorePoint });
+    if (result === "no-restore-point") {
+      setOutcome(null);
+      return setStopped(text);
+    }
+    setStopped(null);
+    setOutcome({ ok: typeof result !== "string", text: importText(result, t) });
+  };
   const open = () =>
-    void files.openText({ accept: [".json"] }).then(async (answer) => {
-      if (!answer.ok) return refused(answer);
-      const result = await engine.importText(answer.text);
-      setOutcome({ ok: typeof result !== "string", text: importText(result, t) });
+    void files.openText({ accept: [".json"] }).then((answer) => {
+      setStopped(null);
+      return answer.ok ? merge(answer.text) : refused(answer);
     });
   return (
     <>
@@ -224,6 +251,9 @@ function HistoryFile(props: {
       <ShButton shape="wide" disabled={!props.ready} onActivate={open}>
         {t("panel.import.button")}
       </ShButton>
+      {stopped === null ? null : (
+        <NoRestorePoint t={t} onContinue={() => void merge(stopped, true)} />
+      )}
       {outcome ? <ShStatusLine state={outcome.ok ? "ok" : "warning"} label={outcome.text} /> : null}
     </>
   );
@@ -236,6 +266,23 @@ export function CaptureStatus(props: { engine: Pick<Engine, "state">; t: Transla
   const capture = CAPTURE[engine.capture];
   return (
     <ShStatusLine state={capture.state} label={t(capture.key)} detail={captureDetail(engine, t)} />
+  );
+}
+
+/** Says another edition records play here, while this one draws its history; nothing otherwise. */
+export function LeaseStatus(props: {
+  lease: Store<{ readonly state: LeaseState | null }>;
+  t: Translate;
+}) {
+  const { t } = props;
+  const lease = useStore(props.lease).state;
+  if (!lease || lease.held) return null;
+  return (
+    <ShStatusLine
+      state="off"
+      label={t("panel.lease.other")}
+      detail={t("panel.lease.other-detail")}
+    />
   );
 }
 
@@ -255,17 +302,21 @@ export interface PrivacySectionProps {
   readonly engine: PanelEngine;
   /** The product's name, in the delete confirmation. */
   readonly name: string;
-  /** Absent where files cannot be saved or opened: no export or import action is drawn. */
+  /** Absent where files cannot be saved or opened: no export, import or backup action is drawn. */
   readonly files?: HistoryFiles;
+  /** The language dates are written in; the runtime's when left out. */
+  readonly locale?: string;
   readonly t: Translate;
 }
 
-/** Pause, where the history is kept, the accounts line, the history's file and its deletion. */
+/** Pause, where the history is kept, the accounts line, the history's file, the full backup, the
+ *  restore points and the deletion. */
 export function PrivacySection(props: PrivacySectionProps) {
-  const { t } = props;
+  const { t, locale } = props;
   const engine = useStore(props.engine.state);
   return (
     <ShSection title={t("panel.privacy.title")} note={t("panel.privacy.note")}>
+      <RecoveryOffer engine={props.engine} locale={locale} t={t} />
       <ShToggleRow
         label={t("panel.pause.label")}
         description={t("panel.pause.description")}
@@ -275,8 +326,12 @@ export function PrivacySection(props: PrivacySectionProps) {
       <ShValueRow label={t("panel.storage.label")} value={storageText(engine, t)} />
       <ShValueRow label={t("panel.accounts.label")} value={t("panel.accounts.value")} />
       {props.files ? (
-        <HistoryFile engine={props.engine} files={props.files} ready={engine.ready} t={t} />
+        <>
+          <HistoryFile engine={props.engine} files={props.files} ready={engine.ready} t={t} />
+          <BackupActions engine={props.engine} files={props.files} locale={locale} t={t} />
+        </>
       ) : null}
+      <RestorePoints engine={props.engine} locale={locale} t={t} />
       <PurgeControl engine={props.engine} name={props.name} t={t} />
     </ShSection>
   );

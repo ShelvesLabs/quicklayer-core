@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { createEngine, type Engine } from "../../src/engine/engine";
 import { memoryKeyValue } from "../../src/platform";
-import { gameHabits, type HabitSummaries } from "../../src/stats/habits";
+import type { Session } from "../../src/sessions/sessions";
+import {
+  batteryPerHour,
+  batteryUse,
+  gameHabits,
+  type HabitSummaries,
+} from "../../src/stats/habits";
 import { emptySummary, type PeriodSummary } from "../../src/stats/summary";
 import { SCENARIOS } from "../../src/testing/scenarios";
 import { createSyntheticSource, seedHistory } from "../../src/testing/synthetic";
@@ -70,6 +76,7 @@ describe("game habits", () => {
       activeDays30: 2,
       averageSessionMs: 30_000,
       lastPlayed: 1_000,
+      batteryPerHour: null,
     });
   });
 
@@ -77,5 +84,50 @@ describe("game habits", () => {
     const empty = emptySummary("month", 0);
     const summaries = { week: empty, month: empty, all: { ...empty, games: [game({})] } };
     expect(gameHabits(summaries, 7)?.averageSessionMs).toBeNull();
+  });
+
+  it("takes the drain rate from the map it is given", () => {
+    const empty = emptySummary("month", 0);
+    const summaries = { week: empty, month: empty, all: { ...empty, games: [game({})] } };
+    expect(gameHabits(summaries, 7, new Map([[7, 12.5]]))?.batteryPerHour).toBe(12.5);
+  });
+});
+
+const MINUTE = 60_000;
+
+const played = (patch: Partial<Session>): Session =>
+  ({
+    id: "s",
+    appId: 7,
+    start: 10 * MINUTE,
+    activeMs: 30 * MINUTE,
+    battery: { state: "discharge", from: 80, to: 70 },
+    ...patch,
+  }) as Session;
+
+describe("battery per hour", () => {
+  it("is the percent drained per hour played, over this device's draining sessions", () => {
+    const rates = batteryPerHour(
+      [
+        played({}),
+        played({ activeMs: 60 * MINUTE, battery: { state: "discharge", from: 70, to: 50 } }),
+        played({ battery: { state: "charge", from: 40, to: 60 } }),
+        played({ device: "other", battery: { state: "discharge", from: 90, to: 10 } }),
+        played({ battery: undefined }),
+        played({ start: 0, battery: { state: "discharge", from: 90, to: 10 } }),
+      ],
+      MINUTE,
+    );
+    expect(rates).toEqual(new Map([[7, 20]]));
+  });
+
+  it("leaves out a game with less than half an hour of readings", () => {
+    expect(batteryPerHour([played({ activeMs: 30 * MINUTE - 1 })], 0).size).toBe(0);
+  });
+
+  it("sums the use of this device's draining sessions, and is null without one", () => {
+    const use = batteryUse([played({}), played({ appId: 8 }), played({ device: "other" })]);
+    expect(use).toEqual({ percent: 20, playedMs: 60 * MINUTE });
+    expect(batteryUse([played({ battery: { state: "charge", from: 10, to: 30 } })])).toBeNull();
   });
 });

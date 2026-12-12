@@ -1,5 +1,5 @@
 import type { LocaleSource } from "./i18n/i18n";
-import type { KeyValue } from "./history/store";
+import type { KeyValue } from "./history/storage";
 import type { Clock, Scheduler } from "./engine/engine";
 
 /** A locale source that never changes: platforms that do not tell the language, previews, tests. */

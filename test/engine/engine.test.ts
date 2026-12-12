@@ -39,6 +39,32 @@ function manualSource() {
 }
 
 describe("engine", () => {
+  it("says a signal could not be stored until one is", async () => {
+    const time = manualTime(T0);
+    const kv = memoryKeyValue();
+    const manual = manualSource();
+    const engine = createEngine({
+      kv,
+      storage: "persistent",
+      clock: time.clock,
+      scheduler: time.scheduler,
+      source: manual.source,
+    });
+    await engine.start();
+    const set = kv.set.bind(kv);
+    kv.set = async () => {
+      throw new Error("disk full");
+    };
+    manual.emit({ kind: "app.start", appId: 7 });
+    await flush();
+    expect(engine.state.get().saveFailed).toBe(true);
+    kv.set = set;
+    manual.emit({ kind: "focus", state: "focused" });
+    await flush();
+    expect(engine.state.get().saveFailed).toBe(false);
+    await engine.dispose();
+  });
+
   it("starts, seeds a scenario and ranks it", async () => {
     const time = manualTime(T0);
     const scenario = SCENARIOS["week-of-play"];

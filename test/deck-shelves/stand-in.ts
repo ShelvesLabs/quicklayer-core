@@ -6,6 +6,7 @@ import {
   type DeckShelvesGlobal,
   type DeckShelvesIntegration,
   type DeckShelvesPublicAPI,
+  type HistoryProviderDescriptor,
   register,
   type Unsubscribe,
 } from "@deck-shelves/api";
@@ -46,6 +47,8 @@ export interface StandIn {
   teardown(): void;
   /** The data providers registered now, by id. */
   readonly providers: Map<string, DataProviderDescriptor>;
+  /** The history providers registered now, by id. */
+  readonly histories: Map<string, HistoryProviderDescriptor>;
   /** How many times each integration was mounted. */
   readonly mounts: Map<string, number>;
   /** The names refused as a second object under a standing name. */
@@ -54,6 +57,7 @@ export interface StandIn {
 
 export function standIn(contractVersion = "5.0.0"): StandIn {
   const providers = new Map<string, DataProviderDescriptor>();
+  const histories = new Map<string, HistoryProviderDescriptor>();
   const mounts = new Map<string, number>();
   const refused: string[] = [];
   const live = new Map<DeckShelvesIntegration, Mount>();
@@ -66,16 +70,21 @@ export function standIn(contractVersion = "5.0.0"): StandIn {
     for (const release of mount.releases) release();
   };
 
+  const held =
+    <T extends { id: string }>(map: Map<string, T>, mount: Mount) =>
+    (provider: T) => {
+      if (mount.ended) return () => {};
+      map.set(provider.id, provider);
+      const release = () => void map.delete(provider.id);
+      mount.releases.push(release);
+      return release;
+    };
+
   const apiFor = (mount: Mount) =>
     ({
       version: 5,
-      registerDataProvider(provider: DataProviderDescriptor) {
-        if (mount.ended) return () => {};
-        providers.set(provider.id, provider);
-        const release = () => void providers.delete(provider.id);
-        mount.releases.push(release);
-        return release;
-      },
+      registerDataProvider: held(providers, mount),
+      registerHistoryProvider: held(histories, mount),
       registerStatisticsProvider: () => () => {},
     }) as unknown as DeckShelvesPublicAPI;
 
@@ -116,6 +125,7 @@ export function standIn(contractVersion = "5.0.0"): StandIn {
 
   return {
     providers,
+    histories,
     mounts,
     refused,
     start() {

@@ -170,7 +170,7 @@ class Builder {
         break;
       case "app.stop":
         this.lastStop.set(e.appId, { run: e.run, mono: e.mono });
-        this.stop(e.appId, t);
+        this.stop(e.appId, t, e.uncertain === true);
         break;
       case "suspend":
         this.suspend(t, e.uncertain === true);
@@ -307,11 +307,12 @@ class Builder {
   }
 
   /** An orphan still here is within the recovery gap: the game kept running until this stop. */
-  private stop(appId: number, t: number): void {
+  private stop(appId: number, t: number, uncertain: boolean): void {
     const d = this.open.get(appId) ?? this.continueOrphan(appId, t);
     if (!d) return;
     this.open.delete(appId);
     if (d.suspendedAt !== null) d.flags.suspendUncertain = true;
+    if (uncertain) d.flags.endUncertain = true;
     d.end = t;
     d.endReason = "stop";
     this.close(d);

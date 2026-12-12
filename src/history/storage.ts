@@ -1,0 +1,203 @@
+// The history's keys kept through the data library. The six keys hold their values as they always
+// have, bare and unprefixed, so stored histories and their exports read the same; the library's
+// own keys sit beside them, and restore points where the edition keeps them.
+import {
+  type Clock as DataClock,
+  type Data,
+  type Dataset,
+  type Durability,
+  type KeyValuePort,
+  keyValueStore,
+  openData,
+  type Section,
+  type StoredRecord,
+} from "@shelveslabs/data";
+import { KEYS } from "./records";
+
+/** The slice of a key-value store the history needs; each edition's storage fits behind an adapter. */
+export interface KeyValue {
+  get(key: string): Promise<unknown>;
+  set(key: string, value: unknown): Promise<void>;
+  remove(key: string): Promise<void>;
+}
+
+/** The edition's settings as a full backup carries them; each edition keeps them its own way. */
+export interface SettingsValues {
+  get(): Readonly<Record<string, unknown>> | undefined;
+  set(values: Readonly<Record<string, unknown>>): void | Promise<void>;
+}
+
+/** Where the data library keeps what the history does not: both optional. */
+export interface DataPlaces {
+  /** Restore points; without it the history takes none. */
+  readonly restorePoints?: KeyValue;
+  /** The settings a full backup carries; without it a backup holds none. */
+  readonly settings?: SettingsValues;
+  /** Restore points are dated by it; the history's own keys carry no time. */
+  readonly clock?: DataClock;
+}
+
+export const PRODUCT = "quicklayer";
+const NAMESPACE = "quicklayer";
+const PREFIX = `${NAMESPACE}/`;
+
+const anything = (value: unknown): value is unknown => value !== undefined;
+
+// A restore and a backup merge the history by QuickLayer's own rules; the library keeps either side.
+const kept = {
+  merge: (current: unknown, incoming: unknown) => current ?? incoming,
+  replace: (_current: unknown, incoming: unknown) => incoming,
+};
+
+function dataset(id: string, durability: Durability, section?: Section): Dataset<unknown> {
+  return {
+    id,
+    version: 1,
+    scope: "device",
+    durability,
+    validate: anything,
+    reconcile: kept,
+    ...(section && { section }),
+  };
+}
+
+const HISTORY_KEYS = [KEYS.meta, KEYS.raw, KEYS.sessions, KEYS.daily, KEYS.corrections] as const;
+
+/** The history's datasets: the meta, the raw log, the records, the aggregates and the corrections. */
+export const HISTORY_DATASETS: readonly Dataset<unknown>[] = HISTORY_KEYS.map((key) =>
+  dataset(key, "essential", "history"),
+);
+export const PREFS_DATASET = dataset(KEYS.prefs, "essential");
+export const SETTINGS_DATASET = dataset("settings", "essential");
+/** What the views keep in memory: never in a backup. */
+export const CACHE_DATASETS = [dataset("art", "cache"), dataset("rank", "cache")];
+
+export const DATASETS: readonly Dataset<unknown>[] = [
+  ...HISTORY_DATASETS,
+  PREFS_DATASET,
+  SETTINGS_DATASET,
+  ...CACHE_DATASETS,
+];
+
+const PLAIN: ReadonlySet<string> = new Set(Object.values(KEYS));
+
+const BY_KEY = new Map(DATASETS.map((each) => [each.id, each]));
+
+/** The dataset of one of the six keys. */
+export const datasetOf = (key: HistoryKey): Dataset<unknown> => BY_KEY.get(key) as Dataset<unknown>;
+
+export type HistoryKey = (typeof KEYS)[keyof typeof KEYS];
+
+/** A document's header as the library wrote it; the bare value is what the edition stores. */
+type Header = Omit<StoredRecord, "value">;
+
+const FIRST: Header = { version: 1, revision: 1, updatedAt: 0 };
+
+// `_journal` and `_staged:0` become `journal` and `staged-0`: names any edition's storage takes.
+const nameOf = (key: string) => key.slice(1).replaceAll(":", "-");
+
+const transient = (key: string) => key === "_journal" || key.startsWith("_staged:");
+
+// The journal and its staged values, one at most for each dataset in a commit.
+const TRANSIENT = ["_journal", ...DATASETS.map((_, at) => `_staged:${at}`)];
+
+/** The library's keys of one place, under names any edition's storage takes. */
+function named(kv: KeyValue): KeyValue {
+  return {
+    get: (key) => kv.get(nameOf(key)),
+    set: (key, value) => kv.set(nameOf(key), value),
+    remove: (key) => kv.remove(nameOf(key)),
+  };
+}
+
+/** The journal's keys beside the history: looked for once, then followed, as only the port
+ *  writes them. */
+function journalPlace(kv: KeyValue) {
+  const place = named(kv);
+  let held: Set<string> | null = null;
+  async function found(): Promise<Set<string>> {
+    const values = await Promise.all(TRANSIENT.map((key) => place.get(key)));
+    return new Set(TRANSIENT.filter((_, at) => values[at] !== undefined));
+  }
+  return {
+    ...place,
+    list: async () => {
+      held ??= await found();
+      return [...held];
+    },
+    set: async (key: string, value: unknown) => {
+      await place.set(key, value);
+      held?.add(key);
+    },
+    remove: async (key: string) => {
+      await place.remove(key);
+      held?.delete(key);
+    },
+  };
+}
+
+/**
+ * The library's key-value port over the history's own: the six keys bare, the settings through
+ * the edition, the journal beside the history and the restore points in their own place. The
+ * port lists what it holds by reading it, so no list of keys is ever written; the restore points
+ * are found through their own index.
+ */
+export function plainPort(kv: KeyValue, places: DataPlaces = {}): KeyValuePort {
+  const headers = new Map<string, Header>();
+  const points = named(places.restorePoints ?? kv);
+  const settings = places.settings;
+  const journal = journalPlace(kv);
+  const placeOf = (key: string) => (transient(key) ? journal : points);
+  const wrap = (key: string, value: unknown): StoredRecord | undefined =>
+    value === undefined ? undefined : { ...(headers.get(key) ?? FIRST), value };
+
+  async function listed(): Promise<string[]> {
+    const present = await Promise.all([...PLAIN].map(async (key) => [key, await kv.get(key)]));
+    const keys = present.filter(([, value]) => value !== undefined).map(([key]) => key as string);
+    if (settings?.get() !== undefined) keys.push(SETTINGS_DATASET.id);
+    return [...keys, ...(await journal.list())];
+  }
+
+  async function read(key: string): Promise<unknown> {
+    if (PLAIN.has(key)) return wrap(key, await kv.get(key));
+    if (key === SETTINGS_DATASET.id) return wrap(key, settings?.get());
+    return placeOf(key).get(key);
+  }
+
+  async function write(key: string, record: StoredRecord): Promise<void> {
+    if (PLAIN.has(key)) {
+      const { value, ...header } = record;
+      headers.set(key, header);
+      return kv.set(key, value);
+    }
+    if (key === SETTINGS_DATASET.id)
+      return void (await settings?.set(record.value as Readonly<Record<string, unknown>>));
+    return placeOf(key).set(key, record);
+  }
+
+  // The settings are the edition's: the library never removes them.
+  async function remove(key: string): Promise<void> {
+    if (PLAIN.has(key)) return kv.remove(key);
+    if (key !== SETTINGS_DATASET.id) return placeOf(key).remove(key);
+  }
+
+  const inner = (key: string) => key.slice(PREFIX.length);
+  return {
+    kind: "persistent",
+    read: (key) => read(inner(key)),
+    write: (key, value) => write(inner(key), value as StoredRecord),
+    remove: (key) => remove(inner(key)),
+    list: async () => (await listed()).map((key) => PREFIX + key),
+  };
+}
+
+// The history's documents carry no time of their own; only restore points are dated.
+const STILL: DataClock = { now: () => 0, offsetMinutes: () => 0 };
+
+/** The history's data over its key-value store, every dataset registered. */
+export async function openHistoryData(kv: KeyValue, places: DataPlaces = {}): Promise<Data> {
+  const store = keyValueStore(plainPort(kv, places), NAMESPACE);
+  const { data } = await openData({ store, product: PRODUCT, clock: places.clock ?? STILL });
+  for (const each of DATASETS) data.registerDataset(each);
+  return data;
+}

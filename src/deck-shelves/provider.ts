@@ -1,5 +1,5 @@
 // QuickLayer's habits as Deck Shelves fields: each game's sessions, captured time and active days
-// over the week and 30 days, and its last session. A game the history holds nothing of is unknown
+// over the week and 30 days, its last session and the battery it drains. A game the history holds nothing of is unknown
 // in every field, never zero.
 import type {
   DataCell,
@@ -8,8 +8,10 @@ import type {
   FieldDescriptor,
 } from "@deck-shelves/api";
 import type { Engine } from "../engine/engine";
-import { type GameHabits, gameHabits, type HabitSummaries } from "../stats/habits";
-import { MINUTE } from "../shared/time";
+import { batteryPerHour, type GameHabits, gameHabits, type HabitSummaries } from "../stats/habits";
+import { DAY, MINUTE } from "../shared/time";
+import { historyProvider } from "./history";
+import { revisionChanges } from "./revision";
 
 const PROVIDER = "quicklayer";
 /** The contract versions the provider works with. */
@@ -28,6 +30,7 @@ const KINDS = {
   count: { type: "number" },
   time: { type: "duration", unit: "minutes" },
   when: { type: "datetime" },
+  rate: { type: "number", unit: "% per hour" },
 } as const;
 
 function field(name: string, displayName: string, kind: keyof typeof KINDS, read: Read) {
@@ -50,6 +53,7 @@ export const HABIT_FIELDS: readonly HabitField[] = [
   field("lastSession", "Last session", "when", (h) => h.lastPlayed),
   field("activeDays30", "Days played in 30 days", "count", (h) => h.activeDays30),
   field("averageSession", "Average session", "time", (h) => minutes(h.averageSessionMs)),
+  field("batteryPerHour", "Battery per hour", "rate", (h) => h.batteryPerHour),
 ];
 
 const BY_ID = new Map(HABIT_FIELDS.map((f) => [f.field.id, f]));
@@ -64,7 +68,13 @@ function rowOf(habits: GameHabits | null, fields: readonly string[]) {
   return Object.fromEntries(fields.map((id) => [id, cellOf(habits, id)]));
 }
 
-export type ProviderEngine = Pick<Engine, "state" | "summary" | "today">;
+export type ProviderEngine = Pick<Engine, "state" | "summary" | "today" | "historyView">;
+
+/** Each game's drain over the last 30 days of closed sessions. */
+function drainOf(engine: ProviderEngine): ReadonlyMap<number, number> {
+  const history = engine.historyView();
+  return history ? batteryPerHour(history.view.sessions, history.now - 30 * DAY) : new Map();
+}
 
 function summariesOf(engine: ProviderEngine): HabitSummaries {
   const today = engine.today();
@@ -84,28 +94,26 @@ export function habitsProvider(engine: ProviderEngine): DataProviderDescriptor {
     async resolve(query) {
       if (query.scope !== "game") return { cells: {}, complete: true };
       const summaries = summariesOf(engine);
+      const drain = drainOf(engine);
+      const habitsOf = (id: string) => gameHabits(summaries, Number(id), drain);
       const cells = Object.fromEntries(
-        query.entities.map((id) => [id, rowOf(gameHabits(summaries, Number(id)), query.fields)]),
+        query.entities.map((id) => [id, rowOf(habitsOf(id), query.fields)]),
       );
       return { cells, complete: true };
     },
-    subscribe(onChange) {
-      let revision = engine.state.get().revision;
-      return engine.state.subscribe(() => {
-        const next = engine.state.get().revision;
-        if (next !== revision) onChange({});
-        revision = next;
-      });
-    },
+    subscribe: (onChange) => revisionChanges(engine, () => onChange({})),
   };
 }
 
-/** The integration Deck Shelves mounts: it registers the provider on each mount, and Deck Shelves
- *  releases it when the mount ends. */
+/** The integration Deck Shelves mounts: it registers both providers on each mount, and Deck
+ *  Shelves releases them when the mount ends. */
 export function habitsIntegration(engine: ProviderEngine): DeckShelvesIntegration {
   return {
     name: "QuickLayer",
     apiRange: API_RANGE,
-    onMount: (api) => void api.registerDataProvider(habitsProvider(engine)),
+    onMount: (api) => {
+      api.registerDataProvider(habitsProvider(engine));
+      api.registerHistoryProvider(historyProvider(engine));
+    },
   };
 }
