@@ -9,7 +9,7 @@ import {
 import { type ClientPlaytime, StatsPage } from "../../src/presentation/index";
 import { DAY, MINUTE } from "../../src/shared/time";
 import { flush, manualTime, T0 } from "../helpers";
-import { languages } from "./kit";
+import { languages, startedEngine } from "./kit";
 import { byText, click, mount } from "./render";
 
 function manualSource() {
@@ -110,6 +110,8 @@ describe("statistics page", () => {
       ["Sessions", "", "3"],
       ["Games", "", "3"],
     ]);
+    // Counts take the font of the play time beside them.
+    expect(section(c, "Today")?.querySelectorAll(".sh-mono")).toHaveLength(0);
     expect(section(c, "Today")?.querySelector(".sh-section__note")?.textContent).toBe(
       "Some time is estimated · Two games at once count once",
     );
@@ -168,6 +170,28 @@ describe("statistics page", () => {
     expect(tab(c, "Hoje")).toBeDefined();
     expect(rows(c, "Hoje")[0]?.[0]).toBe("Tempo de jogo");
     await view.unmount();
+    await engine.dispose();
+  });
+});
+
+describe("the battery in a period's totals", () => {
+  it("sums what the sessions on battery used, and says nothing without a reading", async () => {
+    const { engine } = await startedEngine("on-the-go");
+    const { i18n } = languages();
+    const page = await mount(
+      <StatsPage
+        engine={engine}
+        i18n={i18n}
+        pluginId="stats"
+        name="QuickLayer"
+        goBack={() => {}}
+      />,
+    );
+    await click(tab(page.container, "Last 30 days"));
+    expect(byText(page.container, "18% used in 50 min on battery")).toBeDefined();
+    await click(tab(page.container, "Today"));
+    expect(byText(page.container, "Battery")).toBeUndefined();
+    await page.unmount();
     await engine.dispose();
   });
 });

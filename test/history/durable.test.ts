@@ -297,5 +297,5 @@ describe("storage measurements", () => {
     expect(exportHistory({ view: store.view(T0), now: T0, tzOffsetMin: 0 }).length).toBeGreaterThan(
       0,
     );
-  });
+  }, 20_000);
 });

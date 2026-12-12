@@ -146,7 +146,7 @@ export function GameDetailView(props: GameDetailViewProps) {
               : t("explanation.duration.minutes", { count: 0 })
           }
         />
-        <ShValueRow label={t("stats.totals.sessions")} value={String(game?.sessions ?? 0)} mono />
+        <ShValueRow label={t("stats.totals.sessions")} value={String(game?.sessions ?? 0)} />
         <ClientTotal appId={detail.appId} read={props.clientPlaytime} t={t} />
       </ShSection>
       <ShSection title={t("stats.detail.sessions")}>

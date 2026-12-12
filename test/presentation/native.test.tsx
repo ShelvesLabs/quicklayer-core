@@ -1,0 +1,153 @@
+import { ShProvider, type ShSettingsPort, type ShSettingValue } from "@shelveslabs/ui";
+import { describe, expect, it } from "vitest";
+import type { NativeArea, Notice } from "../../src/index";
+import {
+  backupSettings,
+  NATIVE_SECTION,
+  NativeSection,
+  noticeText,
+  type PanelSettings,
+  SETTINGS_DECLARATION,
+  viewsInEnglish,
+} from "../../src/presentation/index";
+import { byText, click, mount } from "./render";
+
+const t = viewsInEnglish;
+
+function nativeSettings(initial: Record<string, ShSettingValue> = {}, writable = true) {
+  let values = { ...initial };
+  const writes: string[] = [];
+  const listeners = new Set<(snapshot: typeof values) => void>();
+  const port: ShSettingsPort = {
+    get: () => values,
+    set(key, value) {
+      writes.push(`${key}=${value}`);
+      values = { ...values, [key]: value };
+      for (const listener of listeners) listener(values);
+      return { status: "ok" };
+    },
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => void listeners.delete(listener);
+    },
+  };
+  const settings: PanelSettings = { declaration: SETTINGS_DECLARATION, port, writable };
+  return { settings, writes };
+}
+
+const row = (c: HTMLElement, label: string) =>
+  [...c.querySelectorAll<HTMLElement>(".sh-row")].find((r) => r.textContent?.startsWith(label));
+
+const button = (c: HTMLElement, text: string) =>
+  [...c.querySelectorAll<HTMLElement>(".sh-btn")].find((b) => b.textContent === text);
+
+async function section(settings: PanelSettings, areas: readonly NativeArea[] = ["notices"]) {
+  return mount(
+    <ShProvider pluginId="panel" surface="qam">
+      <NativeSection settings={settings} areas={areas} locale="en-US" t={t} />
+    </ShProvider>,
+  );
+}
+
+describe("the native integrations section", () => {
+  it("draws nothing without an offered area", async () => {
+    const view = await section(nativeSettings().settings, []);
+    expect(view.container.textContent).toBe("");
+    await view.unmount();
+  });
+
+  it("asks before the master turns an area on, and cancel writes nothing", async () => {
+    const { settings, writes } = nativeSettings();
+    const view = await section(settings);
+    await click(row(view.container, "Native integrations"));
+    expect(byText(view.container, "Turn on native integrations?")).toBeDefined();
+    await click(button(view.container, "Cancel"));
+    expect(writes).toEqual([]);
+    expect(byText(view.container, "Turn on native integrations?")).toBeUndefined();
+    await view.unmount();
+  });
+
+  it("writes the consent, the area and the master on accept, then draws the notices", async () => {
+    const { settings, writes } = nativeSettings();
+    const view = await section(settings);
+    await click(row(view.container, "Native integrations"));
+    await click(button(view.container, "Turn on"));
+    expect(writes).toEqual([
+      "nativeConsent=notices",
+      "nativeNotices=true",
+      "nativeIntegrations=true",
+    ]);
+    expect(row(view.container, "When a session reaches a length")).toBeDefined();
+    expect(byText(view.container, "Session length (minutes)")).toBeUndefined();
+    await click(row(view.container, "When a session reaches a length"));
+    expect(byText(view.container, "Session length (minutes)")).toBeDefined();
+    await view.unmount();
+  });
+
+  it("brings the switches back without asking once the areas are accepted", async () => {
+    const { settings, writes } = nativeSettings({ nativeConsent: "notices", nativeNotices: false });
+    const view = await section(settings);
+    await click(row(view.container, "Native integrations"));
+    expect(writes).toEqual(["nativeIntegrations=true"]);
+    await click(row(view.container, "Notifications"));
+    expect(writes).toEqual(["nativeIntegrations=true", "nativeNotices=true"]);
+    await view.unmount();
+  });
+
+  it("never draws the consent and draws the rows disabled without a write", async () => {
+    const { settings, writes } = nativeSettings({ nativeIntegrations: true }, false);
+    const view = await section(settings);
+    expect(byText(view.container, "Accepted areas")).toBeUndefined();
+    await click(row(view.container, "Native integrations"));
+    expect(writes).toEqual([]);
+    await view.unmount();
+  });
+
+  it("stays out of a full backup", () => {
+    const { settings, writes } = nativeSettings();
+    backupSettings(settings.port).set({ nativeIntegrations: true, nativeConsent: "notices" });
+    expect(writes).toEqual([]);
+  });
+
+  it("is declared apart, every field off or at its value by default", () => {
+    expect(SETTINGS_DECLARATION.sections.some((s) => s.id === NATIVE_SECTION.id)).toBe(false);
+    const defaults = Object.fromEntries(NATIVE_SECTION.fields.map((f) => [f.id, f.default]));
+    expect(defaults).toEqual({
+      nativeIntegrations: false,
+      nativeNotices: false,
+      nativeConsent: "",
+      noticeDuration: false,
+      noticeDurationMinutes: 60,
+      noticeBattery: false,
+      noticeBatteryLevel: 20,
+      noticeSummary: false,
+      noticeSaveFailed: false,
+    });
+  });
+});
+
+describe("the notices' texts", () => {
+  const MINUTE = 60_000;
+  const cases: readonly [Notice, { title: string; body: string }][] = [
+    [
+      { kind: "duration", appId: 7, name: "Moss", activeMs: 60 * MINUTE },
+      { title: "Moss", body: "Playing for 1 h" },
+    ],
+    [
+      { kind: "battery", appId: 7, level: 20 },
+      { title: "App 7", body: "Battery at 20% and not charging" },
+    ],
+    [
+      { kind: "summary", appId: 7, name: "Moss", activeMs: 40 * MINUTE, weekMs: 300 * MINUTE },
+      { title: "Moss", body: "Played 40 min, 5 h this week" },
+    ],
+    [
+      { kind: "save-failed" },
+      { title: "QuickLayer", body: "The last session could not be saved on this device" },
+    ],
+  ];
+
+  it.each(cases)("word each kind with its title", (notice, text) => {
+    expect(noticeText(notice, t, "QuickLayer")).toEqual(text);
+  });
+});

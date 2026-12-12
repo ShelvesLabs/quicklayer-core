@@ -11,7 +11,14 @@ export default defineConfig({
   platform: "neutral",
   target: "es2022",
   // The peers stay imports: an edition brings its own React, UI library and Deck Shelves client.
-  external: ["react", "react/jsx-runtime", "@shelveslabs/ui", "@deck-shelves/api"],
+  // The data library is a dependency, installed beside the package.
+  external: [
+    "react",
+    "react/jsx-runtime",
+    "@shelveslabs/ui",
+    "@deck-shelves/api",
+    "@shelveslabs/data",
+  ],
   // Declarations through the TypeScript 6 API (the `typescript` alias); TS 7 only typechecks.
   dts: { generator: "tsc" },
   clean: true,

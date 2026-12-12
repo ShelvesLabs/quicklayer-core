@@ -1,6 +1,16 @@
+import type { Clock as DataClock, Data } from "@shelveslabs/data";
+import {
+  type BackupContents,
+  type BackupFile,
+  type BackupRefusal,
+  backupFile,
+  backupHistory,
+  readBackup,
+} from "../history/backup";
 import { exportHistory } from "../history/export";
 import { type ExportFile, readExport } from "../history/import";
-import { HistoryStore, type KeyValue, type MergeReport } from "../history/store";
+import { type HistoryView, HistoryStore, type MergeReport } from "../history/store";
+import { type DataPlaces, type KeyValue, openHistoryData } from "../history/storage";
 import {
   DEFAULT_RETENTION,
   type Migrations,
@@ -23,6 +33,14 @@ import {
   type PeriodSummary,
   type SummarySpan,
 } from "../stats/summary";
+import {
+  listPoints,
+  type PointOutcome,
+  removePoint,
+  type RestorePoint,
+  restoreFirst,
+  takePoint,
+} from "./points";
 import { DEFAULT_ENGINE_SETTINGS, type EngineSettings } from "./settings";
 
 // Event-driven: work happens when a signal arrives. The only timer is the checkpoint, armed only
@@ -46,6 +64,8 @@ export interface EngineState {
   readonly historyDays: number;
   /** The signed-in account last recorded, or null. */
   readonly account: string | null;
+  /** The last signal could not be stored; cleared when one is. */
+  readonly saveFailed: boolean;
   readonly revision: number;
 }
 
@@ -66,7 +86,36 @@ export interface EngineOptions {
   /** Runs before the live capture starts (a preview seeds a scenario here). */
   readonly beforeCapture?: (history: HistoryStore, now: number) => Promise<void>;
   readonly onError?: (where: string, error: unknown) => void;
+  /** Where restore points are kept and the settings a full backup carries; each optional. */
+  readonly data?: Omit<DataPlaces, "clock">;
 }
+
+/** A restore point offered before a history that does not read is started over. */
+export interface RecoveryState {
+  readonly offer: RestorePoint | null;
+  /** The offer was taken, but no restore point of the history as it is could be saved first. */
+  readonly noRestorePoint?: boolean;
+}
+
+/** What a backup would bring back: its own counts, and whether it can set the settings. */
+export interface BackupPreview {
+  readonly createdAt: number;
+  readonly sessions: number;
+  readonly daily: number;
+  readonly settings: boolean;
+}
+
+/** Lets a change go on when no restore point could be saved, once the user has confirmed it. */
+export interface ChangeOptions {
+  readonly withoutRestorePoint?: boolean;
+}
+
+/** What restoring a backup did, or why it changed nothing. */
+export type RestoreOutcome =
+  | (MergeReport & { readonly settings: boolean })
+  | BackupRefusal
+  | "read-only"
+  | "no-restore-point";
 
 export const MIN_CHECKPOINT_MS = MINUTE;
 export const DEFAULT_CHECKPOINT_MS = 5 * MINUTE;
@@ -83,14 +132,37 @@ export interface Engine {
   summary(span: SummarySpan): PeriodSummary;
   /** One game's sessions and folded days in a period or range. */
   detail(appId: number, span: SummarySpan): GameDetail;
+  /** The history as of now, with the time it was read; null before it opens. */
+  historyView(): { readonly now: number; readonly view: HistoryView } | null;
   /** Sets a closed session's active time; false when refused. */
   correct(sessionId: string, activeMs: number): Promise<boolean>;
   /** The history as a file to save, or null before the history opens. */
   exportFile(): { readonly name: string; readonly text: string } | null;
   /** Merges an export's text into the history. */
-  importText(text: string): Promise<ImportOutcome>;
+  importText(text: string, options?: ChangeOptions): Promise<ImportOutcome>;
+  /** The full backup as a file to save, or why there is none; null before the history opens. */
+  backupFile(): Promise<BackupFile | null>;
+  /** What restoring a backup's text would bring back, or why it cannot be read. */
+  previewImport(text: string): Promise<BackupPreview | BackupRefusal>;
+  /** Merges a backup's history in; its settings replace the edition's only when asked. */
+  restoreBackup(
+    text: string,
+    options?: ChangeOptions & { readonly settings?: boolean },
+  ): Promise<RestoreOutcome>;
+  /** The restore points, newest first; null where the edition keeps none. */
+  restorePoints(): Promise<readonly RestorePoint[] | null>;
+  makeRestorePoint(): Promise<boolean>;
+  removeRestorePoint(id: string): Promise<boolean>;
+  /** Brings the history back to a restore point, after saving one of the history as it is. */
+  useRestorePoint(id: string, options?: ChangeOptions): Promise<PointOutcome>;
+  /** The restore point offered at start when the history does not read. */
+  readonly recovery: Store<RecoveryState>;
+  /** Restores the offered point, or starts the history over; then the engine starts. When no
+   *  restore point of the history as it is can be saved first, the offer stays, marked. */
+  answerRecovery(restore: boolean, options?: ChangeOptions): Promise<void>;
   setPaused(paused: boolean): Promise<void>;
-  purge(): Promise<void>;
+  /** Deletes the history; false when no restore point could be taken first. */
+  purge(options?: ChangeOptions): Promise<boolean>;
   updateSettings(settings: Partial<EngineSettings>): void;
   /** Stops capture, clears the timer, ends the run cleanly. Safe to call twice. */
   dispose(): Promise<void>;
@@ -126,12 +198,43 @@ function spanKey(span: SummarySpan): string {
   return typeof span === "string" ? span : `${span.from}-${span.to}`;
 }
 
+/** The engine's clock as the data library reads it. */
+function dataClock(clock: Clock): DataClock {
+  const timeZone = clock.timeZone?.();
+  return {
+    now: () => clock.now(),
+    offsetMinutes: (at) => -clock.tzOffsetMin(at),
+    ...(timeZone && { timeZone }),
+  };
+}
+
+/** The local date of an instant, `YYYY-MM-DD`, for file names. */
+function localDate(now: number, tzOffsetMin: number): string {
+  return new Date(now - tzOffsetMin * MINUTE).toISOString().slice(0, 10);
+}
+
+function previewOf(
+  contents: BackupContents,
+  file: ExportFile | null,
+  canSet: boolean,
+): BackupPreview {
+  return {
+    createdAt: contents.createdAt,
+    sessions: file?.sessions.length ?? 0,
+    daily: file?.daily.length ?? 0,
+    settings: canSet && contents.settings !== undefined,
+  };
+}
+
 export function createEngine(options: EngineOptions): Engine {
   const { clock, scheduler } = options;
   const checkpointMs = Math.max(MIN_CHECKPOINT_MS, options.checkpointMs ?? DEFAULT_CHECKPOINT_MS);
   const report = options.onError ?? (() => undefined);
   let settings: EngineSettings = { ...DEFAULT_ENGINE_SETTINGS, ...options.settings };
   let history: HistoryStore | null = null;
+  let data: Data | null = null;
+  const places = options.data ?? {};
+  const recovery = createStore<RecoveryState>({ offer: null });
   let handle: CaptureHandle | null = null;
   let offAccount: (() => void) | null = null;
   // The newest event of the runs before this one. A restarted edition learns of the running game
@@ -156,6 +259,7 @@ export function createEngine(options: EngineOptions): Engine {
     retentionDays: settings.retentionDays,
     historyDays: HISTORY_DAYS,
     account: null,
+    saveFailed: false,
     revision: 0,
   });
 
@@ -259,8 +363,17 @@ export function createEngine(options: EngineOptions): Engine {
     arm();
   }
 
+  function saved(): void {
+    if (state.get().saveFailed) state.set({ saveFailed: false });
+  }
+
+  function failed(error: unknown): void {
+    state.set({ saveFailed: true });
+    report("capture", error);
+  }
+
   function record(signal: CaptureSignal, at?: number): Promise<unknown> {
-    pending = pending.then(() => recordNow(signal, at)).catch((error) => report("capture", error));
+    pending = pending.then(() => recordNow(signal, at)).then(saved, failed);
     return pending;
   }
 
@@ -300,11 +413,15 @@ export function createEngine(options: EngineOptions): Engine {
   }
 
   /** The history's own run starts, after a preview's seeding, before the live capture. */
-  async function prepare(opened: HistoryStore): Promise<void> {
+  async function adopt(opened: HistoryStore): Promise<void> {
     history = opened;
     runFloor = opened.lastAt ?? runFloor;
     await opened.startRun();
     await compactNow(opened);
+  }
+
+  async function prepare(opened: HistoryStore): Promise<void> {
+    await adopt(opened);
     if (options.beforeCapture) await options.beforeCapture(opened, clock.now());
   }
 
@@ -331,6 +448,101 @@ export function createEngine(options: EngineOptions): Engine {
     await pending;
   }
 
+  /** Opens the history over the data library and starts capturing. */
+  async function begin(over: Data): Promise<void> {
+    const opened = await HistoryStore.open(options.kv, {
+      policy: retention(settings),
+      migrations: options.migrations,
+      data: over,
+    });
+    if (disposed) return;
+    await prepare(opened);
+    if (disposed) return;
+    state.set({ ready: true });
+    startCapture();
+    await pending;
+    refresh();
+    arm();
+  }
+
+  /** The newest restore point, when the history would not read and the edition keeps them. */
+  async function offerAtOpen(over: Data): Promise<RestorePoint | null> {
+    if (!places.restorePoints) return null;
+    if ((await HistoryStore.inspect(over, options.migrations)) !== "reset") return null;
+    return (await listPoints(over))[0] ?? null;
+  }
+
+  /** Answers the offer made at start; it stays, marked, when no point of the history as it is
+   *  could be saved before restoring. */
+  async function settleRecovery(
+    over: Data,
+    offer: RestorePoint,
+    restore: boolean,
+    choice: ChangeOptions,
+  ): Promise<void> {
+    recovery.set({ offer: null });
+    const stopped = restore && (await recoverFrom(over, choice)) === "no-restore-point";
+    if (stopped) return recovery.set({ offer, noRestorePoint: true });
+    await begin(over);
+  }
+
+  /** Brings back the newest point that reads, for the offer made at start. */
+  async function recoverFrom(over: Data, choice: ChangeOptions): Promise<PointOutcome> {
+    const ids = (await listPoints(over)).map((point) => point.id);
+    return restoreFirst(over, ids, choice.withoutRestorePoint);
+  }
+
+  /** A restore point before a step that changes the history; true where none is kept, or where
+   *  the user chose to go on without one. */
+  async function guard(
+    store: HistoryStore,
+    kind: "pre-import" | "pre-reset",
+    options: ChangeOptions = {},
+  ): Promise<boolean> {
+    if (!places.restorePoints || !data || options.withoutRestorePoint) return true;
+    await store.flush();
+    return takePoint(data, kind);
+  }
+
+  /** Runs after every signal already recorded, and before the next. */
+  function serialized<T>(task: () => Promise<T>): Promise<T> {
+    const run = pending.then(task);
+    pending = run.catch((error) => report("history", error));
+    return run;
+  }
+
+  /** The history again from what is stored, after a restore wrote it underneath. */
+  async function reopen(over: Data): Promise<void> {
+    const opened = await HistoryStore.open(options.kv, {
+      policy: retention(settings),
+      migrations: options.migrations,
+      data: over,
+    });
+    await adopt(opened);
+    refresh();
+    arm();
+  }
+
+  async function restoreFrom(
+    store: HistoryStore,
+    contents: BackupContents,
+    withSettings: boolean,
+  ): Promise<RestoreOutcome> {
+    const now = clock.now();
+    const file = await backupHistory(contents, now, clock.tzOffsetMin(now));
+    if (!file) return "unreadable";
+    const merged = await mergeFile(store, file);
+    if (typeof merged === "string") return merged;
+    return { ...merged, settings: await restoreSettings(contents, withSettings) };
+  }
+
+  /** The backup's settings in place of the edition's, where both exist. */
+  async function restoreSettings(contents: BackupContents, asked: boolean): Promise<boolean> {
+    if (!asked || !contents.settings || !places.settings) return false;
+    await places.settings.set(contents.settings);
+    return true;
+  }
+
   function spanOf(span: SummarySpan, now: number): SummarySpan {
     return typeof span === "string"
       ? span
@@ -339,19 +551,18 @@ export function createEngine(options: EngineOptions): Engine {
 
   return {
     state,
+    recovery,
     async start() {
-      const opened = await HistoryStore.open(options.kv, {
-        policy: retention(settings),
-        migrations: options.migrations,
-      });
+      const over = await openHistoryData(options.kv, { ...places, clock: dataClock(clock) });
+      data = over;
       if (disposed) return;
-      await prepare(opened);
-      if (disposed) return;
-      state.set({ ready: true });
-      startCapture();
-      await pending;
-      refresh();
-      arm();
+      const offer = await offerAtOpen(over);
+      if (offer) recovery.set({ offer });
+      else await begin(over);
+    },
+    async answerRecovery(restore, choice = {}) {
+      const offer = recovery.get().offer;
+      if (offer && data) await settleRecovery(data, offer, restore, choice);
     },
     rankNow() {
       if (!history) return { cards: [], empty: "no-data", considered: 0, suppressed: 0 };
@@ -402,6 +613,11 @@ export function createEngine(options: EngineOptions): Engine {
         return gameDetail({ ...view, now, tzOffsetMin, period }, appId);
       });
     },
+    historyView() {
+      if (!history) return null;
+      const now = clock.now();
+      return { now, view: viewAt(history, now) };
+    },
     async correct(sessionId, activeMs) {
       if (!history) return false;
       await pending;
@@ -418,18 +634,67 @@ export function createEngine(options: EngineOptions): Engine {
       if (!history) return null;
       const now = clock.now();
       const tzOffsetMin = clock.tzOffsetMin(now);
-      const day = new Date(now - tzOffsetMin * MINUTE).toISOString().slice(0, 10);
       const view = viewAt(history, now);
       return {
-        name: `quicklayer-history-${day}.json`,
+        name: `quicklayer-history-${localDate(now, tzOffsetMin)}.json`,
         text: exportHistory({ view, now, tzOffsetMin, timeZone: clock.timeZone?.() }),
       };
     },
-    async importText(text) {
+    async importText(text, choice) {
       const file = readExport(text);
-      if (!file || !history) return "unreadable";
+      const store = history;
+      if (!file || !store) return "unreadable";
       await pending;
-      return mergeFile(history, file);
+      if (!(await guard(store, "pre-import", choice))) return "no-restore-point";
+      return mergeFile(store, file);
+    },
+    async backupFile() {
+      const [store, over] = [history, data];
+      if (!store || !over) return null;
+      await pending;
+      await store.flush();
+      const now = clock.now();
+      return backupFile(over, localDate(now, clock.tzOffsetMin(now)));
+    },
+    async previewImport(text) {
+      const contents = await readBackup(text);
+      if (typeof contents === "string") return contents;
+      const now = clock.now();
+      const file = await backupHistory(contents, now, clock.tzOffsetMin(now));
+      return previewOf(contents, file, places.settings !== undefined);
+    },
+    async restoreBackup(text, choice = {}) {
+      const contents = await readBackup(text);
+      const store = history;
+      if (typeof contents === "string") return contents;
+      if (!store) return "unreadable";
+      return serialized(async () =>
+        (await guard(store, "pre-import", choice))
+          ? restoreFrom(store, contents, choice.settings === true)
+          : "no-restore-point",
+      );
+    },
+    async restorePoints() {
+      return places.restorePoints && data ? listPoints(data) : null;
+    },
+    async makeRestorePoint() {
+      const [store, over] = [history, data];
+      if (!places.restorePoints || !store || !over) return false;
+      await store.flush();
+      return takePoint(over, "manual");
+    },
+    async removeRestorePoint(id) {
+      return places.restorePoints && data ? removePoint(data, id) : false;
+    },
+    async useRestorePoint(id, choice = {}) {
+      const [store, over] = [history, data];
+      if (!places.restorePoints || !store || !over) return "unreadable";
+      return serialized(async () => {
+        await store.flush();
+        const outcome = await restoreFirst(over, [id], choice.withoutRestorePoint);
+        if (outcome === "restored") await reopen(over);
+        return outcome;
+      });
     },
     async setPaused(paused) {
       if (!history) return;
@@ -439,12 +704,15 @@ export function createEngine(options: EngineOptions): Engine {
       refresh();
       arm();
     },
-    async purge() {
-      if (!history) return;
+    async purge(choice) {
+      const store = history;
+      if (!store) return false;
       await pending;
-      await history.purge();
+      if (!(await guard(store, "pre-reset", choice))) return false;
+      await store.purge();
       refresh();
       arm();
+      return true;
     },
     updateSettings(next) {
       settings = { ...settings, ...next };
@@ -501,7 +769,7 @@ export interface BatterySource {
 }
 
 /** What an import added, or why it read nothing. */
-export type ImportOutcome = MergeReport | "unreadable" | "read-only";
+export type ImportOutcome = MergeReport | "unreadable" | "read-only" | "no-restore-point";
 
 /** The clocks the engine stamps events with and the calendar offset it folds days by. */
 export interface Clock {

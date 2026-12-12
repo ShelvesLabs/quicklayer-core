@@ -2,6 +2,7 @@ import { act } from "react";
 import {
   createEngine,
   createI18n,
+  type EngineOptions,
   type EngineSettings,
   type LocaleSource,
   memoryKeyValue,
@@ -14,6 +15,7 @@ import { flush } from "../helpers";
 export async function startedEngine(
   scenarioId = "week-of-play",
   settings?: Partial<EngineSettings>,
+  data?: EngineOptions["data"],
 ) {
   const time = manualTime();
   const kv = memoryKeyValue();
@@ -26,6 +28,7 @@ export async function startedEngine(
     scheduler: time.scheduler,
     settings,
     beforeCapture: (history, now) => seedHistory(history, scenario, now),
+    ...(data && { data }),
   });
   await act(async () => {
     await engine.start();

@@ -91,7 +91,7 @@ export function canonical(value: unknown): string {
 }
 
 async function flush(): Promise<void> {
-  for (let i = 0; i < 50; i++) await Promise.resolve();
+  for (let i = 0; i < 500; i++) await Promise.resolve();
 }
 
 const VALUES: readonly unknown[] = [
@@ -685,7 +685,7 @@ async function stores(api: Api) {
 }
 
 function engineReads(engine: Core.Engine, appIds: readonly number[]) {
-  const { storage: _storage, ...state } = engine.state.get();
+  const { storage: _storage, saveFailed: _saveFailed, ...state } = engine.state.get();
   const today = engine.today();
   const spans: Core.SummarySpan[] = [
     ...PERIODS,

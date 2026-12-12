@@ -1,7 +1,7 @@
 {
   "name": "@shelveslabs/quicklayer-core",
   "version": "0.0.0",
-  "description": "QuickLayer's core: play sessions from app events, a bounded local history with export and import, ranked context cards with their reasons, statistics summaries and the engine that joins them through small ports.",
+  "description": "QuickLayer's core: play sessions from app events, a bounded local history with export, import and backups, ranked context cards with their reasons, statistics summaries and the engine that joins them through small ports.",
   "type": "module",
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
@@ -89,6 +89,9 @@
   "publishConfig": {
     "access": "public",
     "provenance": true
+  },
+  "dependencies": {
+    "@shelveslabs/data": "link:../data"
   },
   "peerDependencies": {
     "@deck-shelves/api": "^5.0.0",

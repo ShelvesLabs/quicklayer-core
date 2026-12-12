@@ -1,4 +1,5 @@
-import type { ShSettingsDeclaration } from "@shelveslabs/ui";
+import type { ShDeclaredSection, ShSettingsDeclaration, ShSettingsPort } from "@shelveslabs/ui";
+import type { SettingsValues } from "../history/storage";
 
 /** The settings every edition declares: the cards' layout and look, and the history's length. */
 export const SETTINGS_DECLARATION: ShSettingsDeclaration = {
@@ -265,6 +266,143 @@ export const SETTINGS_DECLARATION: ShSettingsDeclaration = {
   ],
 };
 
+/**
+ * The native integrations and the notices, declared apart: only an edition that offers an area
+ * declares them, and they stay on the device, out of every backup.
+ */
+export const NATIVE_SECTION: ShDeclaredSection = {
+  id: "native",
+  label: {
+    "en-US": "Native integrations",
+    "pt-BR": "Integrações nativas",
+  },
+  fields: [
+    {
+      id: "nativeIntegrations",
+      type: "toggle",
+      label: {
+        "en-US": "Native integrations",
+        "pt-BR": "Integrações nativas",
+      },
+      description: {
+        "en-US": "Let QuickLayer show what you turn on on the client's own surfaces",
+        "pt-BR": "Deixar o QuickLayer mostrar o que você ligar nas superfícies do próprio cliente",
+      },
+      default: false,
+    },
+    {
+      id: "nativeNotices",
+      type: "toggle",
+      label: {
+        "en-US": "Notifications",
+        "pt-BR": "Notificações",
+      },
+      description: {
+        "en-US": "As the client's own notifications",
+        "pt-BR": "Como notificações do próprio cliente",
+      },
+      default: false,
+    },
+    {
+      id: "nativeConsent",
+      type: "text",
+      label: {
+        "en-US": "Accepted areas",
+        "pt-BR": "Áreas aceitas",
+      },
+      description: {
+        "en-US": "The areas you accepted when you turned them on",
+        "pt-BR": "As áreas que você aceitou ao ligá-las",
+      },
+      default: "",
+    },
+    {
+      id: "noticeDuration",
+      type: "toggle",
+      label: {
+        "en-US": "When a session reaches a length",
+        "pt-BR": "Quando uma sessão chega a uma duração",
+      },
+      description: {
+        "en-US": "Once per session",
+        "pt-BR": "Uma vez por sessão",
+      },
+      default: false,
+    },
+    {
+      id: "noticeDurationMinutes",
+      type: "number",
+      label: {
+        "en-US": "Session length (minutes)",
+        "pt-BR": "Duração da sessão (minutos)",
+      },
+      description: {
+        "en-US": "How long a session runs before the notice",
+        "pt-BR": "Quanto uma sessão dura antes do aviso",
+      },
+      default: 60,
+      min: 15,
+      max: 240,
+      step: 15,
+    },
+    {
+      id: "noticeBattery",
+      type: "toggle",
+      label: {
+        "en-US": "When the battery runs low in a game",
+        "pt-BR": "Quando a bateria fica baixa num jogo",
+      },
+      description: {
+        "en-US": "Once per session, while it is not charging",
+        "pt-BR": "Uma vez por sessão, enquanto não carrega",
+      },
+      default: false,
+    },
+    {
+      id: "noticeBatteryLevel",
+      type: "number",
+      label: {
+        "en-US": "Battery level (%)",
+        "pt-BR": "Nível da bateria (%)",
+      },
+      description: {
+        "en-US": "The level that brings the notice",
+        "pt-BR": "O nível que traz o aviso",
+      },
+      default: 20,
+      min: 5,
+      max: 50,
+      step: 5,
+    },
+    {
+      id: "noticeSummary",
+      type: "toggle",
+      label: {
+        "en-US": "When a session ends",
+        "pt-BR": "Quando uma sessão termina",
+      },
+      description: {
+        "en-US": "Its time and the game's week so far",
+        "pt-BR": "O tempo dela e a semana do jogo até agora",
+      },
+      default: false,
+    },
+    {
+      id: "noticeSaveFailed",
+      type: "toggle",
+      label: {
+        "en-US": "When a session cannot be saved",
+        "pt-BR": "Quando uma sessão não pode ser salva",
+      },
+      description: {
+        "en-US": "Once, until a session is saved again",
+        "pt-BR": "Uma vez, até uma sessão ser salva de novo",
+      },
+      default: false,
+    },
+  ],
+};
+
 export type SettingDefault = string | number | boolean;
 
 /** Each declared setting's default, by id. */
@@ -274,6 +412,22 @@ export const DEFAULT_SETTINGS: Readonly<Record<string, SettingDefault>> =
       section.fields.map((field) => [field.id, field.default as SettingDefault]),
     ),
   );
+
+/**
+ * The declared settings as a full backup carries them. Each one a backup brings back goes through
+ * the port's own write, so a value its field refuses leaves the setting as it is.
+ */
+export function backupSettings(port: Pick<ShSettingsPort, "get" | "set">): SettingsValues {
+  const declared = (id: string, value: unknown): value is SettingDefault =>
+    id in DEFAULT_SETTINGS && typeof value === typeof DEFAULT_SETTINGS[id];
+  return {
+    get: () => port.get(),
+    set(values) {
+      for (const [id, value] of Object.entries(values))
+        if (declared(id, value)) port.set(id, value);
+    },
+  };
+}
 
 /** The panel's icon, as an SVG document. */
 export const PANEL_ICON =

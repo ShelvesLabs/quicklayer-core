@@ -16,6 +16,7 @@ import {
 } from "@shelveslabs/ui";
 import { type ReactNode, useState } from "react";
 import {
+  batteryUse,
   type CurrentSession,
   type DayRange,
   type Engine,
@@ -26,6 +27,7 @@ import {
   type Session,
   STATS_PERIODS,
   type StatsPeriod,
+  type SummarySpan,
   type Translate as TranslateOf,
 } from "../index";
 import type { PresentationKey } from "./catalogs";
@@ -101,13 +103,35 @@ function playTime(ms: number, t: Translate): string {
   return ms > 0 ? formatDuration(ms, t) : t("explanation.duration.minutes", { count: 0 });
 }
 
-function Totals(props: { summary: PeriodSummary; t: Translate }) {
+/** The battery the period's sessions on this device used while it drained, from each game's
+ *  detail of the same span. */
+function periodBattery(engine: StatsEngine, summary: PeriodSummary, span: SummarySpan) {
+  const sessions = summary.games.flatMap((g) => engine.detail(g.appId, span).sessions);
+  return batteryUse(sessions);
+}
+
+function Totals(props: {
+  engine: StatsEngine;
+  summary: PeriodSummary;
+  span: SummarySpan;
+  t: Translate;
+}) {
   const { summary, t } = props;
+  const battery = periodBattery(props.engine, summary, props.span);
   return (
     <ShSection title={t(PERIOD[summary.period])} note={notes(summary, t)}>
       <ShValueRow label={t("stats.totals.time")} value={playTime(summary.activeMs, t)} />
-      <ShValueRow label={t("stats.totals.sessions")} value={String(summary.sessions)} mono />
-      <ShValueRow label={t("stats.totals.games")} value={String(summary.games.length)} mono />
+      <ShValueRow label={t("stats.totals.sessions")} value={String(summary.sessions)} />
+      <ShValueRow label={t("stats.totals.games")} value={String(summary.games.length)} />
+      {battery ? (
+        <ShValueRow
+          label={t("stats.totals.battery")}
+          value={t("stats.totals.battery-used", {
+            percent: battery.percent,
+            duration: formatDuration(battery.playedMs, t),
+          })}
+        />
+      ) : null}
     </ShSection>
   );
 }
@@ -270,7 +294,7 @@ export function StatsPage(props: StatsPageProps) {
           onChange={setRange}
         />
       ) : null}
-      <Totals summary={summary} t={t} />
+      <Totals engine={engine} summary={summary} span={span} t={t} />
       <Games games={summary.games} t={t} onOpen={setGame} />
       <ShSection note={t("stats.asof", { time: asOf(summary.asOf, tag) })} />
     </>,

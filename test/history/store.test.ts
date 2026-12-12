@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { HistoryStore } from "../../src/history/store";
 import { KEYS, SCHEMA_VERSION } from "../../src/history/records";
-import type { KeyValue } from "../../src/history/store";
+import type { KeyValue } from "../../src/history/storage";
 import { memoryKeyValue } from "../../src/platform";
 import { DAY, HOUR, MINUTE } from "../../src/shared/time";
 import { T0 } from "../helpers";
@@ -231,7 +231,7 @@ describe("history store", () => {
     failNext = true;
     const first = store.append({ kind: "checkpoint" }, T0, 0);
     const second = store.append({ kind: "checkpoint" }, T0 + 1, 1);
-    await expect(first).rejects.toThrow("storage busy");
+    await expect(first).rejects.toMatchObject({ code: "unavailable" });
     await expect(second).resolves.toMatchObject({ seq: 2 });
     await store.flush();
     expect((inner.dump().raw as unknown[]).length).toBe(2);

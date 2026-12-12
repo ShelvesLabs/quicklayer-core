@@ -21,6 +21,7 @@ describe("signals for accounts, battery and uncertain sleep", () => {
       { kind: "account", id: null },
       { kind: "suspend", uncertain: true },
       { kind: "resume", uncertain: false },
+      { kind: "app.stop", appId: 1, uncertain: true },
     ];
     for (const signal of good) expect(isCaptureSignal(signal)).toBe(true);
     const bad = [
@@ -32,6 +33,7 @@ describe("signals for accounts, battery and uncertain sleep", () => {
       { kind: "account", id: "abc" },
       { kind: "account" },
       { kind: "suspend", uncertain: "yes" },
+      { kind: "app.stop", appId: 1, uncertain: 1 },
     ];
     for (const signal of bad) expect(isCaptureSignal(signal)).toBe(false);
   });
@@ -100,6 +102,20 @@ describe("sleep not seen cleanly", () => {
   it("flags a session that ends while suspended", () => {
     const [session] = only(slept().stop(1, 90, 1, 30));
     expect(session).toMatchObject({ activeMs: 30 * MINUTE, flags: { suspendUncertain: true } });
+  });
+
+  it("marks the end estimated when the source is not sure of the stop", () => {
+    const sure = events().start(1, 0).add(1, 0, active).stop(1, 30);
+    expect(only(sure)[0].flags.endUncertain).toBeUndefined();
+    const unsure = events()
+      .start(1, 0)
+      .add(1, 0, active)
+      .add(1, 30, { kind: "app.stop", appId: 1, uncertain: true });
+    expect(only(unsure)[0]).toMatchObject({
+      activeMs: 30 * MINUTE,
+      endReason: "stop",
+      flags: { endUncertain: true },
+    });
   });
 
   it("flags a resume with no suspend and an uncertain suspend", () => {

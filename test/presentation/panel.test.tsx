@@ -1,12 +1,13 @@
 import { ShProvider, type ShSettingsPort, type ShSettingValue } from "@shelveslabs/ui";
 import { act, type ReactNode } from "react";
 import { describe, expect, it } from "vitest";
-import type { Engine } from "../../src/index";
+import { createStore, type Engine, type KeyValue, type LeaseState } from "../../src/index";
 import {
   CaptureStatus,
   createDisplay,
   DEFAULT_SETTINGS,
   DeclaredSettings,
+  LeaseStatus,
   displayOptions,
   type HistoryFiles,
   PrivacySection,
@@ -67,6 +68,15 @@ function fakeFiles(opened: string | null) {
   };
   return { files, asked };
 }
+
+/** A place for restore points whose writes all fail, as a full disk. */
+const unwritable: KeyValue = {
+  get: async () => undefined,
+  set: async () => {
+    throw new Error("disk full");
+  },
+  remove: async () => undefined,
+};
 
 async function privacy(engine: Engine, files?: HistoryFiles) {
   return mount(
@@ -182,6 +192,44 @@ describe("panel pieces", () => {
     expect(fake.asked).toEqual(["save quicklayer-history-2026-10-15.json", "open .json"]);
     await view.unmount();
     await engine.dispose();
+  });
+
+  it("asks before importing or deleting without a restore point", async () => {
+    const { engine } = await startedEngine("week-of-play", undefined, {
+      restorePoints: unwritable,
+    });
+    const view = await privacy(engine, fakeFiles(engine.exportFile()?.text ?? null).files);
+    const c = view.container;
+    await click(button(c, "Import history"));
+    await settle();
+    expect(byText(c, "Could not save a restore point, so nothing was changed")).toBeDefined();
+    await click(button(c, "Continue without a restore point"));
+    await settle();
+    expect(byText(c, "Nothing new in this file")).toBeDefined();
+    expect(button(c, "Continue without a restore point")).toBeUndefined();
+
+    await click(button(c, "Delete history"));
+    await click(button(c, "Delete"));
+    await settle();
+    expect(engine.state.get().sessions30).toBeGreaterThan(0);
+    await click(button(c, "Continue without a restore point"));
+    await settle();
+    expect(engine.state.get().sessions30).toBe(0);
+    expect(button(c, "Continue without a restore point")).toBeUndefined();
+    await view.unmount();
+    await engine.dispose();
+  });
+
+  it("says when another edition records play here, and nothing otherwise", async () => {
+    const lease = createStore<{ readonly state: LeaseState | null }>({ state: null });
+    const view = await mount(inProvider(<LeaseStatus lease={lease} t={t} />));
+    const c = view.container;
+    expect(c.textContent).toBe("");
+    await act(async () => lease.set({ state: { held: false, holder: "hub" } }));
+    expect(byText(c, "Recorded by another QuickLayer")).toBeDefined();
+    await act(async () => lease.set({ state: { held: true } }));
+    expect(c.textContent).toBe("");
+    await view.unmount();
   });
 
   it("says nothing when the picker is closed", async () => {

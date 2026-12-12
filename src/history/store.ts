@@ -1,3 +1,4 @@
+import { type Data, DataError, type Outcome, type Transaction } from "@shelveslabs/data";
 import {
   buildSessions,
   type BuildReport,
@@ -43,6 +44,7 @@ import {
   type StoreStatus,
   type DailyAggregate,
 } from "./records";
+import { datasetOf, type HistoryKey, type KeyValue, openHistoryData } from "./storage";
 
 // Bounded local history: raw events kept only as long as recovery needs them, finished sessions
 // compacted into records and dropped after the retention.
@@ -52,6 +54,8 @@ export interface OpenOptions {
   /** Steps added to (or replacing) the built-in ones. */
   readonly migrations?: Migrations;
   readonly newDeviceId?: () => string;
+  /** The data library's handle over the same store, when the caller already holds one. */
+  readonly data?: Data;
 }
 
 export interface CompactReport extends BuildReport {
@@ -91,10 +95,46 @@ function sameEvent(a: RawEvent, signal: CaptureSignal, at: number, run: number):
 /** Corrections stay within a whole number of minutes, up to the builder's session cap. */
 export const MAX_CORRECTION_MS = DEFAULT_BUILDER_OPTIONS.maxSessionMs;
 
-async function loadAll(kv: KeyValue): Promise<Record<string, unknown>> {
+const HISTORY_KEYS = Object.values(KEYS);
+
+/** A failed call of the data library, thrown so the history's callers see it as before. */
+function settled<T>(outcome: Outcome<T>): T {
+  if (!outcome.ok) throw new DataError(outcome.code, outcome.params);
+  return outcome.value;
+}
+
+async function loadAll(data: Data): Promise<Record<string, unknown>> {
   const out: Record<string, unknown> = {};
-  for (const key of Object.values(KEYS)) out[key] = await kv.get(key);
+  for (const key of HISTORY_KEYS)
+    out[key] = settled(await data.readDocument(datasetOf(key)))?.value;
   return out;
+}
+
+const hasHistory = (data: Record<string, unknown>) =>
+  [KEYS.raw, KEYS.sessions, KEYS.daily].some((key) => data[key] !== undefined);
+
+/** What opening would find: `reset` when the history does not read, `read-only` when newer. */
+function statusOf(
+  data: Record<string, unknown>,
+  meta: Meta | null,
+  migrations: Migrations,
+): StoreStatus {
+  if (!meta) return hasHistory(data) ? "reset" : "ok";
+  if (meta.schema > SCHEMA_VERSION) return "read-only";
+  return migrates(data, meta, migrations) ? "ok" : "reset";
+}
+
+const migrates = (data: Record<string, unknown>, meta: Meta, migrations: Migrations) =>
+  meta.schema === SCHEMA_VERSION || migrate(data, meta.schema, migrations) !== null;
+
+const PURGED = [KEYS.raw, KEYS.sessions, KEYS.daily, KEYS.corrections];
+
+/** A purge's changes: the history's records go, the meta and the pause stay. */
+function purgeOf(values: Record<string, unknown>) {
+  return (t: Transaction) => {
+    for (const key of PURGED) t.remove(datasetOf(key));
+    for (const key of [KEYS.meta, KEYS.prefs]) t.write(datasetOf(key), values[key]);
+  };
 }
 
 export class HistoryStore {
@@ -105,6 +145,8 @@ export class HistoryStore {
   private corrections: Correction[] = [];
   private prefs: Prefs = { paused: false };
   private writes: Promise<void> = Promise.resolve();
+  /** Each key's text as the last commit wrote it. */
+  private readonly committed = new Map<HistoryKey, string>();
   private policy: RetentionPolicy;
   private liveRun: number | null = null;
   // Set by closeRun: the edition's storage ends with its teardown, so nothing is written after it.
@@ -113,6 +155,8 @@ export class HistoryStore {
   private upgradedAppIds = 0;
 
   private constructor(
+    private readonly data: Data,
+    // The run's last writes go straight here: the library would start them after a teardown.
     private readonly kv: KeyValue,
     policy: RetentionPolicy,
     private statusValue: StoreStatus,
@@ -125,40 +169,48 @@ export class HistoryStore {
   /** Loads (and migrates) the history. Never throws on bad data: it resets or goes read-only instead. */
   static async open(kv: KeyValue, options: OpenOptions = {}): Promise<HistoryStore> {
     const policy = { ...DEFAULT_RETENTION, ...options.policy };
-    const data = await loadAll(kv);
+    const place = { data: options.data ?? (await openHistoryData(kv)), kv };
+    const data = await loadAll(place.data);
     const meta = readMeta(data[KEYS.meta], options.newDeviceId);
-    if (!meta) return HistoryStore.fresh(kv, policy, data, options.newDeviceId ?? newDeviceId);
+    if (!meta) return HistoryStore.fresh(place, policy, data, options.newDeviceId ?? newDeviceId);
     if (meta.schema > SCHEMA_VERSION)
-      return HistoryStore.fromData(kv, policy, "read-only", data, meta);
+      return HistoryStore.fromData(place, policy, "read-only", data, meta);
     if (meta.schema < SCHEMA_VERSION)
-      return HistoryStore.upgrade(kv, policy, data, meta, {
+      return HistoryStore.upgrade(place, policy, data, meta, {
         ...MIGRATIONS,
         ...options.migrations,
       });
-    return HistoryStore.current(kv, policy, data, meta);
+    return HistoryStore.current(place, policy, data, meta);
+  }
+
+  /** What opening the history would find, changing nothing: `reset` when it does not read. */
+  static async inspect(data: Data, migrations: Migrations = {}): Promise<StoreStatus> {
+    const loaded = await loadAll(data);
+    const meta = readMeta(loaded[KEYS.meta], () => "");
+    return statusOf(loaded, meta, { ...MIGRATIONS, ...migrations });
   }
 
   /** No readable meta: an empty history, or a reset when there was data. */
   private static async fresh(
-    kv: KeyValue,
+    place: Place,
     policy: RetentionPolicy,
     data: Record<string, unknown>,
     makeDevice: () => string,
   ): Promise<HistoryStore> {
-    const empty = [KEYS.raw, KEYS.sessions, KEYS.daily].every((key) => data[key] === undefined);
-    const store = new HistoryStore(kv, policy, empty ? "ok" : "reset", makeDevice());
+    const status = hasHistory(data) ? "reset" : "ok";
+    const store = new HistoryStore(place.data, place.kv, policy, status, makeDevice());
     store.prefs = readPrefs(data[KEYS.prefs]);
     await store.persistAll();
     return store;
   }
 
   private static async current(
-    kv: KeyValue,
+    place: Place,
     policy: RetentionPolicy,
     data: Record<string, unknown>,
     meta: Meta,
   ): Promise<HistoryStore> {
-    const store = HistoryStore.fromData(kv, policy, "ok", data, meta);
+    const store = HistoryStore.fromData(place, policy, "ok", data, meta);
     // Ids stored as decimal text are read as numbers and written back as numbers.
     if (store.upgradedAppIds > 0) await store.persistAll();
     return store;
@@ -166,7 +218,7 @@ export class HistoryStore {
 
   /** An older schema: the registered steps in order, or a reset when one is missing. */
   private static async upgrade(
-    kv: KeyValue,
+    place: Place,
     policy: RetentionPolicy,
     data: Record<string, unknown>,
     meta: Meta,
@@ -175,8 +227,8 @@ export class HistoryStore {
     const migrated = migrate(data, meta.schema, migrations);
     const migratedMeta = migrated && readMeta(migrated[KEYS.meta], () => meta.device);
     const store = migrated
-      ? HistoryStore.fromData(kv, policy, "ok", migrated, migratedMeta ?? meta)
-      : new HistoryStore(kv, policy, "reset", meta.device);
+      ? HistoryStore.fromData(place, policy, "ok", migrated, migratedMeta ?? meta)
+      : new HistoryStore(place.data, place.kv, policy, "reset", meta.device);
     // A reset keeps the user's pause, as the reset without meta and the purge do.
     if (!migrated) store.prefs = readPrefs(data[KEYS.prefs]);
     store.meta.schema = SCHEMA_VERSION;
@@ -185,13 +237,13 @@ export class HistoryStore {
   }
 
   private static fromData(
-    kv: KeyValue,
+    place: Place,
     policy: RetentionPolicy,
     status: StoreStatus,
     data: Record<string, unknown>,
     meta: Meta,
   ): HistoryStore {
-    const store = new HistoryStore(kv, policy, status, meta.device);
+    const store = new HistoryStore(place.data, place.kv, policy, status, meta.device);
     store.meta = { ...meta };
     // An aggregate without a device belongs to this device.
     const withDevice = (v: unknown) =>
@@ -507,13 +559,12 @@ export class HistoryStore {
     this.meta.overflow = 0;
     this.statusValue = "ok";
     this.meta.schema = SCHEMA_VERSION;
+    const values = this.snapshot();
+    // One commit: a purge cut halfway opens as the history before it or after it.
     await this.enqueue(async () => {
-      await this.kv.remove(KEYS.raw);
-      await this.kv.remove(KEYS.sessions);
-      await this.kv.remove(KEYS.daily);
-      await this.kv.remove(KEYS.corrections);
+      this.committed.clear();
+      settled(await this.data.transaction(purgeOf(values)));
     });
-    await this.persist([KEYS.meta, KEYS.prefs]);
   }
 
   flush(): Promise<void> {
@@ -535,15 +586,31 @@ export class HistoryStore {
     };
   }
 
-  private persist(keys: readonly string[]): Promise<void> {
+  /** Two keys or fewer are written one by one; more, as one commit, whole or not at all. */
+  private persist(keys: readonly HistoryKey[]): Promise<void> {
     if (!this.writable) return this.writes;
     const values = this.snapshot();
+    if (keys.length > 2) return this.enqueue(() => this.commit(keys, values));
     return this.enqueue(async () => {
       for (const key of keys) {
         if (this.closed) return;
-        await this.kv.set(key, values[key]);
+        this.committed.delete(key);
+        settled(await this.data.writeDocument(datasetOf(key), values[key]));
       }
     });
+  }
+
+  // A compaction often leaves the daily totals and the corrections as they were: only what
+  // changed since the last commit goes into the next.
+  private async commit(keys: readonly HistoryKey[], values: Record<string, unknown>) {
+    const texts = keys.map((key) => [key, JSON.stringify(values[key])] as const);
+    const changed = texts.filter(([key, text]) => this.committed.get(key) !== text);
+    if (changed.length === 0) return;
+    const outcome = await this.data.transaction((t) => {
+      for (const [key] of changed) t.write(datasetOf(key), values[key]);
+    });
+    settled(outcome);
+    for (const [key, text] of changed) this.committed.set(key, text);
   }
 
   /** Writes run one after another, in call order; a failed write never blocks the next one. */
@@ -562,9 +629,7 @@ function sessionDay(s: Session, own: string, tzOffsetMin: number): string {
   return dailyKey({ appId: s.appId, day, account: s.account, device: s.device ?? own });
 }
 
-/** The slice of a key-value store the history needs; each edition's storage fits behind an adapter. */
-export interface KeyValue {
-  get(key: string): Promise<unknown>;
-  set(key: string, value: unknown): Promise<void>;
-  remove(key: string): Promise<void>;
+interface Place {
+  readonly data: Data;
+  readonly kv: KeyValue;
 }

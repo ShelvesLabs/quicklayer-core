@@ -1,0 +1,102 @@
+// The full backup: every essential dataset in the data library's text container. Bringing one
+// back reads its documents as they are, then merges its history as the history file merges, so
+// nothing is counted twice and nothing here is removed.
+import { type Data, type Dataset, type ErrorCode, memoryStore, openData } from "@shelveslabs/data";
+import { exportHistory } from "./export";
+import { type ExportFile, readExport } from "./import";
+import { KEYS } from "./records";
+import { HistoryStore } from "./store";
+import { DATASETS, datasetOf, type KeyValue, PRODUCT, SETTINGS_DATASET } from "./storage";
+
+/** The most a host's file member takes as text. */
+export const BACKUP_LIMIT_BYTES = 8 * 1024 * 1024;
+
+export type BackupFile =
+  | { readonly ok: true; readonly name: string; readonly text: string; readonly bytes: number }
+  | { readonly ok: false; readonly reason: "too-large"; readonly bytes: number }
+  | { readonly ok: false; readonly reason: ErrorCode };
+
+const utf8Length = (text: string) =>
+  typeof TextEncoder === "function" ? new TextEncoder().encode(text).length : text.length;
+
+/** The full backup as a file named after its local day, refused past the host's text limit. */
+export async function backupFile(data: Data, day: string): Promise<BackupFile> {
+  const exported = await data.exportBackup({ container: "text" });
+  if (!exported.ok) return { ok: false, reason: exported.code };
+  const text = String(exported.value);
+  const bytes = utf8Length(text);
+  if (bytes > BACKUP_LIMIT_BYTES) return { ok: false, reason: "too-large", bytes };
+  return { ok: true, name: `quicklayer-${day}.slvault`, text, bytes };
+}
+
+/** What a backup holds, read whole and checked. */
+export interface BackupContents {
+  /** When it was taken, in milliseconds since the epoch. */
+  readonly createdAt: number;
+  /** The history's six keys as they were stored. */
+  readonly history: Readonly<Record<string, unknown>>;
+  readonly settings?: Readonly<Record<string, unknown>>;
+}
+
+export type BackupRefusal = "unreadable" | "wrong-product";
+
+async function scratch(): Promise<Data> {
+  const { data } = await openData({ store: memoryStore(), product: PRODUCT });
+  for (const each of DATASETS) data.registerDataset(each);
+  return data;
+}
+
+const refusal = (code: string): BackupRefusal =>
+  code === "wrong-product" ? "wrong-product" : "unreadable";
+
+/** A backup's contents, or why it cannot be read: another product's file is refused whole. */
+export async function readBackup(text: string): Promise<BackupContents | BackupRefusal> {
+  const data = await scratch();
+  const preview = await data.previewImport(text);
+  if (!preview.ok) return refusal(preview.code);
+  const settings = await documentValue(data, text, SETTINGS_DATASET);
+  return {
+    createdAt: Date.parse(preview.value.createdAt),
+    history: await historyOf(data, text),
+    ...(settings !== undefined && { settings: settings as Record<string, unknown> }),
+  };
+}
+
+// Each dataset is read from the file as it is, with nothing brought in.
+async function documentValue(
+  data: Data,
+  text: string,
+  dataset: Dataset<unknown>,
+): Promise<unknown> {
+  const read = await data.backupDocuments(text, dataset);
+  return read.ok ? read.value.documents[0]?.value : undefined;
+}
+
+async function historyOf(data: Data, text: string): Promise<Record<string, unknown>> {
+  const history: Record<string, unknown> = {};
+  for (const key of Object.values(KEYS)) {
+    const value = await documentValue(data, text, datasetOf(key));
+    if (value !== undefined) history[key] = value;
+  }
+  return history;
+}
+
+function memory(values: Readonly<Record<string, unknown>>): KeyValue {
+  const held = new Map(Object.entries(values));
+  return {
+    get: async (key) => held.get(key),
+    set: async (key, value) => void held.set(key, value),
+    remove: async (key) => void held.delete(key),
+  };
+}
+
+/** A backup's history as its own history file would carry it, ready to merge. */
+export async function backupHistory(
+  contents: BackupContents,
+  now: number,
+  tzOffsetMin: number,
+): Promise<ExportFile | null> {
+  const store = await HistoryStore.open(memory(contents.history));
+  const view = store.view(now, {}, tzOffsetMin);
+  return readExport(exportHistory({ view, now, tzOffsetMin }));
+}

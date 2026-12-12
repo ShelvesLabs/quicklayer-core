@@ -9,7 +9,8 @@ const root = join(import.meta.dirname, "..", "..");
 const folder = mkdtempSync(join(tmpdir(), "quicklayer-core-packed-"));
 const modules = join(folder, "node_modules");
 const ENTRIES = ["", "/testing", "/presentation", "/deck-shelves"];
-const PEERS = ["react", "react-dom", "@shelveslabs/ui", "@deck-shelves/api"];
+// The peers, and the one dependency, as an install would put them beside the package.
+const BESIDE = ["react", "react-dom", "@shelveslabs/ui", "@deck-shelves/api", "@shelveslabs/data"];
 
 const node = (args: string[]) =>
   execFileSync("node", args, { cwd: folder, encoding: "utf8", stdio: "pipe" });
@@ -39,7 +40,7 @@ beforeAll(() => {
     installed,
     "--strip-components=1",
   ]);
-  for (const peer of PEERS) link(peer);
+  for (const name of BESIDE) link(name);
   writeFileSync(join(folder, "package.json"), '{ "type": "module" }\n');
 }, 60_000);
 
@@ -76,7 +77,7 @@ describe("the packed package", () => {
       expect.toSatisfy((n: number) => n > 10),
       expect.toSatisfy((n: number) => n > 10),
       expect.toSatisfy((n: number) => n > 10),
-      5,
+      8,
     ]);
   });
 
@@ -94,16 +95,17 @@ describe("the packed package", () => {
     expect(node(["--input-type=module", "-e", run]).split("\n")[0]).toBe("42 min so far");
   });
 
-  it("offers the habits to a loaded Deck Shelves through the installed client", () => {
+  it("offers the habits and the history to a loaded Deck Shelves through the installed client", () => {
     const run = `
       import { registerHabits } from "@shelveslabs/quicklayer-core/deck-shelves";
       const seen = [];
-      const api = { registerDataProvider: (p) => { seen.push(p.id); return () => {}; } };
+      const held = (p) => { seen.push(p.id); return () => {}; };
+      const api = { registerDataProvider: held, registerHistoryProvider: held };
       globalThis.deckShelves = { version: 5, contractVersion: "5.0.0", api,
         register: (integration) => { integration.onMount(api); return () => {}; } };
       const engine = { state: { get: () => ({ revision: 0 }) }, summary: () => ({}), today: () => 0 };
       registerHabits(engine);
       console.log(seen.join());`;
-    expect(node(["--input-type=module", "-e", run]).trim()).toBe("quicklayer");
+    expect(node(["--input-type=module", "-e", run]).trim()).toBe("quicklayer,quicklayer");
   });
 });
