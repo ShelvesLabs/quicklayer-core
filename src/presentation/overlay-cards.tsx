@@ -35,6 +35,8 @@ const NONE: readonly string[] = [];
 
 /** The art kind a card draws; none for the icon of its kind. */
 type ArtKind = "capsule" | "icon" | "header" | null;
+// A card without art draws its type's icon.
+type IconKind = NonNullable<ArtKind> | "type";
 
 const ART_OF: Readonly<Record<Picture, ArtKind>> = {
   icon: "icon",
@@ -55,7 +57,7 @@ export interface OverlayCardsProps {
 }
 
 /** The first candidate that loads, the next one when it fails, the type icon when none is left. */
-function ArtIcon(props: { candidates: readonly string[]; kind: string; type: CardType }) {
+function ArtIcon(props: { candidates: readonly string[]; kind: IconKind; type: CardType }) {
   const [index, setIndex] = useState(0);
   const src = props.candidates[index];
   if (src === undefined) return <TypeIcon type={props.type} />;
@@ -70,7 +72,7 @@ function ArtIcon(props: { candidates: readonly string[]; kind: string; type: Car
   );
 }
 
-function Icon(props: { card: ContextCard; candidates: readonly string[]; kind: string }) {
+function Icon(props: { card: ContextCard; candidates: readonly string[]; kind: IconKind }) {
   // A new list (the next drawing's read) starts again at its first candidate.
   return (
     <ArtIcon

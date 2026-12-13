@@ -18,7 +18,7 @@ import {
   ShToggleRow,
   ShValueRow,
   useShConfirm,
-  useShHiddenSettings,
+  useShShownSections,
 } from "@shelveslabs/ui";
 import { useState } from "react";
 import type {
@@ -146,10 +146,7 @@ function DeclaredSection(props: SettingsProps & { section: ShDeclaredSection }) 
  *  the values chosen now is left out, and a section left with none goes too. */
 export function DeclaredSettings(props: SettingsProps) {
   const { declaration, port } = props.settings;
-  const hidden = useShHiddenSettings(declaration, port);
-  const sections = declaration.sections
-    .map((section) => ({ ...section, fields: section.fields.filter((f) => !hidden.has(f.id)) }))
-    .filter((section) => section.fields.length > 0);
+  const sections = useShShownSections(declaration, port);
   return (
     <>
       {sections.map((section) => (
