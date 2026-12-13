@@ -100,7 +100,7 @@ describe("the packed package", () => {
       import { registerHabits } from "@shelveslabs/quicklayer-core/deck-shelves";
       const seen = [];
       const held = (p) => { seen.push(p.id); return () => {}; };
-      const api = { registerDataProvider: held, registerHistoryProvider: held };
+      const api = { registerDataProvider: held, registerHistoryProvider: held, registerTranslations: () => {} };
       globalThis.deckShelves = { version: 5, contractVersion: "5.0.0", api,
         register: (integration) => { integration.onMount(api); return () => {}; } };
       const engine = { state: { get: () => ({ revision: 0 }) }, summary: () => ({}), today: () => 0 };

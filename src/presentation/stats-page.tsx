@@ -4,11 +4,13 @@
 import {
   nextTabId,
   ShEmptyState,
+  ShFocusable,
   ShNavRow,
   ShPageShell,
   ShPillTabs,
   ShProvider,
   ShSection,
+  ShSegmented,
   ShSliderRow,
   ShValueRow,
   type HostUiPort,
@@ -16,6 +18,7 @@ import {
 } from "@shelveslabs/ui";
 import { type ReactNode, useState } from "react";
 import {
+  type AccountScope,
   batteryUse,
   type CurrentSession,
   type DayRange,
@@ -85,6 +88,7 @@ function Now(props: { current: CurrentSession | null; t: Translate }) {
         label={t("stats.now.label")}
         description={current ? currentText(current, t) : undefined}
         value={current ? gameName(current, t) : t("stats.now.none")}
+        focusable
       />
     </ShSection>
   );
@@ -105,8 +109,13 @@ function playTime(ms: number, t: Translate): string {
 
 /** The battery the period's sessions on this device used while it drained, from each game's
  *  detail of the same span. */
-function periodBattery(engine: StatsEngine, summary: PeriodSummary, span: SummarySpan) {
-  const sessions = summary.games.flatMap((g) => engine.detail(g.appId, span).sessions);
+function periodBattery(
+  engine: StatsEngine,
+  summary: PeriodSummary,
+  span: SummarySpan,
+  scope: AccountScope,
+) {
+  const sessions = summary.games.flatMap((g) => engine.detail(g.appId, span, scope).sessions);
   return batteryUse(sessions);
 }
 
@@ -114,17 +123,19 @@ function Totals(props: {
   engine: StatsEngine;
   summary: PeriodSummary;
   span: SummarySpan;
+  scope: AccountScope;
   t: Translate;
 }) {
   const { summary, t } = props;
-  const battery = periodBattery(props.engine, summary, props.span);
+  const battery = periodBattery(props.engine, summary, props.span, props.scope);
   return (
     <ShSection title={t(PERIOD[summary.period])} note={notes(summary, t)}>
-      <ShValueRow label={t("stats.totals.time")} value={playTime(summary.activeMs, t)} />
-      <ShValueRow label={t("stats.totals.sessions")} value={String(summary.sessions)} />
-      <ShValueRow label={t("stats.totals.games")} value={String(summary.games.length)} />
+      <ShValueRow label={t("stats.totals.time")} value={playTime(summary.activeMs, t)} focusable />
+      <ShValueRow label={t("stats.totals.sessions")} value={String(summary.sessions)} focusable />
+      <ShValueRow label={t("stats.totals.games")} value={String(summary.games.length)} focusable />
       {battery ? (
         <ShValueRow
+          focusable
           label={t("stats.totals.battery")}
           value={t("stats.totals.battery-used", {
             percent: battery.percent,
@@ -145,7 +156,9 @@ function Games(props: {
   return (
     <ShSection title={t("stats.games.title")}>
       {games.length === 0 ? (
-        <ShEmptyState title={t("stats.games.empty")} />
+        <ShFocusable className="sh-focusable" focusable>
+          <ShEmptyState title={t("stats.games.empty")} />
+        </ShFocusable>
       ) : (
         games.map((game) => (
           <ShNavRow
@@ -157,6 +170,35 @@ function Games(props: {
           />
         ))
       )}
+    </ShSection>
+  );
+}
+
+// Without a known account, every account's play is all there is to show, and nothing to choose.
+function useScope(account: string | null) {
+  const [chosen, setScope] = useState<AccountScope>("signed-in");
+  return { scope: account === null ? ("device" as const) : chosen, setScope };
+}
+
+function ScopeSwitch(props: {
+  account: string | null;
+  scope: AccountScope;
+  t: Translate;
+  onChange: (scope: AccountScope) => void;
+}) {
+  const { t } = props;
+  if (props.account === null) return null;
+  return (
+    <ShSection>
+      <ShSegmented
+        ariaLabel={t("stats.scope.label")}
+        value={props.scope}
+        onChange={props.onChange}
+        options={[
+          { value: "signed-in", label: t("stats.account.this") },
+          { value: "device", label: t("stats.scope.all") },
+        ]}
+      />
     </ShSection>
   );
 }
@@ -208,6 +250,7 @@ export function StatsPage(props: StatsPageProps) {
     const today = engine.today();
     return { from: today - 6, to: today };
   });
+  const { scope, setScope } = useScope(account);
   const [game, setGame] = useState<number | null>(null);
   const [correcting, setCorrecting] = useState<Session | null>(null);
   const tabIds: Tab[] = [
@@ -226,7 +269,7 @@ export function StatsPage(props: StatsPageProps) {
     return true;
   };
   const span = period === "range" ? range : period;
-  const summary = engine.summary(span);
+  const summary = engine.summary(span, scope);
   const today = engine.today();
   const shell = (title: string, onBack: () => void, body: ReactNode, withTabs: boolean) => (
     <ShProvider pluginId={props.pluginId} ui={props.ui} surface="page" css={props.css}>
@@ -252,7 +295,7 @@ export function StatsPage(props: StatsPageProps) {
   );
 
   if (game !== null) {
-    const detail = engine.detail(game, span);
+    const detail = engine.detail(game, span, scope);
     const title = gameName({ appId: game, name: detail.name }, t);
     if (correcting) {
       const close = () => setCorrecting(null);
@@ -284,6 +327,7 @@ export function StatsPage(props: StatsPageProps) {
     props.goBack,
     <>
       <Now current={engine.current()} t={t} />
+      <ScopeSwitch account={account} scope={scope} t={t} onChange={setScope} />
       {period === "range" ? (
         <RangePicker
           range={range}
@@ -294,9 +338,11 @@ export function StatsPage(props: StatsPageProps) {
           onChange={setRange}
         />
       ) : null}
-      <Totals engine={engine} summary={summary} span={span} t={t} />
+      <Totals engine={engine} summary={summary} span={span} scope={scope} t={t} />
       <Games games={summary.games} t={t} onOpen={setGame} />
-      <ShSection note={t("stats.asof", { time: asOf(summary.asOf, tag) })} />
+      <ShFocusable className="sh-focusable" focusable>
+        <ShSection note={t("stats.asof", { time: asOf(summary.asOf, tag) })} />
+      </ShFocusable>
     </>,
     true,
   );

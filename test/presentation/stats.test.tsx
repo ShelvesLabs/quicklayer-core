@@ -1,6 +1,7 @@
 import { act } from "react";
 import { describe, expect, it } from "vitest";
 import {
+  type AccountSource,
   type CaptureSink,
   type CaptureSource,
   createEngine,
@@ -192,6 +193,101 @@ describe("the battery in a period's totals", () => {
     await click(tab(page.container, "Today"));
     expect(byText(page.container, "Battery")).toBeUndefined();
     await page.unmount();
+    await engine.dispose();
+  });
+});
+
+describe("the page under the controller", () => {
+  it("stops on every row of a period, its empty list and the as-of line", async () => {
+    const { engine } = await startedEngine("first-run");
+    const { i18n } = languages();
+    const page = await mount(
+      <StatsPage
+        engine={engine}
+        i18n={i18n}
+        pluginId="stats"
+        name="QuickLayer"
+        goBack={() => {}}
+      />,
+    );
+    const body = page.container.querySelector(".sh-page__body") as HTMLElement;
+    const stops = [...body.querySelectorAll("[tabindex='0']")].map((el) => el.textContent);
+    expect(stops).toEqual([
+      "Now playingNothing running",
+      "Play time0 min",
+      "Sessions0",
+      "Games0",
+      "No play in this period",
+      expect.stringMatching(/^As of /),
+    ]);
+    await page.unmount();
+    await engine.dispose();
+  });
+});
+
+describe("accounts on the page", () => {
+  const ACCOUNT_A = "a".repeat(32);
+  const ACCOUNT_B = "b".repeat(32);
+
+  it("counts the account signed in now, or every account on the device", async () => {
+    let id: string | null = ACCOUNT_A;
+    let told = (_next: string | null) => {};
+    const account: AccountSource = {
+      current: () => id,
+      onChange(listener) {
+        told = listener;
+        return () => {};
+      },
+    };
+    const time = manualTime(T0 - 2 * DAY);
+    const src = manualSource();
+    const engine = createEngine({
+      kv: memoryKeyValue(),
+      storage: "persistent",
+      source: src.source,
+      clock: time.clock,
+      scheduler: time.scheduler,
+      account,
+    });
+    await act(() => engine.start());
+    time.advance(2 * DAY);
+    const at = (minutes: number) => T0 - minutes * MINUTE;
+    src.emit({ kind: "account", id: ACCOUNT_A }, at(120));
+    src.emit({ kind: "app.start", appId: 1, name: "Alpha" }, at(120));
+    src.emit({ kind: "idle", state: "active" }, at(120));
+    src.emit({ kind: "app.stop", appId: 1 }, at(60));
+    src.emit({ kind: "account", id: ACCOUNT_B }, at(50));
+    src.emit({ kind: "app.start", appId: 2, name: "Beta" }, at(50));
+    src.emit({ kind: "app.stop", appId: 2 }, at(20));
+    id = ACCOUNT_B;
+    told(ACCOUNT_B);
+    await settle();
+    const { i18n } = languages();
+    const page = await mount(
+      <StatsPage
+        engine={engine}
+        i18n={i18n}
+        pluginId="stats"
+        name="QuickLayer"
+        goBack={() => {}}
+      />,
+    );
+    const c = page.container;
+    const games = () => rows(c, "By game").map(([name]) => name);
+    expect(games()).toEqual(["Beta"]);
+    await click(byText(c, "Every account on this device"));
+    expect(games()).toEqual(["Alpha", "Beta"]);
+    await click(byText(c, "This account"));
+    expect(games()).toEqual(["Beta"]);
+    await page.unmount();
+    await engine.dispose();
+  });
+
+  it("offers no choice while no account is known", async () => {
+    const { c, view, engine } = await boot();
+    expect(byText(c, "This account")).toBeUndefined();
+    expect(rows(c, "By game")).toHaveLength(3);
+    await view.unmount();
     await engine.dispose();
   });
 });

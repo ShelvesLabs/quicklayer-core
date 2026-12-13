@@ -105,6 +105,35 @@ describe("sessions", () => {
     expect(s.uncertainMs).toBe(10 * MINUTE);
   });
 
+  it("counts idle time as active and uncertain up to the limit, the rest as idle", () => {
+    const idle = { kind: "idle", state: "idle" } as const;
+    const ev = events()
+      .start(1, 0)
+      .add(1, 0, active)
+      .add(1, 1, idle)
+      .add(1, 7, idle)
+      .add(1, 30, active)
+      .add(1, 40, idle)
+      .stop(1, 45)
+      .list();
+    const [s] = buildSessions(ev, T0 + 2 * HOUR, { idleCountedMs: 10 * MINUTE }).sessions;
+    expect(s.activeMs).toBe(26 * MINUTE);
+    expect(s.idleMs).toBe(19 * MINUTE);
+    expect(s.uncertainMs).toBe(15 * MINUTE);
+  });
+
+  it("keeps a session with no input after its first seconds", () => {
+    const ev = events()
+      .start(1, 0)
+      .add(1, 0, active)
+      .add(1, 1 / 6, { kind: "idle", state: "idle" })
+      .stop(1, 6)
+      .list();
+    const options = { idleCountedMs: 10 * MINUTE };
+    expect(buildSessions(ev, T0 + HOUR, options).sessions[0]?.activeMs).toBe(6 * MINUTE);
+    expect(buildSessions(ev, T0 + HOUR).sessions).toEqual([]);
+  });
+
   it("counts long background periods as interruptions, short ones not", () => {
     const ev = events()
       .start(1, 0)

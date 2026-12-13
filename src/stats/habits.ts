@@ -59,9 +59,10 @@ export const BATTERY_MIN_MS = 30 * MINUTE;
 
 const HOUR = 60 * MINUTE;
 
-/** A session played on this device's battery and read as draining. */
+/** A session played on this device's battery and read as draining, with no absence long enough
+ *  to count as idle: the battery it used would then be spread over time nobody played. */
 const drained = (s: Session, since: number) =>
-  s.start >= since && s.device === undefined && s.battery?.state === "discharge";
+  s.start >= since && s.device === undefined && s.idleMs === 0 && s.battery?.state === "discharge";
 
 export interface BatteryUse {
   /** Percent of the battery, summed over the sessions. */

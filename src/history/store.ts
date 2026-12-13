@@ -145,6 +145,8 @@ export class HistoryStore {
   private corrections: Correction[] = [];
   private prefs: Prefs = { paused: false };
   private writes: Promise<void> = Promise.resolve();
+  /** Events stamped since the raw log was last written. */
+  private unsaved = false;
   /** Each key's text as the last commit wrote it. */
   private readonly committed = new Map<HistoryKey, string>();
   private policy: RetentionPolicy;
@@ -314,14 +316,26 @@ export class HistoryStore {
     return this.liveRun;
   }
 
-  /** Stamps and stores one signal. Returns null when paused, read-only or no run is active. */
-  async append(signal: CaptureSignal, at: number, mono: number): Promise<RawEvent | null> {
+  /** Stamps and stores one signal. Returns null when paused, read-only or no run is active.
+   *  `held` keeps it in memory until the next `save`, `flush` or write of the raw log. */
+  async append(
+    signal: CaptureSignal,
+    at: number,
+    mono: number,
+    held = false,
+  ): Promise<RawEvent | null> {
     if (this.closed || this.prefs.paused || !this.writable || this.liveRun === null) return null;
     const run = this.liveRun;
     if (ONCE.has(signal.kind) && this.raw.some((e) => sameEvent(e, signal, at, run))) return null;
     const event = this.stamp(signal, at, mono);
-    await this.persist([KEYS.raw, KEYS.meta]);
+    this.unsaved = true;
+    if (!held) await this.save();
     return event;
+  }
+
+  /** Writes the events held since the raw log was last written. */
+  save(): Promise<void> {
+    return this.unsaved ? this.persist([KEYS.raw, KEYS.meta]) : this.writes;
   }
 
   /** Ends the run and starts its writes before returning, ahead of anything queued: the edition's
@@ -333,6 +347,7 @@ export class HistoryStore {
     }
     this.stamp({ kind: "run.stop" }, at, mono);
     this.closed = true;
+    this.unsaved = false;
     const values = this.snapshot();
     const done = Promise.all(
       [KEYS.raw, KEYS.meta].map(async (key) => this.kv.set(key, values[key])),
@@ -553,6 +568,7 @@ export class HistoryStore {
   /** Deletes every event, session and correction. Keeps the pause choice, the run counter and the device id. */
   async purge(): Promise<void> {
     this.raw = [];
+    this.unsaved = false;
     this.stored = [];
     this.daily = [];
     this.corrections = [];
@@ -567,7 +583,9 @@ export class HistoryStore {
     });
   }
 
+  /** Writes what is held; settles once every write issued has run. */
   flush(): Promise<void> {
+    if (this.unsaved) void this.save().catch(() => undefined);
     return this.writes;
   }
 
@@ -589,6 +607,7 @@ export class HistoryStore {
   /** Two keys or fewer are written one by one; more, as one commit, whole or not at all. */
   private persist(keys: readonly HistoryKey[]): Promise<void> {
     if (!this.writable) return this.writes;
+    if (keys.includes(KEYS.raw)) this.unsaved = false;
     const values = this.snapshot();
     if (keys.length > 2) return this.enqueue(() => this.commit(keys, values));
     return this.enqueue(async () => {
