@@ -51,7 +51,11 @@ export function createArt(config: ArtConfig): Art {
 
   function keep(appId: number, read: number, found: GameArt): void {
     if (disposed || latest.get(appId) !== read) return;
-    const art = { capsule: images(found?.capsule), icon: images(found?.icon) };
+    const art = {
+      capsule: images(found?.capsule),
+      icon: images(found?.icon),
+      header: images(found?.header),
+    };
     state.set({ art: { ...state.get().art, [appId]: art } });
   }
 
@@ -83,10 +87,13 @@ export function createArt(config: ArtConfig): Art {
   };
 }
 
-/** The candidates of the two art kinds the cards use, in the order to try them. */
+/** The candidates of the art kinds the cards use, in the order to try them. */
 export interface GameArt {
+  /** The cover, upright. */
   readonly capsule: readonly string[];
   readonly icon: readonly string[];
+  /** The wide banner; a source without one leaves it out. */
+  readonly header?: readonly string[];
 }
 
 export interface ArtSource {

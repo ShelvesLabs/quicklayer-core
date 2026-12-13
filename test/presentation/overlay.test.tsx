@@ -133,6 +133,33 @@ describe("overlay cards", () => {
       expect(await iconsOf(options({ mode, icons: false }), art)).toEqual([]);
   });
 
+  it("shows the picture chosen for the layout, or the kind's icon", async () => {
+    const art = {
+      3: { capsule: ["/3/cover.jpg"], icon: ["/3/icon.jpg"], header: ["/3/banner.jpg"] },
+    };
+    const third = async (patch: Partial<DisplayOptions>) => (await iconsOf(options(patch), art))[2];
+    expect(await third({ mode: "stack", picture: "cover" })).toBe("/3/cover.jpg");
+    expect(await third({ mode: "list", picture: "banner" })).toBe("/3/banner.jpg");
+    expect(await third({ mode: "grid", gridSize: 6, gridPicture: "banner" })).toBe("/3/banner.jpg");
+    expect(await third({ mode: "grid", gridSize: 6, gridPicture: "icon" })).toBe("/3/icon.jpg");
+    // The grid's choice holds in the grid, the other one stacked and in the list.
+    expect(await third({ mode: "stack", gridPicture: "banner" })).toBe("/3/icon.jpg");
+    expect(await third({ mode: "stack", picture: "kind" })).toBe("streak");
+    expect(await third({ mode: "grid", gridSize: 6, gridPicture: "kind" })).toBe("streak");
+  });
+
+  it("names a game by the client when its sessions have no name, by its id when nothing does", async () => {
+    const nameless = { ...five, cards: fiveCards.map(({ name: _n, ...card }) => card) };
+    const names = (appId: number) => (appId === 2 ? "Birch Hollow" : undefined);
+    const view = await mount(<OverlayCards result={nameless} names={names} />);
+    const shown = [...view.container.querySelectorAll(".ql-card__name")].map((n) => n.textContent);
+    expect(shown.slice(0, 3)).toEqual(["App 1", "Birch Hollow", "App 3"]);
+    await view.unmount();
+    const named = await mount(<OverlayCards result={five} names={() => "Other"} />);
+    expect(named.container.querySelector(".ql-card__name")?.textContent).toBe("G0");
+    await named.unmount();
+  });
+
   it("lays the grid out in rows by the number of cards, not its size", async () => {
     // Cards shown → [columns, rows]: one row up to three, then 2+2, 3+2, 3+3.
     const expected: Record<number, number[]> = {

@@ -7,6 +7,7 @@ import { formatDuration } from "../index";
 import { batteryPercent } from "./battery";
 import type { PresentationKey } from "./catalogs";
 import { useStore } from "./hooks";
+import { type GameNames, gameName } from "./names";
 
 type Translate = TranslateOf<PresentationKey>;
 
@@ -75,7 +76,12 @@ export function playingLines(facts: PlayingNowFacts, t: Translate): string[] {
 }
 
 /** Draws nothing while no game runs. */
-export function PlayingNow(props: { readonly engine: PlayingEngine; readonly t: Translate }) {
+export function PlayingNow(props: {
+  readonly engine: PlayingEngine;
+  readonly t: Translate;
+  /** The client's name for a game whose session has none. */
+  readonly names?: GameNames;
+}) {
   const { t } = props;
   useStore(props.engine.state);
   const facts = playingNow(props.engine);
@@ -84,7 +90,7 @@ export function PlayingNow(props: { readonly engine: PlayingEngine; readonly t: 
   return (
     <ShSection title={t("stats.now.label")}>
       <ShValueRow
-        label={facts.current.name ?? t("overlay.card.unknown-app", { id: facts.current.appId })}
+        label={gameName(facts.current, t, props.names)}
         value={durationText(facts.current, t)}
         description={lines.length > 0 ? lines.join(t("explanation.separator")) : undefined}
       />

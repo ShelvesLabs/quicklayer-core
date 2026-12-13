@@ -33,6 +33,7 @@ function deckShelves() {
     entry.integration.onMount({
       registerDataProvider: held(providers),
       registerHistoryProvider: held(histories),
+      registerShelfSource: () => () => {},
       registerTranslations: () => {},
     });
     return () => {

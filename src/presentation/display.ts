@@ -6,6 +6,8 @@ import { createStore, type Store } from "../index";
 export type CardMode = "stack" | "list" | "grid";
 export type GridSize = 2 | 3 | 4 | 6;
 export type TextPosition = "beside" | "below";
+/** Which of the game's pictures a card shows, or the icon of its kind. */
+export type Picture = "icon" | "cover" | "banner" | "kind";
 /** `native` draws the cards on the client's own overlay surface; `clean` flat, as QuickLayer's. */
 export type Appearance = "native" | "clean";
 
@@ -15,12 +17,16 @@ export interface DisplayOptions {
   readonly gridSize: GridSize;
   readonly gridText: TextPosition;
   readonly icons: boolean;
+  /** The picture stacked and in the list. */
+  readonly picture: Picture;
+  readonly gridPicture: Picture;
   readonly appearance: Appearance;
 }
 
 export const CARD_MODES: readonly CardMode[] = ["stack", "list", "grid"];
 export const GRID_SIZES: readonly GridSize[] = [2, 3, 4, 6];
 const TEXT_POSITIONS: readonly TextPosition[] = ["beside", "below"];
+const PICTURES: readonly Picture[] = ["icon", "cover", "banner", "kind"];
 /** The looks the cards come in, the default first. */
 export const APPEARANCES: readonly Appearance[] = ["native", "clean"];
 
@@ -30,6 +36,8 @@ export const DEFAULT_DISPLAY: DisplayOptions = {
   gridSize: 4,
   gridText: "below",
   icons: true,
+  picture: "icon",
+  gridPicture: "cover",
   appearance: "native",
 };
 
@@ -81,6 +89,8 @@ export function displayOptions(
     gridSize: oneOf(GRID_SIZES, numeric(values.gridSize), DEFAULT_DISPLAY.gridSize),
     gridText: oneOf(TEXT_POSITIONS, values.gridText, DEFAULT_DISPLAY.gridText),
     icons: values.showIcons !== false,
+    picture: oneOf(PICTURES, values.cardPicture, DEFAULT_DISPLAY.picture),
+    gridPicture: oneOf(PICTURES, values.gridPicture, DEFAULT_DISPLAY.gridPicture),
     appearance: imposed ?? oneOf(APPEARANCES, values.appearance, DEFAULT_DISPLAY.appearance),
   };
 }
@@ -108,6 +118,8 @@ const same = (a: DisplayOptions, b: DisplayOptions) =>
   a.gridSize === b.gridSize &&
   a.gridText === b.gridText &&
   a.icons === b.icons &&
+  a.picture === b.picture &&
+  a.gridPicture === b.gridPicture &&
   a.appearance === b.appearance;
 
 export function createDisplay(config: DisplayConfig): Display {

@@ -24,6 +24,7 @@ import {
   withConsent,
 } from "../index";
 import type { PresentationKey } from "./catalogs";
+import { type GameNames, gameName } from "./names";
 import type { PanelSettings } from "./panel";
 import { NATIVE_SECTION } from "./settings";
 
@@ -36,10 +37,14 @@ export interface NoticeText {
 }
 
 /** A notice in the user's language; the product's name titles the ones about no game. */
-export function noticeText(notice: Notice, t: Translate, product: string): NoticeText {
+export function noticeText(
+  notice: Notice,
+  t: Translate,
+  product: string,
+  names?: GameNames,
+): NoticeText {
   if (notice.kind === "save-failed") return { title: product, body: t("notice.save-failed") };
-  const title = notice.name ?? t("overlay.card.unknown-app", { id: notice.appId });
-  return { title, body: noticeBody(notice, t) };
+  return { title: gameName(notice, t, names), body: noticeBody(notice, t) };
 }
 
 function noticeBody(notice: Exclude<Notice, { kind: "save-failed" }>, t: Translate): string {

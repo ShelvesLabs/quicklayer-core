@@ -114,11 +114,9 @@ interface SettingsProps {
   readonly t: Translate;
 }
 
-/** One manifest section; the one holding the mode puts the choice at the end of its title line. A
- *  field that means nothing in the mode chosen is left out. */
-function DeclaredSection(
-  props: SettingsProps & { section: ShDeclaredSection; hidden: ReadonlySet<string> },
-) {
+/** One manifest section, with only the fields shown now; the one holding the mode puts the
+ *  choice at the end of its title line. */
+function DeclaredSection(props: SettingsProps & { section: ShDeclaredSection }) {
   const { settings, section, locale } = props;
   const hasMode = section.fields.some((field) => field.id === MODE_FIELD);
   return (
@@ -129,7 +127,7 @@ function DeclaredSection(
       }
     >
       {section.fields
-        .filter((field) => field.id !== MODE_FIELD && !props.hidden.has(field.id))
+        .filter((field) => field.id !== MODE_FIELD)
         .map((field) => (
           <ShDeclaredSetting
             key={field.id}
@@ -144,14 +142,18 @@ function DeclaredSection(
   );
 }
 
-/** Every declared setting, in the manifest's sections and order. */
+/** Every declared setting, in the manifest's sections and order. A field that means nothing with
+ *  the values chosen now is left out, and a section left with none goes too. */
 export function DeclaredSettings(props: SettingsProps) {
   const { declaration, port } = props.settings;
   const hidden = useShHiddenSettings(declaration, port);
+  const sections = declaration.sections
+    .map((section) => ({ ...section, fields: section.fields.filter((f) => !hidden.has(f.id)) }))
+    .filter((section) => section.fields.length > 0);
   return (
     <>
-      {declaration.sections.map((section) => (
-        <DeclaredSection key={section.id} {...props} section={section} hidden={hidden} />
+      {sections.map((section) => (
+        <DeclaredSection key={section.id} {...props} section={section} />
       ))}
     </>
   );

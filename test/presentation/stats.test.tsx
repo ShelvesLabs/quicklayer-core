@@ -7,7 +7,7 @@ import {
   createEngine,
   memoryKeyValue,
 } from "../../src/index";
-import { type ClientPlaytime, StatsPage } from "../../src/presentation/index";
+import { type ClientPlaytime, type GameNames, StatsPage } from "../../src/presentation/index";
 import { DAY, MINUTE } from "../../src/shared/time";
 import { flush, manualTime, T0 } from "../helpers";
 import { languages, startedEngine } from "./kit";
@@ -33,7 +33,7 @@ const settle = () => act(flush);
 
 /** This morning: Alpha 10:00–11:00 and Beta 10:30–11:30 (thirty minutes shared), then Gamma
  *  running since 11:35: 115 minutes of play, 2 h to the half hour. */
-async function boot(clientPlaytime?: ClientPlaytime) {
+async function boot(clientPlaytime?: ClientPlaytime, names?: GameNames) {
   const time = manualTime(T0 - 2 * DAY);
   const src = manualSource();
   const engine = createEngine({
@@ -46,12 +46,14 @@ async function boot(clientPlaytime?: ClientPlaytime) {
   await act(() => engine.start());
   time.advance(2 * DAY);
   const at = (minutes: number) => T0 - minutes * MINUTE;
-  src.emit({ kind: "app.start", appId: 1, name: "Alpha" }, at(120));
+  // With the client's names, the sessions carry none of their own.
+  const named = (name: string) => (names ? {} : { name });
+  src.emit({ kind: "app.start", appId: 1, ...named("Alpha") }, at(120));
   src.emit({ kind: "idle", state: "active" }, at(120));
-  src.emit({ kind: "app.start", appId: 2, name: "Beta" }, at(90));
+  src.emit({ kind: "app.start", appId: 2, ...named("Beta") }, at(90));
   src.emit({ kind: "app.stop", appId: 1 }, at(60));
   src.emit({ kind: "app.stop", appId: 2 }, at(30));
-  src.emit({ kind: "app.start", appId: 3, name: "Gamma" }, at(25));
+  src.emit({ kind: "app.start", appId: 3, ...named("Gamma") }, at(25));
   await settle();
   const back: string[] = [];
   const { i18n, change } = languages();
@@ -63,6 +65,7 @@ async function boot(clientPlaytime?: ClientPlaytime) {
       name="QuickLayer"
       goBack={() => back.push("back")}
       clientPlaytime={clientPlaytime}
+      names={names}
     />,
   );
   return { engine, view, back, change, c: view.container };
@@ -123,6 +126,17 @@ describe("statistics page", () => {
     ]);
     await click(tab(c, "This week"));
     expect(rows(c, "This week")[0]).toEqual(["Play time", "", "2 h"]);
+    await view.unmount();
+    await engine.dispose();
+  });
+
+  it("names a game by the client when its sessions have no name, by its id when nothing does", async () => {
+    const names = (appId: number) => ({ 1: "Alpha", 3: "Gamma" })[appId];
+    const { c, view, engine } = await boot(undefined, names);
+    expect(rows(c, "By game").map(([label]) => label)).toEqual(["App 2", "Alpha", "Gamma"]);
+    expect(rowLabeled(c, "Now playing")?.textContent).toContain("Gamma");
+    await click(rowLabeled(c, "Alpha"));
+    expect(c.querySelector(".sh-page__title")?.textContent).toBe("Alpha");
     await view.unmount();
     await engine.dispose();
   });

@@ -104,7 +104,7 @@ describe("panel pieces", () => {
     await view.unmount();
   });
 
-  it("draws every declared setting once, the mode as a choice on the Cards title, the grid's own in the grid alone", async () => {
+  it("draws each declared setting once, the mode on the Cards title, each only while it means something", async () => {
     const settings = memorySettings();
     const display = createDisplay({ declared: displayOptions(settings.values()) });
     const view = await mount(
@@ -121,14 +121,21 @@ describe("panel pieces", () => {
       [...view.container.querySelectorAll("[data-sh-setting]")]
         .map((el) => el.getAttribute("data-sh-setting"))
         .sort();
-    const gridOnly = ["gridSize", "gridText"];
-    const all = Object.keys(DEFAULT_SETTINGS).sort();
-    expect(marked()).toEqual(all.filter((id) => !gridOnly.includes(id)));
-    const titles = [...view.container.querySelectorAll(".sh-section__title")];
-    expect(titles.map((el) => el.textContent)).toEqual(["Cards", "Look", "History"]);
+    const titles = () =>
+      [...view.container.querySelectorAll(".sh-section__title")].map((el) => el.textContent);
+    const all = Object.keys(DEFAULT_SETTINGS);
+    const without = (...ids: string[]) => all.filter((id) => !ids.includes(id)).sort();
+    const set = (id: string, value: ShSettingValue) => act(() => void settings.port.set(id, value));
+    expect(marked()).toEqual(without("gridSize", "gridText", "gridPicture"));
+    expect(titles()).toEqual(["Cards", "Look", "History"]);
     await click(byText(view.container, "Grid")?.closest("button"));
     expect(settings.values().cardMode).toBe("grid");
-    expect(marked()).toEqual(all);
+    expect(marked()).toEqual(without("cardPicture"));
+    await set("showIcons", false);
+    expect(marked()).toEqual(without("cardPicture", "gridPicture"));
+    await set("showCards", false);
+    expect(marked()).toEqual(["minSessionMinutes", "retentionDays", "showCards"]);
+    expect(titles()).toEqual(["Cards", "History"]);
     await view.unmount();
   });
 
@@ -156,8 +163,8 @@ describe("panel pieces", () => {
     await view.unmount();
     const locked = await mount(inProvider(draw(false)));
     const fields = [...locked.container.querySelectorAll("[data-sh-setting]")];
-    // The grid's size and text are left out in the stacked mode.
-    expect(fields).toHaveLength(Object.keys(DEFAULT_SETTINGS).length - 2);
+    // The grid's own settings are left out in the stacked mode.
+    expect(fields).toHaveLength(Object.keys(DEFAULT_SETTINGS).length - 3);
     const enabled = fields.filter((f) => !f.querySelector('[aria-disabled="true"], :disabled'));
     expect(enabled).toEqual([]);
     await locked.unmount();

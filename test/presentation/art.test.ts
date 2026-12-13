@@ -47,7 +47,9 @@ describe("art", () => {
     answers[0]?.({ capsule: ["/c.jpg"], icon: ["/i.jpg"] });
     await flush();
     expect(reads).toEqual([1, 2, 3]);
-    expect(art.state.get().art).toEqual({ 1: { capsule: ["/c.jpg"], icon: ["/i.jpg"] } });
+    expect(art.state.get().art).toEqual({
+      1: { capsule: ["/c.jpg"], icon: ["/i.jpg"], header: [] },
+    });
     expect(errors).toEqual(["art"]);
     art.drawingEnded();
     art.request([1]);

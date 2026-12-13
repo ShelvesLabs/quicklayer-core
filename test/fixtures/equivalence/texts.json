@@ -431,6 +431,12 @@
               "pt-BR": "Como os cartões ficam à esquerda do menu: empilhados num bloco ao lado dele, ou em lista ou grade na área inteira"
             },
             "default": "stack",
+            "shownWhen": {
+              "field": "showCards",
+              "is": [
+                true
+              ]
+            },
             "options": [
               {
                 "value": "stack",
@@ -467,12 +473,20 @@
               "pt-BR": "O máximo de blocos que a grade mostra"
             },
             "default": 4,
-            "shownWhen": {
-              "field": "cardMode",
-              "is": [
-                "grid"
-              ]
-            },
+            "shownWhen": [
+              {
+                "field": "showCards",
+                "is": [
+                  true
+                ]
+              },
+              {
+                "field": "cardMode",
+                "is": [
+                  "grid"
+                ]
+              }
+            ],
             "options": [
               {
                 "value": 2,
@@ -516,12 +530,20 @@
               "pt-BR": "Onde o texto fica em relação à imagem grande"
             },
             "default": "below",
-            "shownWhen": {
-              "field": "cardMode",
-              "is": [
-                "grid"
-              ]
-            },
+            "shownWhen": [
+              {
+                "field": "showCards",
+                "is": [
+                  true
+                ]
+              },
+              {
+                "field": "cardMode",
+                "is": [
+                  "grid"
+                ]
+              }
+            ],
             "options": [
               {
                 "value": "below",
@@ -550,7 +572,133 @@
               "en-US": "The game's art from your library, or an icon for the kind of card",
               "pt-BR": "A arte do jogo da sua biblioteca, ou um ícone do tipo de cartão"
             },
-            "default": true
+            "default": true,
+            "shownWhen": {
+              "field": "showCards",
+              "is": [
+                true
+              ]
+            }
+          },
+          {
+            "id": "cardPicture",
+            "type": "select",
+            "label": {
+              "en-US": "Picture on each card",
+              "pt-BR": "Imagem em cada cartão"
+            },
+            "description": {
+              "en-US": "Stacked or in the list: which of the game's pictures the card shows",
+              "pt-BR": "Empilhados ou na lista: qual imagem do jogo o cartão mostra"
+            },
+            "default": "icon",
+            "shownWhen": [
+              {
+                "field": "showCards",
+                "is": [
+                  true
+                ]
+              },
+              {
+                "field": "showIcons",
+                "is": [
+                  true
+                ]
+              },
+              {
+                "field": "cardMode",
+                "is": [
+                  "stack",
+                  "list"
+                ]
+              }
+            ],
+            "options": [
+              {
+                "value": "icon",
+                "label": {
+                  "en-US": "The game's icon",
+                  "pt-BR": "O ícone do jogo"
+                }
+              },
+              {
+                "value": "cover",
+                "label": {
+                  "en-US": "The game's cover",
+                  "pt-BR": "A capa do jogo"
+                }
+              },
+              {
+                "value": "kind",
+                "label": {
+                  "en-US": "An icon for the kind of card",
+                  "pt-BR": "Um ícone do tipo de cartão"
+                }
+              }
+            ]
+          },
+          {
+            "id": "gridPicture",
+            "type": "select",
+            "label": {
+              "en-US": "Picture in the grid",
+              "pt-BR": "Imagem na grade"
+            },
+            "description": {
+              "en-US": "Which of the game's pictures each block shows",
+              "pt-BR": "Qual imagem do jogo cada bloco mostra"
+            },
+            "default": "cover",
+            "shownWhen": [
+              {
+                "field": "showCards",
+                "is": [
+                  true
+                ]
+              },
+              {
+                "field": "showIcons",
+                "is": [
+                  true
+                ]
+              },
+              {
+                "field": "cardMode",
+                "is": [
+                  "grid"
+                ]
+              }
+            ],
+            "options": [
+              {
+                "value": "cover",
+                "label": {
+                  "en-US": "The game's cover",
+                  "pt-BR": "A capa do jogo"
+                }
+              },
+              {
+                "value": "banner",
+                "label": {
+                  "en-US": "The game's banner",
+                  "pt-BR": "O banner do jogo"
+                }
+              },
+              {
+                "value": "icon",
+                "label": {
+                  "en-US": "The game's icon",
+                  "pt-BR": "O ícone do jogo"
+                }
+              },
+              {
+                "value": "kind",
+                "label": {
+                  "en-US": "An icon for the kind of card",
+                  "pt-BR": "Um ícone do tipo de cartão"
+                }
+              }
+            ]
           },
           {
             "id": "showCurrentSession",
@@ -563,7 +711,13 @@
               "en-US": "Reserve the first card for the current session",
               "pt-BR": "Reservar o primeiro cartão para a sessão atual"
             },
-            "default": true
+            "default": true,
+            "shownWhen": {
+              "field": "showCards",
+              "is": [
+                true
+              ]
+            }
           }
         ]
       },
@@ -586,6 +740,12 @@
               "pt-BR": "O nativo desenha os cartões como as superfícies do próprio cliente; o limpo mantém os do QuickLayer"
             },
             "default": "native",
+            "shownWhen": {
+              "field": "showCards",
+              "is": [
+                true
+              ]
+            },
             "options": [
               {
                 "value": "native",

@@ -7,6 +7,7 @@ import type { Art } from "./art";
 import type { PresentationKey } from "./catalogs";
 import type { Display } from "./display";
 import { useStore, useTranslator } from "./hooks";
+import type { GameNames } from "./names";
 import { type Degraded, OverlayCards, shownCards } from "./overlay-cards";
 import { OVERLAY_CSS } from "./overlay-styles";
 
@@ -25,6 +26,8 @@ export interface OverlayCardRootProps {
   readonly pluginId: string;
   /** The UI library's stylesheet text, as the edition loads it. */
   readonly css?: string;
+  /** The client's name for a game whose sessions have none. */
+  readonly names?: GameNames;
 }
 
 function degradedOf(state: ReturnType<OverlayEngine["state"]["get"]>): Degraded {
@@ -59,7 +62,14 @@ export function OverlayCardRoot(props: OverlayCardRootProps) {
   return (
     <ShProvider pluginId={props.pluginId} css={props.css} className="ql-root">
       <style>{OVERLAY_CSS}</style>
-      <OverlayCards result={result} display={display} art={known} degraded={degraded} t={t} />
+      <OverlayCards
+        result={result}
+        display={display}
+        art={known}
+        degraded={degraded}
+        t={t}
+        names={props.names}
+      />
     </ShProvider>
   );
 }

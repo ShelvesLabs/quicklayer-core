@@ -1,5 +1,34 @@
-import type { ShDeclaredSection, ShSettingsDeclaration, ShSettingsPort } from "@shelveslabs/ui";
+import type {
+  ShDeclaredCondition,
+  ShDeclaredOption,
+  ShDeclaredSection,
+  ShSettingsDeclaration,
+  ShSettingsPort,
+} from "@shelveslabs/ui";
 import type { SettingsValues } from "../history/storage";
+
+// A setting about the cards means nothing while they are hidden, and the grid's own nothing in
+// the other layouts; the pictures' choice nothing without pictures.
+const CARDS_ON: ShDeclaredCondition = { field: "showCards", is: [true] };
+const IN_THE_GRID: readonly ShDeclaredCondition[] = [CARDS_ON, { field: "cardMode", is: ["grid"] }];
+const ICONS_ON: readonly ShDeclaredCondition[] = [CARDS_ON, { field: "showIcons", is: [true] }];
+
+const GAME_ICON: ShDeclaredOption = {
+  value: "icon",
+  label: { "en-US": "The game's icon", "pt-BR": "O ícone do jogo" },
+};
+const GAME_COVER: ShDeclaredOption = {
+  value: "cover",
+  label: { "en-US": "The game's cover", "pt-BR": "A capa do jogo" },
+};
+const GAME_BANNER: ShDeclaredOption = {
+  value: "banner",
+  label: { "en-US": "The game's banner", "pt-BR": "O banner do jogo" },
+};
+const KIND_ICON: ShDeclaredOption = {
+  value: "kind",
+  label: { "en-US": "An icon for the kind of card", "pt-BR": "Um ícone do tipo de cartão" },
+};
 
 /** The settings every edition declares: the cards' layout and look, and the history's length. */
 export const SETTINGS_DECLARATION: ShSettingsDeclaration = {
@@ -38,6 +67,7 @@ export const SETTINGS_DECLARATION: ShSettingsDeclaration = {
               "Como os cartões ficam à esquerda do menu: empilhados num bloco ao lado dele, ou em lista ou grade na área inteira",
           },
           default: "stack",
+          shownWhen: CARDS_ON,
           options: [
             {
               value: "stack",
@@ -74,7 +104,7 @@ export const SETTINGS_DECLARATION: ShSettingsDeclaration = {
             "pt-BR": "O máximo de blocos que a grade mostra",
           },
           default: 4,
-          shownWhen: { field: "cardMode", is: ["grid"] },
+          shownWhen: IN_THE_GRID,
           options: [
             {
               value: 2,
@@ -118,7 +148,7 @@ export const SETTINGS_DECLARATION: ShSettingsDeclaration = {
             "pt-BR": "Onde o texto fica em relação à imagem grande",
           },
           default: "below",
-          shownWhen: { field: "cardMode", is: ["grid"] },
+          shownWhen: IN_THE_GRID,
           options: [
             {
               value: "below",
@@ -148,6 +178,37 @@ export const SETTINGS_DECLARATION: ShSettingsDeclaration = {
             "pt-BR": "A arte do jogo da sua biblioteca, ou um ícone do tipo de cartão",
           },
           default: true,
+          shownWhen: CARDS_ON,
+        },
+        {
+          id: "cardPicture",
+          type: "select",
+          label: {
+            "en-US": "Picture on each card",
+            "pt-BR": "Imagem em cada cartão",
+          },
+          description: {
+            "en-US": "Stacked or in the list: which of the game's pictures the card shows",
+            "pt-BR": "Empilhados ou na lista: qual imagem do jogo o cartão mostra",
+          },
+          default: "icon",
+          shownWhen: [...ICONS_ON, { field: "cardMode", is: ["stack", "list"] }],
+          options: [GAME_ICON, GAME_COVER, KIND_ICON],
+        },
+        {
+          id: "gridPicture",
+          type: "select",
+          label: {
+            "en-US": "Picture in the grid",
+            "pt-BR": "Imagem na grade",
+          },
+          description: {
+            "en-US": "Which of the game's pictures each block shows",
+            "pt-BR": "Qual imagem do jogo cada bloco mostra",
+          },
+          default: "cover",
+          shownWhen: [...ICONS_ON, { field: "cardMode", is: ["grid"] }],
+          options: [GAME_COVER, GAME_BANNER, GAME_ICON, KIND_ICON],
         },
         {
           id: "showCurrentSession",
@@ -161,6 +222,7 @@ export const SETTINGS_DECLARATION: ShSettingsDeclaration = {
             "pt-BR": "Reservar o primeiro cartão para a sessão atual",
           },
           default: true,
+          shownWhen: CARDS_ON,
         },
       ],
     },
@@ -185,6 +247,7 @@ export const SETTINGS_DECLARATION: ShSettingsDeclaration = {
               "O nativo desenha os cartões como as superfícies do próprio cliente; o limpo mantém os do QuickLayer",
           },
           default: "native",
+          shownWhen: CARDS_ON,
           options: [
             {
               value: "native",

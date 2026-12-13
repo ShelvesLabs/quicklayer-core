@@ -37,6 +37,7 @@ import { batteryPercent } from "./battery";
 import type { PresentationKey } from "./catalogs";
 import { type ClientPlaytime, CorrectView, dayLabel, GameDetailView } from "./game-detail";
 import { useStore, useTranslator } from "./hooks";
+import { type GameNames, gameName } from "./names";
 import { PeriodIcon } from "./stats-icons";
 
 type Translate = TranslateOf<PresentationKey>;
@@ -59,7 +60,12 @@ export interface StatsPageProps {
   readonly goBack: () => void;
   /** The client's own playtime per game, from the platform's library; shown apart, never summed. */
   readonly clientPlaytime?: ClientPlaytime;
+  /** The client's name for a game whose sessions have none. */
+  readonly names?: GameNames;
 }
+
+/** A game's name as the page writes it. */
+type Named = (game: { readonly appId: number; readonly name?: string }) => string;
 
 type Tab = StatsPeriod | "range";
 
@@ -71,24 +77,20 @@ const PERIOD: Record<Tab, PresentationKey> = {
   range: "stats.period.range",
 };
 
-function gameName(game: { name?: string; appId: number }, t: Translate): string {
-  return game.name ?? t("overlay.card.unknown-app", { id: game.appId });
-}
-
 function currentText(current: CurrentSession, t: Translate): string {
   if (current.startUncertain) return t("explanation.current.unknown");
   const key = current.uncertainMs > 0 ? "explanation.current.about" : "explanation.current.exact";
   return t(key, { duration: formatDuration(current.activeMs, t) });
 }
 
-function Now(props: { current: CurrentSession | null; t: Translate }) {
+function Now(props: { current: CurrentSession | null; named: Named; t: Translate }) {
   const { current, t } = props;
   return (
     <ShSection>
       <ShValueRow
         label={t("stats.now.label")}
         description={current ? currentText(current, t) : undefined}
-        value={current ? gameName(current, t) : t("stats.now.none")}
+        value={current ? props.named(current) : t("stats.now.none")}
         focusable
       />
     </ShSection>
@@ -150,6 +152,7 @@ function Totals(props: {
 
 function Games(props: {
   games: readonly GameSummary[];
+  named: Named;
   t: Translate;
   onOpen: (appId: number) => void;
 }) {
@@ -164,7 +167,7 @@ function Games(props: {
         games.map((game) => (
           <ShNavRow
             key={game.appId}
-            label={gameName(game, t)}
+            label={props.named(game)}
             description={t("stats.games.sessions", { count: game.sessions })}
             meta={formatDuration(game.activeMs, t)}
             onActivate={() => props.onOpen(game.appId)}
@@ -245,6 +248,7 @@ export function StatsPage(props: StatsPageProps) {
   // Re-renders on every engine change; the reads are cached per change and per minute.
   const { retentionDays, historyDays, account } = useStore(engine.state);
   const t = useTranslator(props.i18n);
+  const named: Named = (game) => gameName(game, t, props.names);
   const { tag } = useStore(props.i18n.state);
   const [period, setPeriod] = useState<Tab>("today");
   const [range, setRange] = useState<DayRange>(() => {
@@ -297,7 +301,7 @@ export function StatsPage(props: StatsPageProps) {
 
   if (game !== null) {
     const detail = engine.detail(game, span, scope);
-    const title = gameName({ appId: game, name: detail.name }, t);
+    const title = named({ appId: game, name: detail.name });
     if (correcting) {
       const close = () => setCorrecting(null);
       const save = (activeMs: number) => void engine.correct(correcting.id, activeMs).then(close);
@@ -327,7 +331,7 @@ export function StatsPage(props: StatsPageProps) {
     props.name,
     props.goBack,
     <>
-      <Now current={engine.current()} t={t} />
+      <Now current={engine.current()} named={named} t={t} />
       <ScopeSwitch account={account} scope={scope} t={t} onChange={setScope} />
       {period === "range" ? (
         <RangePicker
@@ -340,7 +344,7 @@ export function StatsPage(props: StatsPageProps) {
         />
       ) : null}
       <Totals engine={engine} summary={summary} span={span} scope={scope} t={t} />
-      <Games games={summary.games} t={t} onOpen={setGame} />
+      <Games games={summary.games} named={named} t={t} onOpen={setGame} />
       <ShFocusable className="sh-focusable" focusable>
         <ShSection note={t("stats.asof", { time: asOf(summary.asOf, tag) })} />
       </ShFocusable>

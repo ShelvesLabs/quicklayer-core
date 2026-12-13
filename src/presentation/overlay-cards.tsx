@@ -11,7 +11,15 @@ import {
 } from "../index";
 import type { GameArt } from "./art";
 import { type PresentationKey, viewsInEnglish } from "./catalogs";
-import { capacity, DEFAULT_DISPLAY, type DisplayOptions, gridShape, isDense } from "./display";
+import {
+  capacity,
+  DEFAULT_DISPLAY,
+  type DisplayOptions,
+  gridShape,
+  isDense,
+  type Picture,
+} from "./display";
+import { type GameNames, gameName } from "./names";
 import { TypeIcon } from "./overlay-icons";
 
 /** A layout a preview may force; otherwise the cards follow their area (container queries). */
@@ -25,8 +33,15 @@ export type ArtByGame = Readonly<Record<number, GameArt>>;
 const NO_ART: ArtByGame = {};
 const NONE: readonly string[] = [];
 
-/** The art kind a card draws: the capsule as the grid's big icon, the small icon elsewhere. */
-type ArtKind = "capsule" | "icon";
+/** The art kind a card draws; none for the icon of its kind. */
+type ArtKind = "capsule" | "icon" | "header" | null;
+
+const ART_OF: Readonly<Record<Picture, ArtKind>> = {
+  icon: "icon",
+  cover: "capsule",
+  banner: "header",
+  kind: null,
+};
 
 export interface OverlayCardsProps {
   readonly result: RankResult;
@@ -35,10 +50,12 @@ export interface OverlayCardsProps {
   readonly layout?: OverlayLayout;
   readonly degraded?: Degraded;
   readonly t?: Translate<PresentationKey>;
+  /** The client's name for a game whose sessions have none. */
+  readonly names?: GameNames;
 }
 
 /** The first candidate that loads, the next one when it fails, the type icon when none is left. */
-function ArtIcon(props: { candidates: readonly string[]; kind: ArtKind; type: CardType }) {
+function ArtIcon(props: { candidates: readonly string[]; kind: string; type: CardType }) {
   const [index, setIndex] = useState(0);
   const src = props.candidates[index];
   if (src === undefined) return <TypeIcon type={props.type} />;
@@ -53,7 +70,7 @@ function ArtIcon(props: { candidates: readonly string[]; kind: ArtKind; type: Ca
   );
 }
 
-function Icon(props: { card: ContextCard; candidates: readonly string[]; kind: ArtKind }) {
+function Icon(props: { card: ContextCard; candidates: readonly string[]; kind: string }) {
   // A new list (the next drawing's read) starts again at its first candidate.
   return (
     <ArtIcon
@@ -77,22 +94,21 @@ interface CardProps {
   readonly kind: ArtKind;
   readonly art?: GameArt;
   readonly t: Translate<PresentationKey>;
+  readonly names?: GameNames;
 }
 
 function Card(props: CardProps) {
-  const { card, t } = props;
-  const candidates = props.art?.[props.kind] ?? NONE;
+  const { card, kind, t } = props;
+  const candidates = (kind && props.art?.[kind]) || NONE;
   return (
     <ShOverlayCard className={cardClass(card, props.icons)}>
       <span className="ql-card__body">
-        {props.icons ? <Icon card={card} candidates={candidates} kind={props.kind} /> : null}
+        {props.icons ? <Icon card={card} candidates={candidates} kind={kind ?? "type"} /> : null}
         <span className="ql-card__text">
           <span className="sh-overlay-card__title ql-card__title">
             {card.kind === "current" ? t("overlay.card.current") : t("overlay.card.recent")}
           </span>
-          <span className="ql-card__name">
-            {card.name ?? t("overlay.card.unknown-app", { id: card.appId })}
-          </span>
+          <span className="ql-card__name">{gameName(card, t, props.names)}</span>
           <span className="ql-card__why">{explain(card.evidence, card.place, t)}</span>
         </span>
       </span>
@@ -161,7 +177,7 @@ export function OverlayCards(props: OverlayCardsProps) {
   } = props;
   const quiet = isQuiet(result, degraded);
   const cards = quiet ? [] : shownCards(result, display);
-  const kind: ArtKind = display.mode === "grid" ? "capsule" : "icon";
+  const kind = ART_OF[display.mode === "grid" ? display.gridPicture : display.picture];
   return (
     <div
       className="ql-slot"
@@ -182,6 +198,7 @@ export function OverlayCards(props: OverlayCardsProps) {
               kind={kind}
               art={art[card.appId]}
               t={t}
+              names={props.names}
             />
           ))
         )}

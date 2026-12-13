@@ -46,6 +46,7 @@ export const OVERLAY_CSS = `
 :where([data-sh-plugin]) .ql-slot[data-ql-text="below"] .ql-card--icon .ql-card__body{flex-direction:column;text-align:center}
 :where([data-sh-plugin]) .ql-slot[data-ql-text="beside"] .ql-card--icon{--ql-icon:clamp(36px,30cqi,64px)}
 :where([data-sh-plugin]) .ql-icon--capsule{height:calc(var(--ql-icon,32px) * 1.5)}
+:where([data-sh-plugin]) .ql-icon--header{width:calc(var(--ql-icon,32px) * 2.14);max-width:100%}
 @container (max-width:179px){
 :where([data-sh-plugin]) .ql-slot[data-ql-mode="grid"]:not([data-ql-text="beside"]) .ql-card--icon .ql-card__body{flex-direction:column;text-align:center}
 :where([data-sh-plugin]) .ql-slot[data-ql-mode="grid"] .ql-card__name{-webkit-line-clamp:3}
