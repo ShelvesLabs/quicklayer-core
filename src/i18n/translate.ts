@@ -87,10 +87,21 @@ export type Translate<K extends string = string> = (key: K, args?: Args) => stri
 
 const PLACEHOLDER = /\{([a-z][a-z0-9-]*)\}/g;
 
-/** Replaces `{name}` with the argument of that name; a placeholder without one stays as written. */
-export function fill(text: string, args: Args): string {
+// A whole number reads the same in every language; a fraction takes the language's decimal mark.
+function shown(value: string | number, tag: string | undefined): string {
+  if (typeof value === "string" || tag === undefined || Number.isInteger(value)) {
+    return String(value);
+  }
+  return new Intl.NumberFormat(tag, { maximumFractionDigits: 20, useGrouping: false }).format(
+    value,
+  );
+}
+
+/** Replaces `{name}` with the argument of that name, a number as the language `tag` writes it; a
+ *  placeholder without one stays as written. */
+export function fill(text: string, args: Args, tag?: string): string {
   return text.replace(PLACEHOLDER, (match, name: string) =>
-    name in args ? String(args[name]) : match,
+    name in args ? shown(args[name] as string | number, tag) : match,
   );
 }
 
@@ -106,11 +117,11 @@ export function render<K extends string>(
 ): string | undefined {
   const message = catalog.messages[key];
   if (message === undefined) return undefined;
-  if (typeof message === "string") return fill(message, args);
+  if (typeof message === "string") return fill(message, args, catalog.tag);
   const count = Number(args.count);
   const forms = message.cardinal ?? message.ordinal;
   const category = message.cardinal ? catalog.rules.cardinal(count) : catalog.rules.ordinal(count);
-  return fill(selectForm(forms, count, category), args);
+  return fill(selectForm(forms, count, category), args, catalog.tag);
 }
 
 /** A translate function over `catalog`, falling back to the catalog of record and then to the key. */

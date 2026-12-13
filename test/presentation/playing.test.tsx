@@ -61,6 +61,14 @@ describe("playing now", () => {
     ]);
   });
 
+  it("shows the battery used to two decimal places", () => {
+    const lines = playingLines(
+      facts({ battery: { state: "discharge", from: 80.456, to: 62.1 } }),
+      viewsInEnglish,
+    );
+    expect(lines).toEqual(["Battery: used 18.36%"]);
+  });
+
   it("says charging rather than a use while the device charged", () => {
     const lines = playingLines(
       facts({ battery: { state: "charge", from: 40, to: 55 } }),

@@ -104,7 +104,7 @@ describe("panel pieces", () => {
     await view.unmount();
   });
 
-  it("draws every declared setting once, the mode as a choice on the Cards title", async () => {
+  it("draws every declared setting once, the mode as a choice on the Cards title, the grid's own in the grid alone", async () => {
     const settings = memorySettings();
     const display = createDisplay({ declared: displayOptions(settings.values()) });
     const view = await mount(
@@ -117,14 +117,18 @@ describe("panel pieces", () => {
         />,
       ),
     );
-    const marked = [...view.container.querySelectorAll("[data-sh-setting]")].map((el) =>
-      el.getAttribute("data-sh-setting"),
-    );
-    expect(marked.sort()).toEqual(Object.keys(DEFAULT_SETTINGS).sort());
+    const marked = () =>
+      [...view.container.querySelectorAll("[data-sh-setting]")]
+        .map((el) => el.getAttribute("data-sh-setting"))
+        .sort();
+    const gridOnly = ["gridSize", "gridText"];
+    const all = Object.keys(DEFAULT_SETTINGS).sort();
+    expect(marked()).toEqual(all.filter((id) => !gridOnly.includes(id)));
     const titles = [...view.container.querySelectorAll(".sh-section__title")];
     expect(titles.map((el) => el.textContent)).toEqual(["Cards", "Look", "History"]);
     await click(byText(view.container, "Grid")?.closest("button"));
     expect(settings.values().cardMode).toBe("grid");
+    expect(marked()).toEqual(all);
     await view.unmount();
   });
 
@@ -152,7 +156,8 @@ describe("panel pieces", () => {
     await view.unmount();
     const locked = await mount(inProvider(draw(false)));
     const fields = [...locked.container.querySelectorAll("[data-sh-setting]")];
-    expect(fields).toHaveLength(Object.keys(DEFAULT_SETTINGS).length);
+    // The grid's size and text are left out in the stacked mode.
+    expect(fields).toHaveLength(Object.keys(DEFAULT_SETTINGS).length - 2);
     const enabled = fields.filter((f) => !f.querySelector('[aria-disabled="true"], :disabled'));
     expect(enabled).toEqual([]);
     await locked.unmount();

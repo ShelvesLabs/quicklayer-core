@@ -10,6 +10,7 @@ import {
 } from "@shelveslabs/ui";
 import { useEffect, useState } from "react";
 import {
+  batteryUse,
   DAY,
   formatDuration,
   type GameDetail,
@@ -18,6 +19,7 @@ import {
   type Session,
   type Translate as TranslateOf,
 } from "../index";
+import { batteryPercent } from "./battery";
 import type { PresentationKey } from "./catalogs";
 
 type Translate = TranslateOf<PresentationKey>;
@@ -60,7 +62,7 @@ export function batteryText(session: Session, t: Translate): string {
   const battery = session.battery;
   if (!battery) return t("stats.battery.none");
   if (battery.state === "charge") return t("stats.battery.charging");
-  return t("stats.battery.used", { percent: Math.round(battery.from - battery.to) });
+  return t("stats.battery.used", { percent: batteryPercent(battery.from - battery.to) });
 }
 
 function accountText(account: string | undefined, current: string | null, t: Translate): string {
@@ -98,6 +100,21 @@ function marksText(session: Session, t: Translate): string[] {
     ...(flags.endUncertain ? [t("stats.mark.end")] : []),
     ...(flags.suspendUncertain ? [t("stats.mark.sleep")] : []),
   ];
+}
+
+// What the game's sessions on this device's battery used in the period, when any did.
+function GameBattery(props: { sessions: readonly Session[]; t: Translate }) {
+  const battery = batteryUse(props.sessions);
+  if (!battery) return null;
+  return (
+    <ShValueRow
+      label={props.t("stats.totals.battery")}
+      value={props.t("stats.totals.battery-used", {
+        percent: batteryPercent(battery.percent),
+        duration: formatDuration(battery.playedMs, props.t),
+      })}
+    />
+  );
 }
 
 function ClientTotal(props: { appId: number; read?: ClientPlaytime; t: Translate }) {
@@ -147,6 +164,7 @@ export function GameDetailView(props: GameDetailViewProps) {
           }
         />
         <ShValueRow label={t("stats.totals.sessions")} value={String(game?.sessions ?? 0)} />
+        <GameBattery sessions={detail.sessions} t={t} />
         <ClientTotal appId={detail.appId} read={props.clientPlaytime} t={t} />
       </ShSection>
       <ShSection title={t("stats.detail.sessions")}>

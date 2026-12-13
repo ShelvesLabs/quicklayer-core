@@ -195,6 +195,28 @@ describe("the battery in a period's totals", () => {
     await page.unmount();
     await engine.dispose();
   });
+
+  it("shows what one game used on battery in its detail", async () => {
+    const { engine } = await startedEngine("on-the-go");
+    const { i18n } = languages();
+    const page = await mount(
+      <StatsPage
+        engine={engine}
+        i18n={i18n}
+        pluginId="stats"
+        name="QuickLayer"
+        goBack={() => {}}
+      />,
+    );
+    await click(tab(page.container, "Last 30 days"));
+    await click(rowLabeled(page.container, "Pixel Garden"));
+    const battery = rowLabeled(page.container, "Battery");
+    expect(battery?.querySelector(".sh-row__control")?.textContent).toBe(
+      "18% used in 50 min on battery",
+    );
+    await page.unmount();
+    await engine.dispose();
+  });
 });
 
 describe("the page under the controller", () => {

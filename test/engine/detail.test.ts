@@ -170,6 +170,31 @@ describe("accounts", () => {
     await ctx.engine.dispose();
   });
 
+  it("ranks the cards from the account signed in now and the play kept with none", async () => {
+    const fake = fakeAccount(ACCOUNT_A);
+    const ctx = await booted(fake.account);
+    const twice = async (appId: number) => {
+      await play(ctx, appId, 40);
+      await play(ctx, appId, 40);
+    };
+    await twice(1);
+    fake.set(ACCOUNT_B);
+    await twice(2);
+    fake.set("not-an-id");
+    await twice(3);
+    const cards = () =>
+      ctx.engine
+        .rankNow()
+        .cards.map((c) => c.appId)
+        .sort();
+    expect(cards()).toEqual([1, 2, 3]);
+    fake.set(ACCOUNT_A);
+    expect(cards()).toEqual([1, 3]);
+    fake.set(ACCOUNT_B);
+    expect(cards()).toEqual([2, 3]);
+    await ctx.engine.dispose();
+  });
+
   it("records none without the member", async () => {
     const ctx = await booted();
     await play(ctx, 1, 40);

@@ -170,6 +170,18 @@ describe("overlay cards", () => {
     await grid.unmount();
   });
 
+  it("gives a crowded card's text one more line instead of a smaller font", () => {
+    const rule = (selector: string) =>
+      OVERLAY_CSS.split("\n").find((line) => line.includes(selector)) ?? "";
+    expect(rule('[data-ql-dense="on"] .ql-card__why')).toContain("-webkit-line-clamp:2");
+    expect(rule('[data-ql-dense="on"] .ql-card__why')).not.toContain("nowrap");
+    expect(rule(".ql-card__name{-webkit-line-clamp:3}")).not.toBe("");
+    const narrow = OVERLAY_CSS.match(/@container \(max-width:\d+px\)\{[^@]*/g) ?? [];
+    expect(narrow).toHaveLength(2);
+    for (const block of narrow) expect(block).not.toContain("font-size");
+    expect(narrow[1]).toContain(':not([data-ql-text="beside"]) .ql-card--icon');
+  });
+
   it("marks the slot with the look, and gives no card an accent strip", async () => {
     for (const appearance of ["native", "clean"] as const) {
       const view = await mount(<OverlayCards result={five} display={options({ appearance })} />);

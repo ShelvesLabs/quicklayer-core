@@ -1,5 +1,6 @@
 // Sizes follow the slot and each card through container queries, never the window. The stack
-// adds no gap of its own: the column it sits in places its block.
+// adds no gap of its own: the column it sits in places its block. A crowded or narrow card gives
+// its text one more line rather than a smaller font, and text set beside the art stays beside it.
 export const OVERLAY_CSS = `
 :where(.ql-root){height:100%}
 :where([data-sh-plugin]) .ql-slot{display:flex;width:100%;height:100%;pointer-events:none;user-select:none;container-type:inline-size;--ql-gap:16px}
@@ -17,7 +18,7 @@ export const OVERLAY_CSS = `
 :where([data-sh-plugin]) .ql-icon--type{display:flex;align-items:center;justify-content:center;padding:calc(var(--ql-icon,32px) * .18);background:var(--sh-accent-soft);color:var(--sh-accent)}
 :where([data-sh-plugin]) .ql-icon--type svg{display:block;width:100%;height:100%}
 @container (max-width:239px){
-:where([data-sh-plugin]) .ql-card__why{font-size:var(--sh-fs-xs);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+:where([data-sh-plugin]) .ql-card__why{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 }
 @container (min-width:320px){
 :where([data-sh-plugin]) .ql-card__name{font-size:var(--sh-fs-lg)}
@@ -31,7 +32,7 @@ export const OVERLAY_CSS = `
 :where([data-sh-plugin]) .ql-slot[data-ql-mode="list"] .ql-card--current .ql-card__title{color:var(--sh-accent)}
 :where([data-sh-plugin]) .ql-slot[data-ql-dense="on"] .ql-items{gap:6px}
 :where([data-sh-plugin]) .ql-slot[data-ql-dense="on"] .ql-card{--ql-icon:28px;padding-top:7px;padding-bottom:7px;gap:2px}
-:where([data-sh-plugin]) .ql-slot[data-ql-dense="on"] .ql-card__why{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:where([data-sh-plugin]) .ql-slot[data-ql-dense="on"] .ql-card__why{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 :where([data-sh-plugin]) .ql-slot[data-ql-dense="on"] .ql-card:not(.ql-card--current) .ql-card__title{display:none}
 :where([data-sh-plugin]) .ql-slot[data-ql-mode="list"][data-ql-dense="on"] .ql-items{gap:0}
 :where([data-sh-plugin]) .ql-slot[data-ql-mode="list"][data-ql-dense="on"] .ql-card{--ql-icon:30px}
@@ -44,8 +45,8 @@ export const OVERLAY_CSS = `
 :where([data-sh-plugin]) .ql-slot[data-ql-text="beside"] .ql-card--icon{--ql-icon:clamp(36px,30cqi,64px)}
 :where([data-sh-plugin]) .ql-icon--capsule{height:calc(var(--ql-icon,32px) * 1.5)}
 @container (max-width:179px){
-:where([data-sh-plugin]) .ql-slot[data-ql-mode="grid"] .ql-card--icon .ql-card__body{flex-direction:column;text-align:center}
-:where([data-sh-plugin]) .ql-slot[data-ql-mode="grid"] .ql-card__name{font-size:var(--sh-fs-sm)}
+:where([data-sh-plugin]) .ql-slot[data-ql-mode="grid"]:not([data-ql-text="beside"]) .ql-card--icon .ql-card__body{flex-direction:column;text-align:center}
+:where([data-sh-plugin]) .ql-slot[data-ql-mode="grid"] .ql-card__name{-webkit-line-clamp:3}
 }
 :where([data-sh-plugin]) .ql-slot:not([data-ql-mode="stack"]) .ql-quiet{width:320px;max-width:100%}
 :where([data-sh-plugin]) .ql-slot[data-ql-mode="grid"][data-ql-state="quiet"] .ql-items{width:auto}

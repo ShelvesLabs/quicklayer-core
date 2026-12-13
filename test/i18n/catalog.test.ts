@@ -97,6 +97,17 @@ describe("catalogs", () => {
     expect(en("explanation.time-week")).toBe("about {duration} this week");
   });
 
+  it("writes a fraction with the language's decimal mark and a whole number as is", () => {
+    const catalog = (tag: string): Catalog<"used"> => ({
+      tag,
+      rules: REASONS_EN_US.rules,
+      messages: { used: "used {percent}%" },
+    });
+    expect(translator(catalog("en-US"))("used", { percent: 18.36 })).toBe("used 18.36%");
+    expect(translator(catalog("pt-BR"))("used", { percent: 18.36 })).toBe("used 18,36%");
+    expect(translator(catalog("pt-BR"))("used", { percent: 12000 })).toBe("used 12000%");
+  });
+
   it("falls back to the catalog of record for a missing key, then to the key itself", () => {
     const partial: Catalog<ReasonKey> = {
       tag: "xx-XX",

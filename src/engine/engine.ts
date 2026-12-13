@@ -230,6 +230,15 @@ function ofAccount(view: HistoryView, account: string | null): HistoryView {
   return { ...view, sessions: its(view.sessions), open: its(view.open), daily: its(view.daily) };
 }
 
+// The cards follow the account signed in now, with the play kept before any account was known;
+// with no account known, every account's play.
+function forCards(view: HistoryView, account: string | null): HistoryView {
+  if (account === null) return view;
+  const its = <T extends { readonly account?: string }>(items: readonly T[]) =>
+    items.filter((item) => item.account === undefined || item.account === account);
+  return { ...view, sessions: its(view.sessions), open: its(view.open), daily: its(view.daily) };
+}
+
 /** The engine's clock as the data library reads it. */
 function dataClock(clock: Clock): DataClock {
   const timeZone = clock.timeZone?.();
@@ -610,8 +619,8 @@ export function createEngine(options: EngineOptions): Engine {
       if (!history) return { cards: [], empty: "no-data", considered: 0, suppressed: 0 };
       const store = history;
       // At the largest capacity: each mode shows a prefix of the same ranking.
-      return memo("rank", (now) => {
-        const view = viewAt(store, now);
+      return memo(`rank:${state.get().account}`, (now) => {
+        const view = forCards(viewAt(store, now), state.get().account);
         return rank(
           { sessions: view.sessions, daily: view.daily, open: view.open, now },
           {

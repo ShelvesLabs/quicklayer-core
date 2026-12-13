@@ -33,6 +33,7 @@ import {
   type SummarySpan,
   type Translate as TranslateOf,
 } from "../index";
+import { batteryPercent } from "./battery";
 import type { PresentationKey } from "./catalogs";
 import { type ClientPlaytime, CorrectView, dayLabel, GameDetailView } from "./game-detail";
 import { useStore, useTranslator } from "./hooks";
@@ -138,7 +139,7 @@ function Totals(props: {
           focusable
           label={t("stats.totals.battery")}
           value={t("stats.totals.battery-used", {
-            percent: battery.percent,
+            percent: batteryPercent(battery.percent),
             duration: formatDuration(battery.playedMs, t),
           })}
         />

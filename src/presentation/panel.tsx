@@ -18,6 +18,7 @@ import {
   ShToggleRow,
   ShValueRow,
   useShConfirm,
+  useShHiddenSettings,
 } from "@shelveslabs/ui";
 import { useState } from "react";
 import type {
@@ -113,8 +114,11 @@ interface SettingsProps {
   readonly t: Translate;
 }
 
-/** One manifest section; the one holding the mode puts the choice at the end of its title line. */
-function DeclaredSection(props: SettingsProps & { section: ShDeclaredSection }) {
+/** One manifest section; the one holding the mode puts the choice at the end of its title line. A
+ *  field that means nothing in the mode chosen is left out. */
+function DeclaredSection(
+  props: SettingsProps & { section: ShDeclaredSection; hidden: ReadonlySet<string> },
+) {
   const { settings, section, locale } = props;
   const hasMode = section.fields.some((field) => field.id === MODE_FIELD);
   return (
@@ -125,7 +129,7 @@ function DeclaredSection(props: SettingsProps & { section: ShDeclaredSection }) 
       }
     >
       {section.fields
-        .filter((field) => field.id !== MODE_FIELD)
+        .filter((field) => field.id !== MODE_FIELD && !props.hidden.has(field.id))
         .map((field) => (
           <ShDeclaredSetting
             key={field.id}
@@ -142,10 +146,12 @@ function DeclaredSection(props: SettingsProps & { section: ShDeclaredSection }) 
 
 /** Every declared setting, in the manifest's sections and order. */
 export function DeclaredSettings(props: SettingsProps) {
+  const { declaration, port } = props.settings;
+  const hidden = useShHiddenSettings(declaration, port);
   return (
     <>
-      {props.settings.declaration.sections.map((section) => (
-        <DeclaredSection key={section.id} {...props} section={section} />
+      {declaration.sections.map((section) => (
+        <DeclaredSection key={section.id} {...props} section={section} hidden={hidden} />
       ))}
     </>
   );

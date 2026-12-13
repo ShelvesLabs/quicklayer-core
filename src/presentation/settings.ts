@@ -70,10 +70,11 @@ export const SETTINGS_DECLARATION: ShSettingsDeclaration = {
             "pt-BR": "Tamanho da grade",
           },
           description: {
-            "en-US": "Grid layout only: the most blocks it shows",
-            "pt-BR": "Só na grade: o máximo de blocos que ela mostra",
+            "en-US": "The most blocks the grid shows",
+            "pt-BR": "O máximo de blocos que a grade mostra",
           },
           default: 4,
+          shownWhen: { field: "cardMode", is: ["grid"] },
           options: [
             {
               value: 2,
@@ -113,10 +114,11 @@ export const SETTINGS_DECLARATION: ShSettingsDeclaration = {
             "pt-BR": "Texto na grade",
           },
           description: {
-            "en-US": "Grid layout only: where the text sits next to the big picture",
-            "pt-BR": "Só na grade: onde o texto fica em relação à imagem grande",
+            "en-US": "Where the text sits next to the big picture",
+            "pt-BR": "Onde o texto fica em relação à imagem grande",
           },
           default: "below",
+          shownWhen: { field: "cardMode", is: ["grid"] },
           options: [
             {
               value: "below",
