@@ -6,7 +6,7 @@ import { createStore, type Store } from "../index";
 export type CardMode = "stack" | "list" | "grid";
 export type GridSize = 2 | 3 | 4 | 6;
 export type TextPosition = "beside" | "below";
-/** `native` draws the cards as the client's own surfaces; `clean` as QuickLayer's. */
+/** `native` draws the cards on the client's own overlay surface; `clean` flat, as QuickLayer's. */
 export type Appearance = "native" | "clean";
 
 export interface DisplayOptions {

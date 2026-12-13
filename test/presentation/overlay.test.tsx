@@ -192,6 +192,14 @@ describe("overlay cards", () => {
     expect(OVERLAY_CSS).not.toMatch(/inset/);
   });
 
+  it("draws the native look on the overlay card's own surface and the clean one flat", () => {
+    const rules = OVERLAY_CSS.split("\n");
+    expect(rules.some((line) => line.includes('data-ql-appearance="native"'))).toBe(false);
+    const clean = rules.find((line) => line.includes('[data-ql-appearance="clean"] .ql-card{'));
+    expect(clean).toContain("background:var(--sh-surface-raised)");
+    expect(clean).toContain("box-shadow:none");
+  });
+
   it("tries the art candidates in order and falls back to the type icon", async () => {
     const art = { 1: { capsule: [], icon: ["/a.jpg", "/b.jpg"] }, 2: { capsule: [], icon: [] } };
     const view = await mount(<OverlayCards result={ranked(2)} art={art} />);

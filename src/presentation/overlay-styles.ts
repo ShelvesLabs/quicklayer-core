@@ -1,6 +1,8 @@
 // Sizes follow the slot and each card through container queries, never the window. The stack
 // adds no gap of its own: the column it sits in places its block. A crowded or narrow card gives
 // its text one more line rather than a smaller font, and text set beside the art stays beside it.
+// The native look keeps the library's overlay card, the client's own popup surface; only the
+// clean look restyles the card.
 export const OVERLAY_CSS = `
 :where(.ql-root){height:100%}
 :where([data-sh-plugin]) .ql-slot{display:flex;width:100%;height:100%;pointer-events:none;user-select:none;container-type:inline-size;--ql-gap:16px}
@@ -11,7 +13,7 @@ export const OVERLAY_CSS = `
 :where([data-sh-plugin]) .ql-card__text{display:flex;flex-direction:column;gap:2px;flex:1 1 auto;min-width:0;max-width:100%}
 :where([data-sh-plugin]) .ql-card__name{font-size:var(--sh-fs-md);font-weight:600;color:var(--sh-text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 :where([data-sh-plugin]) .ql-card__why{font-size:var(--sh-fs-sm);color:var(--sh-text-dim);line-height:1.35}
-:where([data-sh-plugin]) .ql-slot[data-ql-appearance="native"] .ql-card{background:var(--sh-surface-raised);box-shadow:none}
+:where([data-sh-plugin]) .ql-slot[data-ql-appearance="clean"] .ql-card{background:var(--sh-surface-raised);box-shadow:none}
 :where([data-sh-plugin]) .ql-quiet{opacity:.72}
 :where([data-sh-plugin]) .ql-quiet .ql-card__why{font-size:var(--sh-fs-xs)}
 :where([data-sh-plugin]) .ql-icon{flex:0 0 auto;width:var(--ql-icon,32px);height:var(--ql-icon,32px);border-radius:var(--sh-radius-sm);object-fit:cover}
