@@ -3,6 +3,9 @@
 // its text one more line rather than a smaller font, and text set beside the art stays beside it.
 // The native look keeps the library's overlay card, the client's own popup surface; only the
 // clean look restyles the card.
+/**
+ * The arrangement's own stylesheet text, which `OverlayCardRoot` mounts beside the UI library's.
+ */
 export const OVERLAY_CSS = `
 :where(.ql-root){height:100%}
 :where([data-sh-plugin]) .ql-slot{display:flex;width:100%;height:100%;pointer-events:none;user-select:none;container-type:inline-size;--ql-gap:16px}

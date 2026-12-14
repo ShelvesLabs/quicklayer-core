@@ -7,6 +7,7 @@ interface Game {
   readonly name: string;
 }
 
+/** Fictional games, with their app ids, for scenarios and tests. */
 export const GAMES = {
   starfall: { appId: 910001, name: "Starfall Tactics" },
   moss: { appId: 910002, name: "Moss Valley" },
@@ -18,6 +19,7 @@ export const GAMES = {
   garden: { appId: 4241608999, name: "Pixel Garden" },
 } as const satisfies Record<string, Game>;
 
+/** The signals of one play: a start, the first input, and a stop `minutes` later. */
 export function play(game: Game, startOffsetMs: number, minutes: number): ScriptedEvent[] {
   return [
     { offsetMs: startOffsetMs, signal: { kind: "app.start", appId: game.appId, name: game.name } },
@@ -245,4 +247,5 @@ function buildScenarios(): Readonly<Record<string, Scenario>> {
   };
 }
 
+/** Ready-made histories and live runs, by id. */
 export const SCENARIOS: Readonly<Record<string, Scenario>> = /* @__PURE__ */ buildScenarios();

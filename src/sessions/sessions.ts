@@ -4,6 +4,7 @@ import type { FocusState, IdleState, RawEvent } from "./events";
 
 // Session builder: pure, the same events and `now` always give the same sessions.
 
+/** What decides how events become sessions. */
 export interface BuilderOptions {
   /** Closed sessions with less active time are dropped (accidental launches). */
   readonly minSessionMs: number;
@@ -15,13 +16,18 @@ export interface BuilderOptions {
   readonly splitAfterSuspendMs: number;
   /** After a crash or restart, a session continues if its app is seen again within this gap. */
   readonly recoveryGapMs: number;
+  /** A loss of focus longer than this counts as an interruption, in ms. */
   readonly focusInterruptMs: number;
+  /** How far the clocks may disagree before a step is adjusted, in ms. */
   readonly clockToleranceMs: number;
   /** Idle time counts as active, and uncertain, up to this long after the last input; past it,
    *  idle. None by default. */
   readonly idleCountedMs: number;
 }
 
+/**
+ * Sessions under 5 minutes dropped, a 2 minute merge gap, a 12 hour cap and a 2 hour sleep split, among others.
+ */
 export const DEFAULT_BUILDER_OPTIONS: BuilderOptions = {
   minSessionMs: 5 * MINUTE,
   mergeGapMs: 2 * MINUTE,
@@ -33,12 +39,20 @@ export const DEFAULT_BUILDER_OPTIONS: BuilderOptions = {
   idleCountedMs: 0,
 };
 
+/**
+ * How a session ended: `stop`, `suspend` for a sleep, `recovered` after a crash or restart, or `open` while it runs.
+ */
 export type EndReason = "stop" | "suspend" | "recovered" | "open";
 
+/** Where a session's time is an estimate. */
 export interface SessionFlags {
+  /** Its time hit the cap. */
   readonly capped?: boolean;
+  /** The clock changed during it and was corrected. */
   readonly clockAdjusted?: boolean;
+  /** The game was already running when capture began. */
   readonly startUncertain?: boolean;
+  /** The source could not tell when it stopped. */
   readonly endUncertain?: boolean;
   /** A sleep not seen cleanly: a lost resume, a resume with no suspend or an uncertain signal. */
   readonly suspendUncertain?: boolean;
@@ -47,52 +61,79 @@ export interface SessionFlags {
 /** `charge` when the device was on external power during the session or its level rose;
  *  `discharge` otherwise. */
 export interface BatteryReading {
+  /** `charge` or `discharge`. */
   readonly state: "charge" | "discharge";
+  /** The level at the first sample, in percent. */
   readonly from: number;
+  /** The level at the last sample, in percent. */
   readonly to: number;
 }
 
+/** One play of a game, from its start to its end. */
 export interface Session {
+  /** Stable across rebuilds; an imported session keeps its own. */
   readonly id: string;
+  /** The game's app id. */
   readonly appId: number;
+  /** The game's name, when known. */
   readonly name?: string;
   /** The account signed in when the session started, as the platform's opaque id. */
   readonly account?: string;
   /** The device an imported session was played on; absent for this device's own. */
   readonly device?: string;
+  /** When it started, in ms since the epoch. */
   readonly start: number;
+  /** When it ended, in ms since the epoch. */
   readonly end: number;
+  /** Time counted as play, in ms. */
   readonly activeMs: number;
+  /** Time the player was away, in ms. */
   readonly idleMs: number;
   /** Part of `activeMs` measured with unknown idle state, in the background, or across a recovery gap. */
   readonly uncertainMs: number;
+  /** Losses of focus long enough to count. */
   readonly interruptions: number;
+  /** Quick restarts merged into it. */
   readonly restarts: number;
+  /** True when it continues one a sleep or a restart cut. */
   readonly resumed: boolean;
+  /** How it ended. */
   readonly endReason: EndReason;
+  /** Where its time is an estimate. */
   readonly flags: SessionFlags;
   /** Present only with two or more battery samples taken while it ran. */
   readonly battery?: BatteryReading;
   /** Set when the user corrected the active time: what was observed, and when it was corrected. */
   readonly corrected?: { readonly observedMs: number; readonly at: number };
+  /** The number of its first event. */
   readonly firstSeq: number;
+  /** The number of its last event. */
   readonly lastSeq: number;
   /** First event this session depends on (earlier than `firstSeq` when it continues a session split by a sleep). */
   readonly originSeq: number;
 }
 
+/** What building the sessions found. */
 export interface BuildReport {
+  /** Sessions dropped for being too short. */
   readonly droppedShort: number;
+  /** Sessions whose time hit the cap. */
   readonly capped: number;
+  /** Sessions continued after a crash or restart. */
   readonly recovered: number;
+  /** What the clock correction did. */
   readonly clock: ClockReport;
 }
 
+/** The sessions the events make. */
 export interface BuildResult {
+  /** Finished sessions, oldest first. */
   readonly sessions: Session[];
+  /** Sessions still running at `now`. */
   readonly open: Session[];
   /** `[originSeq, lastSeq]` of every session, kept or dropped (compaction never cuts inside one). */
   readonly spans: readonly (readonly [number, number])[];
+  /** What building found. */
   readonly report: BuildReport;
 }
 
@@ -514,11 +555,14 @@ export function buildSessions(
 // Totals over several sessions: two games at once are counted once, and the time they shared is
 // reported, so a total can be marked uncertain.
 
+/** The part of a session a total reads. */
 export type Span = Pick<Session, "appId" | "start" | "end" | "activeMs">;
 
+/** A total over several sessions, counting a moment two games ran at once once. */
 export interface ActiveTotal {
   /** The sessions' active time, with the time two games ran at once counted once. */
   readonly activeMs: number;
+  /** The time more than one game ran at once, in ms. */
   readonly overlapMs: number;
 }
 

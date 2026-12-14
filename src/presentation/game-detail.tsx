@@ -29,6 +29,7 @@ export type ClientPlaytime = (appId: number) => Promise<number | undefined>;
 
 const MAX_CORRECTION_MINUTES = MAX_CORRECTION_MS / MINUTE;
 
+/** A duration to the minute: `42 min`, or hours and minutes from an hour on. */
 export function exactDuration(ms: number, t: Translate): string {
   const minutes = Math.round(ms / MINUTE);
   if (minutes < 60) return t("explanation.duration.minutes", { count: minutes });
@@ -58,6 +59,7 @@ function startLabel(at: number, tag: string): string {
   }).format(at);
 }
 
+/** What the session's battery says: used percent, charging, or none. */
 export function batteryText(session: Session, t: Translate): string {
   const battery = session.battery;
   if (!battery) return t("stats.battery.none");
@@ -140,15 +142,23 @@ function ClientTotal(props: { appId: number; read?: ClientPlaytime; t: Translate
   );
 }
 
+/** What the game detail view draws from. */
 export interface GameDetailViewProps {
+  /** The game's sessions and days. */
   readonly detail: GameDetail;
+  /** The signed-in account's id, to tell this account's sessions from others. */
   readonly account: string | null;
+  /** The client's own total for the game, shown apart. */
   readonly clientPlaytime?: ClientPlaytime;
+  /** The language dates are written in. */
   readonly tag: string;
+  /** Translates the views' keys. */
   readonly t: Translate;
+  /** Called with the session the user chose to correct. */
   readonly onCorrect: (session: Session) => void;
 }
 
+/** One game's totals, sessions and folded days. */
 export function GameDetailView(props: GameDetailViewProps) {
   const { detail, t, tag } = props;
   const game = detail.game;
@@ -212,14 +222,21 @@ export function GameDetailView(props: GameDetailViewProps) {
   );
 }
 
+/** What the correction view draws from. */
 export interface CorrectViewProps {
+  /** The session being corrected. */
   readonly session: Session;
+  /** The language dates are written in. */
   readonly tag: string;
+  /** Translates the views' keys. */
   readonly t: Translate;
+  /** Called with the active time chosen, in ms. */
   readonly onSave: (activeMs: number) => void;
+  /** Called when the user leaves without saving. */
   readonly onCancel: () => void;
 }
 
+/** A slider to set a closed session's active time, from one minute up to the cap. */
 export function CorrectView(props: CorrectViewProps) {
   const { session, t } = props;
   const [minutes, setMinutes] = useState(() =>

@@ -7,9 +7,13 @@ import type { GameSummary, PeriodSummary } from "./summary";
 
 /** What the captured history says of one game's play. */
 export interface GameHabits {
+  /** Sessions in the last 30 days. */
   readonly sessions30: number;
+  /** Captured time in the last 7 days, in ms. */
   readonly capturedWeekMs: number;
+  /** Captured time in the last 30 days, in ms. */
   readonly captured30Ms: number;
+  /** Days played in the last 30. */
   readonly activeDays30: number;
   /** Null without a session in the last 30 days. */
   readonly averageSessionMs: number | null;
@@ -21,8 +25,11 @@ export interface GameHabits {
 
 /** The summaries habits are read from: the week, the 30 days and the whole history. */
 export interface HabitSummaries {
+  /** The last 7 days. */
   readonly week: PeriodSummary;
+  /** The last 30 days. */
   readonly month: PeriodSummary;
+  /** Everything the history holds. */
   readonly all: PeriodSummary;
 }
 
@@ -64,9 +71,11 @@ const HOUR = 60 * MINUTE;
 const drained = (s: Session, since: number) =>
   s.start >= since && s.device === undefined && s.idleMs === 0 && s.battery?.state === "discharge";
 
+/** Battery spent over some play. */
 export interface BatteryUse {
   /** Percent of the battery, summed over the sessions. */
   readonly percent: number;
+  /** The time played in those sessions, in ms. */
   readonly playedMs: number;
 }
 

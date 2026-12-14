@@ -10,6 +10,7 @@ import {
 import { VIEWS_EN_US, type ViewKey } from "./en-us";
 import { VIEWS_PT_BR } from "./pt-br";
 
+/** Every key the views can ask for: the reasons' and the views' own. */
 export type PresentationKey = ReasonKey | ViewKey;
 
 /** The views' texts in every shipped language, the catalog of record first. */

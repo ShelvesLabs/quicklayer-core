@@ -48,6 +48,7 @@ function field(name: string, displayName: string, kind: keyof typeof KINDS, read
   return { field: described, read };
 }
 
+/** The seven per-game fields offered to Deck Shelves, each with how it reads a game's habits. */
 export const HABIT_FIELDS: readonly HabitField[] = [
   field("sessions30", "Sessions in 30 days", "count", (h) => h.sessions30),
   field("capturedWeek", "Time played this week", "time", (h) => minutes(h.capturedWeekMs)),
@@ -92,6 +93,7 @@ function rowOf(habits: GameHabits | null, fields: readonly string[]) {
   return Object.fromEntries(fields.map((id) => [id, cellOf(habits, id)]));
 }
 
+/** The part of the engine the provider reads. */
 export type ProviderEngine = Pick<Engine, "state" | "summary" | "today" | "historyView">;
 
 /** Each game's drain over the last 30 days of closed sessions. */

@@ -10,6 +10,7 @@ import {
 import { DAY, SECOND } from "../shared/time";
 import { dailyKey, isObject, type DailyAggregate } from "./records";
 
+/** A session read from an export file. */
 export interface ImportedSession {
   /** Under the entry's own id, with its device and the observed time. */
   readonly session: Session;
@@ -17,9 +18,13 @@ export interface ImportedSession {
   readonly correctedMs?: number;
 }
 
+/** What reading an export gave. */
 export interface ExportFile {
+  /** The sessions that passed the checks. */
   readonly sessions: readonly ImportedSession[];
+  /** The daily totals that passed the checks. */
   readonly daily: readonly DailyAggregate[];
+  /** Entries skipped because a field did not check. */
   readonly malformed: number;
 }
 

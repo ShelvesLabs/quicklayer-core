@@ -4,13 +4,17 @@ import { HOUR, DAY, dayIndex } from "../shared/time";
 
 // The history's stored records and the pure rules over them.
 
+/** How long and how much the history keeps. */
 export interface RetentionPolicy {
+  /** Days a finished session stays whole before folding into a daily total. */
   readonly retentionDays: number;
   /** Raw events of sessions that ended less than this ago are kept (restart merging, recovery). */
   readonly rawKeepMs: number;
   /** Raw events older than this are dropped even for a session that never ended. */
   readonly rawMaxAgeMs: number;
+  /** Most raw events kept. */
   readonly maxRawEvents: number;
+  /** Most finished sessions kept. */
   readonly maxSessions: number;
   /** Daily aggregates older than this are deleted. */
   readonly aggregateDays: number;
@@ -18,6 +22,9 @@ export interface RetentionPolicy {
   readonly quotaBytes: number;
 }
 
+/**
+ * The retention used when none is given: 30 days of sessions, two years of daily totals, a 1 MB quota.
+ */
 export const DEFAULT_RETENTION: RetentionPolicy = {
   retentionDays: 30,
   rawKeepMs: 6 * HOUR,
@@ -29,7 +36,9 @@ export const DEFAULT_RETENTION: RetentionPolicy = {
   quotaBytes: 1_000_000,
 };
 
+/** The version of the stored records this build writes. */
 export const SCHEMA_VERSION = 2;
+/** The six keys the history stores its records under. */
 export const KEYS = {
   meta: "meta",
   raw: "raw",
@@ -41,12 +50,18 @@ export const KEYS = {
 
 /** One step per schema version: `migrations[n]` turns data of version n into n + 1. */
 export type Migration = (data: Readonly<Record<string, unknown>>) => Record<string, unknown>;
+/** Migration steps by the version they start from. */
 export type Migrations = Readonly<Record<number, Migration>>;
 
+/** The history's bookkeeping record. */
 export interface Meta {
+  /** The version of the stored records. */
   schema: number;
+  /** The next event number. */
   nextSeq: number;
+  /** The current run's number; it grows at each start. */
   run: number;
+  /** Raw events dropped for lack of room. */
   overflow: number;
   /** This device's id in the history: random, made at the first open. */
   device: string;
@@ -54,18 +69,24 @@ export interface Meta {
 
 /** A closed session's active time as the user set it. */
 export interface Correction {
+  /** The corrected session's id. */
   readonly sessionId: string;
+  /** The active time the user set, in ms. */
   readonly activeMs: number;
+  /** When the user set it, in ms since the epoch. */
   readonly at: number;
 }
 
+/** The choices the history keeps. */
 export interface Prefs {
+  /** True while capture is paused. */
   paused: boolean;
 }
 
 /** `ok`: read and written normally. `read-only`: data from a newer version, never overwritten. `reset`: unreadable data was replaced. */
 export type StoreStatus = "ok" | "read-only" | "reset";
 
+/** True for a non-null, non-array object. */
 export const isObject = (v: unknown): v is Record<string, unknown> =>
   !!v && typeof v === "object" && !Array.isArray(v);
 
@@ -85,6 +106,7 @@ export function withNumericAppId(v: unknown): unknown {
   return id === null ? v : { ...v, appId: id };
 }
 
+/** True when `v` has the shape of a stored session. */
 export function isSession(v: unknown): v is Session {
   if (!isObject(v)) return false;
   return (
@@ -99,6 +121,7 @@ export function isSession(v: unknown): v is Session {
   );
 }
 
+/** True when `v` has the shape of a stored correction. */
 export function isCorrection(v: unknown): v is Correction {
   return (
     isObject(v) &&
@@ -113,6 +136,9 @@ export function newDeviceId(): string {
   return Array.from({ length: 32 }, () => Math.floor(Math.random() * 16).toString(16)).join("");
 }
 
+/**
+ * Reads a stored meta record; null when it is not one. A missing device id is made with `makeDevice`.
+ */
 export function readMeta(v: unknown, makeDevice: () => string = newDeviceId): Meta | null {
   if (!isObject(v) || typeof v.schema !== "number") return null;
   const num = (x: unknown, d: number) => (typeof x === "number" && Number.isFinite(x) ? x : d);
@@ -125,10 +151,12 @@ export function readMeta(v: unknown, makeDevice: () => string = newDeviceId): Me
   };
 }
 
+/** Reads the stored choices; anything unreadable means not paused. */
 export function readPrefs(v: unknown): Prefs {
   return { paused: isObject(v) && v.paused === true };
 }
 
+/** Joins two lists of sessions, one entry per id; `b` wins over `a`. */
 export function mergeSessions(a: readonly Session[], b: readonly Session[]): Session[] {
   const byId = new Map<string, Session>();
   for (const s of a) byId.set(s.id, s);
@@ -170,17 +198,27 @@ export function migrate(
 // What old sessions become past the retention or over the storage quota: one record per account,
 // game, device and day keeps everything the ranker and the page read, so totals outlive the detail.
 
+/** One account's play of one game on one device on one local day, folded from sessions. */
 export interface DailyAggregate {
+  /** The game's app id. */
   readonly appId: number;
   /** Local calendar day of the sessions' starts (`dayIndex`). */
   readonly day: number;
+  /** The account's id, when known. */
   readonly account?: string;
+  /** The device that recorded it. */
   readonly device: string;
+  /** The game's name, when known. */
   readonly name?: string;
+  /** The first session's start, in ms since the epoch. */
   readonly start: number;
+  /** The last session's end, in ms since the epoch. */
   readonly end: number;
+  /** Sessions folded in. */
   readonly sessions: number;
+  /** Their active time, in ms. */
   readonly activeMs: number;
+  /** The longest of them, in ms. */
   readonly longestMs: number;
   /** Sessions that continued the game (soon after the previous one, after a sleep, or a quick restart). */
   readonly continued: number;
@@ -193,8 +231,10 @@ export function dailyKey(d: Pick<DailyAggregate, "appId" | "day" | "account" | "
   return `${d.device}/${d.appId}/${d.day}/${d.account ?? "none"}`;
 }
 
+/** The longest gap between two sessions that still counts as continuing the game, in ms. */
 export const CONTINUITY_GAP_MS = 2 * DAY;
 
+/** True when `v` has the shape of a stored daily total. */
 export function isDailyAggregate(v: unknown): v is DailyAggregate {
   if (!isObject(v)) return false;
   const o = v;

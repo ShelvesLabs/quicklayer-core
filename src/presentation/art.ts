@@ -3,13 +3,17 @@ import { createStore, type Store } from "../index";
 // The games' art as an observable, read once per game and per drawing: the next showing reads
 // again, since a local address changes when its image may have changed.
 
+/** The art read so far. */
 export interface ArtState {
   /** App id → its candidates; games not read yet, or whose read failed, are absent. */
   readonly art: Readonly<Record<number, GameArt>>;
 }
 
+/** The games' art as an observable. Reads each game once per drawing. */
 export interface Art {
+  /** The art known so far; changes as answers come. */
   readonly state: Store<ArtState>;
+  /** Reads the art of games not asked for in this drawing; ignored without a source. */
   request(appIds: readonly number[]): void;
   /** The arrangement is no longer drawn: the next drawing reads its games again. */
   drawingEnded(): void;
@@ -17,8 +21,11 @@ export interface Art {
   dispose(): void;
 }
 
+/** What `createArt` needs. */
 export interface ArtConfig {
+  /** Where art is read from, or null for none. */
   readonly source: ArtSource | null;
+  /** Called with `art` and what a failed read threw; the others go on. */
   readonly onError?: (where: string, error: unknown) => void;
 }
 
@@ -40,6 +47,13 @@ export function artAddress(url: unknown): string | null {
 const images = (list: unknown): readonly string[] =>
   Array.isArray(list) ? list.flatMap((url) => artAddress(url) ?? []) : [];
 
+/**
+ * Builds the art reader over a source. Only addresses the cards may load are kept.
+ * @example
+ * const art = createArt({ source: null });
+ * art.request([910001]);
+ * art.dispose();
+ */
 export function createArt(config: ArtConfig): Art {
   const report = config.onError ?? (() => undefined);
   const asked = new Set<number>();
@@ -91,11 +105,13 @@ export function createArt(config: ArtConfig): Art {
 export interface GameArt {
   /** The cover, upright. */
   readonly capsule: readonly string[];
+  /** The small square picture. */
   readonly icon: readonly string[];
   /** The wide banner; a source without one leaves it out. */
   readonly header?: readonly string[];
 }
 
+/** Where an edition reads games' art from. */
 export interface ArtSource {
   /** The art of one game; a list may be empty. Rejects when the read failed. */
   read(appId: number): Promise<GameArt>;

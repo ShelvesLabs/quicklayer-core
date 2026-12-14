@@ -43,9 +43,11 @@ know where it runs.
 ## Install
 
 ```bash
-pnpm add @shelveslabs/quicklayer-core
+pnpm add @shelveslabs/quicklayer-core@next
 # with the views:
-pnpm add @shelveslabs/quicklayer-core @shelveslabs/ui react
+pnpm add @shelveslabs/quicklayer-core@next @shelveslabs/ui@next react
+# with the Deck Shelves binding:
+pnpm add @shelveslabs/quicklayer-core@next @deck-shelves/api@next
 ```
 
 ESM and CJS builds, each with its type declarations. The history is kept through
@@ -89,6 +91,9 @@ await engine.dispose();
 played on battery; unknown under 30 minutes of them). A game the history holds nothing of is
 unknown in every field; only captured time counts, summed over every account on the device,
 imported history included.
+
+It also offers one shelf source, `quicklayer.played` ("Played with QuickLayer"): the games the
+history holds, the most recently played first.
 
 It also answers Deck Shelves' history queries over any period, counted by the local days of the
 query's time zone: `quicklayer.sessions`, `activeTime`, `activeDays`, `longestStreak`,

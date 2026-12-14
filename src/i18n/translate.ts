@@ -1,17 +1,22 @@
 // A plural message is a whole sentence per form, chosen by `count`: an exact form (`=2`) first,
 // then the category the language's rules give the count, then `other`.
 
+/** A language's plural categories, as the runtime's locale data names them. */
 export type PluralCategory = "zero" | "one" | "two" | "few" | "many" | "other";
 
+/** A category, or an exact count written `=2`. */
 export type PluralForm = PluralCategory | `=${number}`;
 
+/** A sentence per form; `other` is required. */
 export type PluralForms = Readonly<Partial<Record<PluralForm, string>>> & {
   readonly other: string;
 };
 
 /** A language's mapping of a number to its cardinal and ordinal categories. */
 export interface PluralRules {
+  /** The category of a count (how many). */
   cardinal(count: number): PluralCategory;
+  /** The category of a position (which one). */
   ordinal(count: number): PluralCategory;
 }
 
@@ -24,9 +29,13 @@ export type Message =
 /** The arguments of a text: the placeholders' values, and `count` for a plural message. */
 export type Args = Readonly<Record<string, string | number>>;
 
+/** A language's texts and its plural rules. */
 export interface Catalog<K extends string = string> {
+  /** The language tag, such as `en-US`. */
   readonly tag: string;
+  /** Its plural rules. */
   readonly rules: PluralRules;
+  /** Texts by key; a key may be missing, and the catalog of record answers. */
   readonly messages: Readonly<Partial<Record<K, Message>>>;
 }
 
@@ -51,8 +60,11 @@ export function intlRules(tag: string): PluralRules {
 const LANGUAGE = /^[a-z]{2,3}$/;
 const REGION = /^(?:[A-Z]{2}|\d{3})$/;
 
+/** A language tag split in its language and region. */
 export interface TagParts {
+  /** The lowercase language, such as `pt`. */
   readonly language: string;
+  /** The region, such as `BR`, when the tag has one. */
   readonly region?: string;
 }
 
@@ -105,6 +117,7 @@ export function fill(text: string, args: Args, tag?: string): string {
   );
 }
 
+/** The sentence for a count: an exact form, else the category's, else `other`. */
 export function selectForm(forms: PluralForms, count: number, category: PluralCategory): string {
   return forms[`=${count}`] ?? forms[category] ?? forms.other;
 }

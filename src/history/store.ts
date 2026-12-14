@@ -49,36 +49,55 @@ import { datasetOf, type HistoryKey, type KeyValue, openHistoryData } from "./st
 // Bounded local history: raw events kept only as long as recovery needs them, finished sessions
 // compacted into records and dropped after the retention.
 
+/** Options for opening the history. */
 export interface OpenOptions {
+  /** Overrides of `DEFAULT_RETENTION`. */
   readonly policy?: Partial<RetentionPolicy>;
   /** Steps added to (or replacing) the built-in ones. */
   readonly migrations?: Migrations;
+  /** Makes this device's id at the first open; for tests. */
   readonly newDeviceId?: () => string;
   /** The data library's handle over the same store, when the caller already holds one. */
   readonly data?: Data;
 }
 
+/** What one compaction did, with what rebuilding the sessions found. */
 export interface CompactReport extends BuildReport {
+  /** Sessions finished and stored. */
   readonly finalized: number;
+  /** Sessions past the retention. */
   readonly expired: number;
+  /** Raw events dropped. */
   readonly rawDropped: number;
+  /** Sessions folded into daily totals. */
   readonly folded: number;
+  /** Daily totals deleted to fit the quota. */
   readonly quotaDeleted: number;
+  /** The history's size after, in bytes. */
   readonly bytes: number;
 }
 
+/** What an import or a restore added. */
 export interface MergeReport {
+  /** Sessions added. */
   readonly sessions: number;
+  /** Daily totals added. */
   readonly daily: number;
+  /** Entries skipped. */
   readonly malformed: number;
 }
 
+/** The history as it reads now. */
 export interface HistoryView {
   /** Finished sessions (compacted and rebuilt), oldest first, no duplicates. */
   readonly sessions: Session[];
+  /** Sessions still running. */
   readonly open: Session[];
+  /** Daily totals of what was folded. */
   readonly daily: DailyAggregate[];
+  /** What building the sessions found. */
   readonly report: BuildReport;
+  /** This device's id. */
   readonly device: string;
 }
 
@@ -137,6 +156,9 @@ function purgeOf(values: Record<string, unknown>) {
   };
 }
 
+/**
+ * The bounded local history: opens from storage, takes signals, compacts and merges. Every change that spans several keys is one commit.
+ */
 export class HistoryStore {
   private meta: Meta;
   private raw: RawEvent[] = [];
@@ -271,18 +293,22 @@ export class HistoryStore {
     return store;
   }
 
+  /** Whether the history reads and writes normally. */
   get status(): StoreStatus {
     return this.statusValue;
   }
 
+  /** True while capture is paused. */
   get paused(): boolean {
     return this.prefs.paused;
   }
 
+  /** False when the history is of a newer version and must not be overwritten. */
   get writable(): boolean {
     return this.statusValue !== "read-only";
   }
 
+  /** The number of the capture run in progress, or null before one starts. */
   get currentRun(): number | null {
     return this.liveRun;
   }
@@ -292,18 +318,22 @@ export class HistoryStore {
     return this.raw.length > 0 ? this.raw[this.raw.length - 1].at : null;
   }
 
+  /** Raw events held now. */
   get rawCount(): number {
     return this.raw.length;
   }
 
+  /** Raw events dropped so far for lack of room. */
   get overflow(): number {
     return this.meta.overflow;
   }
 
+  /** This device's id in the history. */
   get device(): string {
     return this.meta.device;
   }
 
+  /** Changes the retention from now on; the keys given replace the current ones. */
   setPolicy(policy: Partial<RetentionPolicy>): void {
     this.policy = { ...this.policy, ...policy };
   }
@@ -544,6 +574,7 @@ export class HistoryStore {
     this.corrections = retained.corrections;
   }
 
+  /** The size of what the history keeps, in bytes. */
   bytes(): number {
     return this.bytesOf(this.retained());
   }
@@ -560,6 +591,7 @@ export class HistoryStore {
     return typeof TextEncoder === "function" ? new TextEncoder().encode(text).length : text.length;
   }
 
+  /** Stores the pause choice. */
   async setPaused(paused: boolean): Promise<void> {
     this.prefs = { paused };
     await this.persist([KEYS.prefs]);

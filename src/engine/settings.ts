@@ -1,11 +1,15 @@
 /** The settings that drive the engine, and their defensive mapping from the declared values. */
 
 export interface EngineSettings {
+  /** Days finished sessions are kept in full. */
   readonly retentionDays: number;
+  /** Sessions shorter than this are dropped, in minutes. */
   readonly minSessionMinutes: number;
+  /** Whether the running game's session can appear among the cards. */
   readonly showCurrentSession: boolean;
 }
 
+/** The settings used until the edition gives others: 30 days, 5 minutes, current session shown. */
 export const DEFAULT_ENGINE_SETTINGS: EngineSettings = {
   retentionDays: 30,
   minSessionMinutes: 5,

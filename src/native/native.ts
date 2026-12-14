@@ -1,12 +1,15 @@
 /** The places QuickLayer can show something on the client's own surfaces. */
 export type NativeArea = "notices";
 
+/** The areas of the client the user can allow. */
 export const NATIVE_AREAS: readonly NativeArea[] = ["notices"];
 
 /** Each area's own switch among the declared settings. */
 export const AREA_SWITCH: Readonly<Record<NativeArea, string>> = { notices: "nativeNotices" };
 
+/** The id of the setting that turns every native integration on or off. */
 export const NATIVE_MASTER = "nativeIntegrations";
+/** The id of the setting that stores which areas the user accepted. */
 export const NATIVE_CONSENT = "nativeConsent";
 
 type Values = Readonly<Record<string, unknown>>;

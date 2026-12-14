@@ -3,10 +3,13 @@
 import type { Data, SnapshotInfo, SnapshotKind } from "@shelveslabs/data";
 import { HISTORY_DATASETS, PREFS_DATASET } from "../history/storage";
 
+/** A saved copy of the history that can be brought back. */
 export interface RestorePoint {
+  /** Identifies the point for `useRestorePoint` and `removeRestorePoint`. */
   readonly id: string;
   /** When it was taken, in milliseconds since the epoch. */
   readonly createdAt: number;
+  /** Its size in bytes. */
   readonly bytes: number;
   /** `user` for one made by hand, kept until removed; the others rotate. */
   readonly made: "user" | "automatic";

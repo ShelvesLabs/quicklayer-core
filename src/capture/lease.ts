@@ -8,6 +8,7 @@ export type LeaseState =
   /** `holder`: the other edition's id, or null while nobody holds it. */
   | { readonly held: false; readonly holder: string | null };
 
+/** What `acquire` gives back to let the capture go. */
 export interface LeaseHandle {
   /** Gives the capture up (unload, update, pause). Safe to call twice. */
   release(): void;
@@ -79,6 +80,12 @@ function leave(record: LeaseRecord, asker: Asker): void {
 /**
  * The lease over a channel every edition in the client can reach, such as the client's global
  * object. The first to ask holds the capture; when it leaves, the next in line takes it.
+ *
+ * @example
+ * const lease = sharedLease(globalThis);
+ * const handle = lease.acquire("my-edition", (state) => console.log(state.held));
+ * // on unload
+ * handle.release();
  */
 export function sharedLease(channel: object): CaptureLease {
   return {
@@ -95,6 +102,10 @@ export function sharedLease(channel: object): CaptureLease {
  * The source, started only while this edition holds the lease and stopped when it loses it;
  * `told` hears each answer. A source the platform cannot feed answers unavailable and gives the
  * lease up, so the next edition in line can try its own.
+ *
+ * @example
+ * const source = leasedSource(mySource, sharedLease(globalThis), "my-edition");
+ * const engine = createEngine({ kv, storage: "persistent", source, clock, scheduler });
  */
 export function leasedSource(
   source: CaptureSource,

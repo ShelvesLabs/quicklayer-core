@@ -25,6 +25,7 @@ import { TypeIcon } from "./overlay-icons";
 /** A layout a preview may force; otherwise the cards follow their area (container queries). */
 export type OverlayLayout = "compact" | "800p" | "1080p";
 
+/** Why the cards are not live: capture paused, or no signals available here. */
 export type Degraded = "paused" | "capture-unavailable" | null;
 
 /** App id → its art candidates (the art state keeps image addresses only). */
@@ -45,12 +46,19 @@ const ART_OF: Readonly<Record<Picture, ArtKind>> = {
   kind: null,
 };
 
+/** What the cards draw from. */
 export interface OverlayCardsProps {
+  /** The ranking to draw. */
   readonly result: RankResult;
+  /** The layout; `DEFAULT_DISPLAY` when left out. */
   readonly display?: DisplayOptions;
+  /** The art known per game. */
   readonly art?: ArtByGame;
+  /** Forces a layout, for previews. */
   readonly layout?: OverlayLayout;
+  /** Why the cards are not live, when they are not. */
   readonly degraded?: Degraded;
+  /** Translates the views' keys; English when left out. */
   readonly t?: Translate<PresentationKey>;
   /** The client's name for a game whose sessions have none. */
   readonly names?: GameNames;
@@ -118,6 +126,7 @@ function Card(props: CardProps) {
   );
 }
 
+/** What the cards say when there are none, by why. */
 export function quietText(
   result: RankResult,
   degraded: Degraded,
@@ -169,6 +178,9 @@ function gridAttributes(display: DisplayOptions, count: number) {
   };
 }
 
+/**
+ * The cards as one arrangement: a stack, a list or a grid, with a quiet line when there is nothing to show.
+ */
 export function OverlayCards(props: OverlayCardsProps) {
   const {
     result,

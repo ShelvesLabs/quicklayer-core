@@ -48,15 +48,21 @@ export type StatsEngine = Pick<
   "state" | "current" | "summary" | "detail" | "correct" | "today"
 >;
 
+/** What the statistics page draws from. */
 export interface StatsPageProps {
+  /** Reads and the correction. */
   readonly engine: StatsEngine;
   /** The active catalog's text; the page re-renders when the language changes. */
   readonly i18n: I18nView<PresentationKey>;
+  /** Scopes the stylesheet to the edition's plugin. */
   readonly pluginId: string;
+  /** The product's name, for the page's title. */
   readonly name: string;
+  /** The host's UI port; the page draws with the UI library's defaults without it. */
   readonly ui?: HostUiPort;
   /** The UI library's stylesheet text, as the edition loads it. */
   readonly css?: string;
+  /** Called when the user leaves the page. */
   readonly goBack: () => void;
   /** The client's own playtime per game, from the platform's library; shown apart, never summed. */
   readonly clientPlaytime?: ClientPlaytime;
@@ -243,6 +249,9 @@ function asOf(at: number, tag: string): string {
   return new Intl.DateTimeFormat(tag, { hour: "numeric", minute: "2-digit" }).format(at);
 }
 
+/**
+ * The statistics page: a period's totals and games, each game's detail and the correction of a session.
+ */
 export function StatsPage(props: StatsPageProps) {
   const { engine } = props;
   // Re-renders on every engine change; the reads are cached per change and per minute.

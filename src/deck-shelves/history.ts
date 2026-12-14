@@ -53,6 +53,9 @@ function metric(name: string, displayName: string, kind: HistoryMetric["kind"], 
   } as HistoryMetric;
 }
 
+/**
+ * The seven history metrics offered to Deck Shelves: sessions, time played, days played, longest streak, sessions by hour, devices and most played.
+ */
 export const HISTORY_METRICS: readonly HistoryMetric[] = [
   metric("sessions", "Sessions", "count", "sessions"),
   metric("activeTime", "Time played", "duration", "minutes"),
@@ -127,6 +130,7 @@ function coveredPart(query: HistorySpan, from: number, now: number): HistorySpan
   return span.from < span.to ? span : null;
 }
 
+/** The part of the engine the history provider reads. */
 export type ProviderView = Pick<Engine, "state" | "historyView">;
 
 interface Context {

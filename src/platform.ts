@@ -11,10 +11,20 @@ export function fixedLocale(tag = "en-US"): LocaleSource {
 /** The history's key-value port in memory: tests, and platforms without storage. */
 
 export interface MemoryKeyValue extends KeyValue {
+  /** Every stored key with its value, as a copy. */
   dump(): Record<string, unknown>;
+  /** The stored size, counted as the length of each key and its JSON text. */
   size(): number;
 }
 
+/**
+ * A key-value store that lives until the edition restarts; values are kept as JSON text, so what comes back is a copy.
+ * @param initial Keys to start with.
+ * @example
+ * const kv = memoryKeyValue();
+ * await kv.set("prefs", { paused: false });
+ * await kv.get("prefs"); // { paused: false }
+ */
 export function memoryKeyValue(initial: Record<string, unknown> = {}): MemoryKeyValue {
   const data = new Map<string, string>(
     Object.entries(initial).map(([k, v]) => [k, JSON.stringify(v)]),

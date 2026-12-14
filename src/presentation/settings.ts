@@ -468,6 +468,7 @@ export const NATIVE_SECTION: ShDeclaredSection = {
   ],
 };
 
+/** The type of a declared setting's value. */
 export type SettingDefault = string | number | boolean;
 
 /** Each declared setting's default, by id. */
@@ -481,6 +482,10 @@ export const DEFAULT_SETTINGS: Readonly<Record<string, SettingDefault>> =
 /**
  * The declared settings as a full backup carries them. Each one a backup brings back goes through
  * the port's own write, so a value its field refuses leaves the setting as it is.
+ *
+ * @example
+ * const engine = createEngine({ kv, storage: "persistent", source, clock, scheduler,
+ *   data: { settings: backupSettings(settingsPort) } });
  */
 export function backupSettings(port: Pick<ShSettingsPort, "get" | "set">): SettingsValues {
   const declared = (id: string, value: unknown): value is SettingDefault =>

@@ -52,6 +52,7 @@ const PERIOD_PATHS: Record<StatsPeriod | "range", ReactNode> = {
   ),
 };
 
+/** The icon of a period or a chosen range. */
 export const PeriodIcon = (props: { period: StatsPeriod | "range" }) => (
   <Svg>{PERIOD_PATHS[props.period]}</Svg>
 );

@@ -8,13 +8,16 @@ import { DAY, dayIndex, MINUTE } from "../shared/time";
 /** The calendar day of now, or the 7, 30 or 90 days ending today. */
 export type StatsPeriod = "today" | "week" | "month" | "quarter";
 
+/** The fixed periods, shortest first. */
 export const STATS_PERIODS: readonly StatsPeriod[] = ["today", "week", "month", "quarter"];
 
 const DAYS: Readonly<Record<StatsPeriod, number>> = { today: 1, week: 7, month: 30, quarter: 90 };
 
 /** Local calendar days (`dayIndex`), first and last included. */
 export interface DayRange {
+  /** The first day. */
   readonly from: number;
+  /** The last day. */
   readonly to: number;
 }
 
@@ -31,50 +34,84 @@ function dayRange(span: SummarySpan, now: number, tzOffsetMin: number): DayRange
  *  uncertain time or a flag, or when two games ran at once. */
 export type SummaryQuality = "exact" | "estimated";
 
+/** The game running now. */
 export interface CurrentSession {
+  /** The game's app id. */
   readonly appId: number;
+  /** The game's name, when known. */
   readonly name?: string;
+  /** When it started, in ms since the epoch. */
   readonly start: number;
+  /** Time played so far, in ms. */
   readonly activeMs: number;
+  /** Part of it measured without being sure, in ms. */
   readonly uncertainMs: number;
+  /** True when the game was already running at the first read. */
   readonly startUncertain: boolean;
 }
 
+/** One game's line in a summary. */
 export interface GameSummary {
+  /** The game's app id. */
   readonly appId: number;
+  /** The game's name, when known. */
   readonly name?: string;
+  /** Sessions in the span. */
   readonly sessions: number;
+  /** Active time in the span, in ms. */
   readonly activeMs: number;
+  /** Days played in the span. */
   readonly days: number;
+  /** When it was last played, in ms since the epoch. */
   readonly lastPlayed: number;
+  /** The longest session, in ms. */
   readonly longestMs: number;
 }
 
+/** The play of a span: totals and a line per game, most played first. */
 export interface PeriodSummary {
+  /** The fixed period, or `range` for chosen days. */
   readonly period: StatsPeriod | "range";
+  /** The span's first instant, in ms since the epoch. */
   readonly from: number;
+  /** Its last instant, no later than now. */
   readonly to: number;
+  /** Sessions in the span. */
   readonly sessions: number;
+  /** Active time, with time two games shared counted once, in ms. */
   readonly activeMs: number;
+  /** Time two games ran at once, in ms. */
   readonly overlapMs: number;
+  /** Part of the time measured without being sure, in ms. */
   readonly uncertainMs: number;
+  /** A line per game. */
   readonly games: readonly GameSummary[];
+  /** Whether the totals are exact or estimated. */
   readonly quality: SummaryQuality;
+  /** When it was computed, in ms since the epoch. */
   readonly asOf: number;
 }
 
+/** What a summary is computed from. */
 export interface SummaryInput {
+  /** Finished sessions. */
   readonly sessions: readonly Session[];
+  /** Daily totals of older sessions. */
   readonly daily?: readonly DailyAggregate[];
+  /** Sessions running now. */
   readonly open: readonly Session[];
+  /** The time to compute at, in ms since the epoch. */
   readonly now: number;
+  /** The time zone offset in minutes, as `Date#getTimezoneOffset` gives it. Defaults to 0. */
   readonly tzOffsetMin?: number;
+  /** The span to cover. */
   readonly period: SummarySpan;
 }
 
 const later = (latest: Session | null, s: Session) =>
   !latest || s.start > latest.start ? s : latest;
 
+/** The latest of the running sessions, or null when none runs. */
 export function currentSession(open: readonly Session[]): CurrentSession | null {
   const latest = open.reduce(later, null);
   if (!latest) return null;
@@ -88,6 +125,7 @@ export function currentSession(open: readonly Session[]): CurrentSession | null 
   };
 }
 
+/** A summary of a span with no play, with its dates filled in. */
 export function emptySummary(span: SummarySpan, now: number, tzOffsetMin = 0): PeriodSummary {
   const days = dayRange(span, now, tzOffsetMin);
   const toDay = Math.min(days.to, dayIndex(now, tzOffsetMin));
@@ -212,14 +250,21 @@ export function summarize(input: SummaryInput): PeriodSummary {
 
 /** One game in a period: its sessions and folded days, newest first, and its line of the summary. */
 export interface GameDetail {
+  /** The game's app id. */
   readonly appId: number;
+  /** The game's name, when known. */
   readonly name?: string;
+  /** This device's id. */
   readonly device: string;
+  /** Its sessions in the span, newest first. */
   readonly sessions: readonly Session[];
+  /** Its folded days in the span, newest first. */
   readonly daily: readonly DailyAggregate[];
+  /** Its line of the summary; null when it was not played in the span. */
   readonly game: GameSummary | null;
 }
 
+/** One game's sessions and folded days in the input's span; `device` is this device's id. */
 export function gameDetail(input: SummaryInput & { device: string }, appId: number): GameDetail {
   const { sessions, daily } = inSpan(input);
   const newest = <T extends { appId: number; start: number }>(list: readonly T[]) =>

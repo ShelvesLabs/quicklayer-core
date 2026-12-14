@@ -13,16 +13,22 @@ import { OVERLAY_CSS } from "./overlay-styles";
 
 /** What the arrangement needs from the engine: its read model and the cached ranking. */
 export type OverlayEngine = Pick<Engine, "state" | "rankNow">;
+/** What the arrangement needs from the display: its state. */
 export type OverlayDisplay = Pick<Display, "state">;
 /** What it needs from the art: the known art, the call that reads more and the end of a drawing. */
 export type OverlayArt = Pick<Art, "state" | "request" | "drawingEnded">;
 
+/** What `OverlayCardRoot` needs. */
 export interface OverlayCardRootProps {
+  /** The ranking and the engine's state. */
   readonly engine: OverlayEngine;
+  /** The display options. */
   readonly display: OverlayDisplay;
+  /** The art reader. */
   readonly art: OverlayArt;
   /** The active catalog's text; the arrangement re-renders when the language changes. */
   readonly i18n: I18nView<PresentationKey>;
+  /** Scopes the stylesheet to the edition's plugin. */
   readonly pluginId: string;
   /** The UI library's stylesheet text, as the edition loads it. */
   readonly css?: string;
@@ -42,6 +48,9 @@ function useOverlayResult(engine: OverlayEngine) {
   return { result: state.paused ? { ...result, cards: [] } : result, degraded: degradedOf(state) };
 }
 
+/**
+ * The cards wired to the engine, the display options and the art: draws again as any of them changes.
+ */
 export function OverlayCardRoot(props: OverlayCardRootProps) {
   const { art } = props;
   const { result, degraded } = useOverlayResult(props.engine);

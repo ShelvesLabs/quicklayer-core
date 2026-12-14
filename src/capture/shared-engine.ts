@@ -69,6 +69,7 @@ function followingStore<T>(pick: () => Store<T>) {
   return { store, switched, stop: () => inner() };
 }
 
+/** The engine an edition draws over a lease, and the two calls that follow it. */
 export interface SharedEngine {
   /** What the views draw: this edition's engine, or the holder's, read only, while another holds
    *  the capture. Changes go only to this edition's own history, and only while it holds it. */
@@ -84,6 +85,11 @@ export interface SharedEngine {
 /**
  * The engine shared over the lease's channel, so an edition without the capture draws the
  * holder's history.
+ *
+ * @example
+ * const shared = sharedEngine(engine, globalThis, "my-edition");
+ * const handle = lease.acquire("my-edition", (state) => shared.follow(state));
+ * // the views draw shared.engine
  */
 export function sharedEngine(own: Engine, channel: object, owner: string): SharedEngine {
   let held = false;

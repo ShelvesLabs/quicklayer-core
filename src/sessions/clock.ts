@@ -3,19 +3,25 @@
 import { MINUTE } from "../shared/time";
 import type { RawEvent } from "./events";
 
+/** An event placed on the monotone timeline. */
 export interface TimedEvent {
+  /** The event. */
   readonly e: RawEvent;
+  /** Its time on the timeline, in ms. */
   readonly t: number;
   /** Sleep at the end of the step to this event, read from the clocks: a resume came soon after. */
   readonly slept?: number;
 }
 
+/** What correcting the timeline did. */
 export interface ClockReport {
   /** Steps where the wall clock disagreed with the monotonic clock (or went backwards). */
   readonly adjustments: number;
+  /** Time the timeline took out or added to agree with the monotonic clock, in ms. */
   readonly adjustedMs: number;
 }
 
+/** How far the wall and monotonic clocks may disagree before the step is adjusted: 2 minutes. */
 export const DEFAULT_CLOCK_TOLERANCE_MS = 2 * MINUTE;
 
 // Below this, a wall clock ahead of the monotonic one is drift between the two, not a sleep.
@@ -89,6 +95,9 @@ function stepTo(sorted: readonly RawEvent[], i: number, toleranceMs: number): St
 const timedEvent = (e: RawEvent, t: number, slept: number | undefined): TimedEvent =>
   slept ? { e, t, slept } : { e, t };
 
+/**
+ * Puts events, oldest first, on a monotone timeline: the wall clock is trusted only where the monotonic one agrees, so a clock change makes neither a negative nor an inflated step.
+ */
 export function normalizeTimes(
   events: readonly RawEvent[],
   toleranceMs = DEFAULT_CLOCK_TOLERANCE_MS,

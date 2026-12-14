@@ -16,6 +16,7 @@ export type PlayingEngine = Pick<Engine, "state" | "current" | "summary" | "deta
 
 /** What the block says of the running game. */
 export interface PlayingNowFacts {
+  /** The running session. */
   readonly current: CurrentSession;
   /** The running session's place among the game's sessions this week, itself included. */
   readonly weekPlace: number;

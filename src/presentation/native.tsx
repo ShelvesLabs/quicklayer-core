@@ -32,7 +32,9 @@ type Translate = TranslateOf<PresentationKey>;
 
 /** A notice as the host shows it. */
 export interface NoticeText {
+  /** The notice's heading. */
   readonly title: string;
+  /** The notice's text. */
   readonly body: string;
 }
 
@@ -72,11 +74,15 @@ const AREA_TEXT: Readonly<Record<NativeArea, PresentationKey>> = {
   notices: "panel.native.area.notices",
 };
 
+/** What the native integrations section draws from. */
 export interface NativeSectionProps {
+  /** The declared settings. */
   readonly settings: PanelSettings;
   /** The areas this edition can show; none draws nothing. */
   readonly areas: readonly NativeArea[];
+  /** The language dates are written in. */
   readonly locale: string;
+  /** Translates the views' keys. */
   readonly t: Translate;
 }
 

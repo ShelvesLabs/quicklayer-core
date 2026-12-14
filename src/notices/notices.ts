@@ -6,8 +6,10 @@ import type { Session } from "../sessions/sessions";
 import { MINUTE } from "../shared/time";
 import type { CurrentSession } from "../stats/summary";
 
+/** What a notice is about. */
 export type NoticeKind = "duration" | "battery" | "summary" | "save-failed";
 
+/** Every kind, in the order the settings list them. */
 export const NOTICE_KINDS: readonly NoticeKind[] = [
   "duration",
   "battery",
@@ -15,6 +17,7 @@ export const NOTICE_KINDS: readonly NoticeKind[] = [
   "save-failed",
 ];
 
+/** One notice to show: its kind and the facts its text needs. */
 export type Notice =
   | {
       readonly kind: "duration";
@@ -40,12 +43,15 @@ export type Notice =
 
 /** Where an edition shows a notice: its host's toast, or the client's own notifications. */
 export interface NoticePort {
+  /** Shows the notice; the edition decides how. */
   notify(notice: Notice): void;
 }
 
 /** Which notices are on, with the length and the battery level the user chose. */
 export interface NoticeRules {
+  /** The kinds turned on. */
   readonly kinds: ReadonlySet<NoticeKind>;
+  /** The session length that triggers the duration notice, in ms. */
   readonly afterMs: number;
   /** In percent. */
   readonly batteryBelow: number;
@@ -72,6 +78,7 @@ export function noticeRules(values: Readonly<Record<string, unknown>>): NoticeRu
   };
 }
 
+/** The part of the engine the notices read. */
 export type NoticeEngine = Pick<Engine, "state" | "current" | "detail" | "summary" | "historyView">;
 
 type RunningKind = "duration" | "battery";
@@ -171,6 +178,12 @@ function check(f: Followed, on: NoticeRules | null): void {
  * Gives the port each notice the rules turn on, once, as the engine's read model changes. A
  * session already past the length or the battery level when its notice turns on gets none.
  * `rules` is read at every change; null keeps every notice quiet.
+ *
+ * @returns The stop.
+ * @example
+ * const stop = followNotices(engine, port, () => noticeRules(settings.get()));
+ * // on unload
+ * stop();
  */
 export function followNotices(
   engine: NoticeEngine,

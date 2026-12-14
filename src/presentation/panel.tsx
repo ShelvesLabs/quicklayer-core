@@ -59,11 +59,13 @@ export type PanelDisplay = Pick<Display, "state">;
 
 /** The declared settings the panel draws: the declaration and the edition's settings. */
 export interface PanelSettings {
+  /** What the settings are. */
   readonly declaration: ShSettingsDeclaration;
   /** Read, observe and write; the edition checks and stores. */
   readonly port: ShSettingsPort;
   /** False where the settings cannot be written: every field is drawn disabled. */
   readonly writable: boolean;
+  /** Called with the setting's id and why when a change was refused. */
   readonly onRefused?: (id: string, reason: string) => void;
 }
 
@@ -303,7 +305,9 @@ export function StatsRow(props: { t: Translate; onOpen: () => void }) {
   );
 }
 
+/** What the privacy section draws from. */
 export interface PrivacySectionProps {
+  /** The history and its actions. */
   readonly engine: PanelEngine;
   /** The product's name, in the delete confirmation. */
   readonly name: string;
@@ -311,6 +315,7 @@ export interface PrivacySectionProps {
   readonly files?: HistoryFiles;
   /** The language dates are written in; the runtime's when left out. */
   readonly locale?: string;
+  /** Translates the views' keys. */
   readonly t: Translate;
 }
 

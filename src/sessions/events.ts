@@ -3,15 +3,18 @@
 
 /** Whether the game window has focus. `unknown` when the source cannot tell. */
 export type FocusState = "focused" | "background" | "unknown";
+/** Whether the player touches the controls; `unknown` when the source cannot tell. */
 export type IdleState = "active" | "idle" | "unknown";
 
 /** The largest app id: the client's ids are unsigned 32-bit integers, shortcuts included. */
 export const MAX_APP_ID = 0xffff_ffff;
 
+/** True for an app id: an integer from 1 to 2^32 - 1. */
 export function isAppId(value: unknown): value is number {
   return typeof value === "number" && Number.isInteger(value) && value > 0 && value <= MAX_APP_ID;
 }
 
+/** What a source reports. The engine stamps each one into a `RawEvent`. */
 export type CaptureSignal =
   /** `snapshot`: the app was already running when capture started (true start unknown). */
   | {
@@ -38,15 +41,22 @@ export type CaptureSignal =
   /** The signed-in account as the platform's opaque id, or null while none is known. */
   | { readonly kind: "account"; readonly id: string | null };
 
+/** Every kind of signal. */
 export type SignalKind = CaptureSignal["kind"];
 
+/** What the engine adds to a signal. */
 export interface EventStamp {
+  /** The event's number, growing by one. */
   readonly seq: number;
+  /** The capture run it belongs to; grows at each start of the edition. */
   readonly run: number;
+  /** Wall time, in ms since the epoch. */
   readonly at: number;
+  /** Monotonic time in its run, in ms. */
   readonly mono: number;
 }
 
+/** A signal with its stamp: what the history stores. */
 export type RawEvent = EventStamp & CaptureSignal;
 
 const KINDS: ReadonlySet<string> = new Set<SignalKind>([
@@ -97,12 +107,14 @@ function validPayload(o: Payload): boolean {
   return PAYLOADS[o.kind as SignalKind]?.(o) ?? true;
 }
 
+/** True when `value` is a well-formed signal. */
 export function isCaptureSignal(value: unknown): value is CaptureSignal {
   if (!value || typeof value !== "object") return false;
   const o = value as Record<string, unknown>;
   return KINDS.has(o.kind as string) && validPayload(o);
 }
 
+/** True when `value` is a signal with its stamp. */
 export function isRawEvent(value: unknown): value is RawEvent {
   if (!isCaptureSignal(value)) return false;
   const o = value as unknown as Record<string, unknown>;
