@@ -1,7 +1,7 @@
 // The notices follow the engine's read model and nothing else: no timer of their own, so the
 // session length and the battery come at the next change after they are due.
 import type { Engine } from "../engine/engine";
-import { nativeAreaOn } from "../native/native";
+import { NATIVE_CONSENT, NATIVE_MASTER } from "../native/native";
 import type { Session } from "../sessions/sessions";
 import { MINUTE } from "../shared/time";
 import type { CurrentSession } from "../stats/summary";
@@ -57,7 +57,8 @@ export interface NoticeRules {
   readonly batteryBelow: number;
 }
 
-const KIND_SWITCH: Readonly<Record<NoticeKind, string>> = {
+/** Each kind's own switch among the declared settings. */
+export const NOTICE_SWITCH: Readonly<Record<NoticeKind, string>> = {
   duration: "noticeDuration",
   battery: "noticeBattery",
   summary: "noticeSummary",
@@ -68,14 +69,50 @@ function within(value: unknown, min: number, max: number, fallback: number): num
   return typeof value === "number" && value >= min && value <= max ? value : fallback;
 }
 
-/** The notices the declared settings turn on; null while the notices area is off. */
+/** The id of the setting that turns every notice on or off. */
+export const NOTICES_SWITCH = "showNotices";
+
+/** A stored switch that, with the native integrations' master and their `notices` consent, says
+ *  the notices are on; only `carryNotices` reads it. */
+export const NATIVE_NOTICES = "nativeNotices";
+
+/** The notices the declared settings turn on; null while they are off. */
 export function noticeRules(values: Readonly<Record<string, unknown>>): NoticeRules | null {
-  if (!nativeAreaOn(values, "notices")) return null;
+  if (values[NOTICES_SWITCH] !== true) return null;
   return {
-    kinds: new Set(NOTICE_KINDS.filter((kind) => values[KIND_SWITCH[kind]] === true)),
+    kinds: new Set(NOTICE_KINDS.filter((kind) => values[NOTICE_SWITCH[kind]] === true)),
     afterMs: within(values.noticeDurationMinutes, 15, 240, 60) * MINUTE,
     batteryBelow: within(values.noticeBatteryLevel, 5, 50, 20),
   };
+}
+
+/** The settings `carryNotices` reads and writes. */
+export interface NoticeSettings {
+  get(): Readonly<Record<string, unknown>>;
+  set(id: string, value: boolean): unknown;
+}
+
+const storedOn = (values: Readonly<Record<string, unknown>>) =>
+  values[NATIVE_MASTER] === true &&
+  values[NATIVE_NOTICES] === true &&
+  String(values[NATIVE_CONSENT] ?? "")
+    .split(",")
+    .some((id) => id.trim() === "notices");
+
+/**
+ * Turns the notices on where the stored `nativeNotices` switch, the master and the `notices`
+ * consent say they are, and clears that switch so a later choice stays. Call it once as the
+ * settings load.
+ *
+ * @returns Whether it turned them on.
+ */
+export function carryNotices(settings: NoticeSettings): boolean {
+  const values = settings.get();
+  if (values[NATIVE_NOTICES] !== true) return false;
+  const carried = storedOn(values);
+  if (carried) settings.set(NOTICES_SWITCH, true);
+  settings.set(NATIVE_NOTICES, false);
+  return carried;
 }
 
 /** The part of the engine the notices read. */
@@ -115,7 +152,10 @@ function closedSession(engine: NoticeEngine, ended: CurrentSession): Session | u
     ?.view.sessions.find((s) => s.appId === ended.appId && s.start === ended.start);
 }
 
-function summaryOf(engine: NoticeEngine, session: Session): Notice {
+function summaryOf(
+  engine: Pick<NoticeEngine, "summary">,
+  session: Session,
+): Extract<Notice, { kind: "summary" }> {
   const week = engine.summary("week").games.find((g) => g.appId === session.appId);
   return {
     kind: "summary",
@@ -124,6 +164,14 @@ function summaryOf(engine: NoticeEngine, session: Session): Notice {
     activeMs: session.activeMs,
     weekMs: week?.activeMs ?? session.activeMs,
   };
+}
+
+/** The summary of the last finished session, as its notice says it; null before any. */
+export function lastSummary(
+  engine: Pick<NoticeEngine, "summary" | "historyView">,
+): Extract<Notice, { kind: "summary" }> | null {
+  const last = engine.historyView()?.view.sessions.at(-1);
+  return last ? summaryOf(engine, last) : null;
 }
 
 /** What the notices remember between changes. */

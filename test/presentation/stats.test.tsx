@@ -39,7 +39,7 @@ const settle = () => act(flush);
 
 /** This morning: Alpha 10:00–11:00 and Beta 10:30–11:30 (thirty minutes shared), then Gamma
  *  running since 11:35: 115 minutes of play, 2 h to the half hour. */
-async function boot(clientPlaytime?: ClientPlaytime, names?: GameNames) {
+async function boot(clientPlaytime?: ClientPlaytime, names?: GameNames, game?: number) {
   const time = manualTime(T0 - 2 * DAY);
   const src = manualSource();
   const engine = createEngine({
@@ -72,6 +72,7 @@ async function boot(clientPlaytime?: ClientPlaytime, names?: GameNames) {
       goBack={() => back.push("back")}
       clientPlaytime={clientPlaytime}
       names={names}
+      game={game}
     />,
   );
   return { engine, view, back, change, c: view.container };
@@ -223,6 +224,16 @@ describe("statistics page", () => {
     );
     await click(backButton(c));
     expect(c.querySelector(".sh-page__title")?.textContent).toBe("QuickLayer");
+    await view.unmount();
+    await engine.dispose();
+  });
+
+  it("opens on one game's sessions when asked, and back from them leaves the page", async () => {
+    const { c, view, engine, back } = await boot(undefined, undefined, 1);
+    expect(c.querySelector(".sh-page__title")?.textContent).toBe("Alpha");
+    expect(rows(c, "Sessions")).toHaveLength(1);
+    await click(backButton(c));
+    expect(back).toEqual(["back"]);
     await view.unmount();
     await engine.dispose();
   });

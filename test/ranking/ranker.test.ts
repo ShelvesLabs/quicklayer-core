@@ -150,6 +150,11 @@ describe("ranker", () => {
     expect(explain(result.cards[0].evidence)).toBe("Started before capture began");
   });
 
+  it("leaves the hidden games out, the running one included", () => {
+    const result = rank({ sessions: week, open: [open(26, 42)], now: T0 }, { hidden: [26, 2] });
+    expect(result.cards.map((c) => c.appId)).toEqual([1, 3]);
+  });
+
   it("can leave the current session out", () => {
     const result = rank({ sessions: week, open: [open(26, 42)], now: T0 }, { showCurrent: false });
     expect(result.cards.map((c) => c.appId)).toEqual([1, 2, 3]);

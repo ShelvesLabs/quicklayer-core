@@ -17,6 +17,7 @@ export default defineConfig({
     "react/jsx-runtime",
     "@shelveslabs/ui",
     "@shelveslabs/ui/file-picker",
+    "@shelveslabs/ui/scrolling-text",
     "@deck-shelves/api",
     "@shelveslabs/data",
   ],

@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { useFileDialog } from "../../src/presentation/file-dialog";
 import { type HistoryFiles, viewsInEnglish } from "../../src/presentation/index";
 import { flush } from "../helpers";
-import { folderDisk, rowNamed } from "./disk";
+import { folderDisk, hostDisk, rowNamed } from "./disk";
 import { byText, click, mount } from "./render";
 
 const t = viewsInEnglish;
@@ -159,6 +159,71 @@ describe("the file picker", () => {
     expect(answers).toEqual([{ ok: true, text: "{}" }]);
     expect(closed).toBe(1);
     await modal.unmount();
+    await view.unmount();
+  });
+});
+
+describe("the host's own picker", () => {
+  it("asks the host in the press's own turn, under the name suggested and the ending wanted", async () => {
+    const disk = hostDisk("notes.json");
+    const turns: number[] = [];
+    function Pressing() {
+      const picker = useFileDialog(disk.files, t);
+      const both = () => {
+        void picker.save({ name: "notes.json", text: "{}" }, ".json");
+        void picker.open(".json");
+        turns.push(disk.asked.length);
+      };
+      return (
+        <button type="button" onClick={both}>
+          both
+        </button>
+      );
+    }
+    const view = await mount(
+      <ShProvider pluginId="panel" surface="qam">
+        <Pressing />
+      </ShProvider>,
+    );
+    await press(view.container, "both");
+    await settle();
+    expect(turns).toEqual([2]);
+    expect(disk.asked).toEqual(["save notes.json", "open .json"]);
+    await view.unmount();
+  });
+
+  it("answers what was saved and opened, never drawing a picker of its own", async () => {
+    const disk = hostDisk("notes.json");
+    const { view, answers } = await asker(disk.files);
+    const c = view.container;
+    await press(c, "save");
+    await settle();
+    await press(c, "open");
+    await settle();
+    expect(answers).toEqual([
+      { ok: true, text: "Saved as notes.json" },
+      { ok: true, text: "{}" },
+    ]);
+    expect(c.querySelector(".sh-file-picker")).toBeNull();
+    await view.unmount();
+  });
+
+  it("answers nothing when the user closes the host's picker, and the host's reason otherwise", async () => {
+    const disk = hostDisk("missing.json");
+    const { view, answers } = await asker(disk.files);
+    const c = view.container;
+    await press(c, "open");
+    await settle();
+    disk.close(true);
+    await press(c, "save");
+    await settle();
+    await press(c, "open");
+    await settle();
+    expect(answers).toEqual([
+      { ok: false, reason: "failed", message: "That file is gone." },
+      null,
+      null,
+    ]);
     await view.unmount();
   });
 });

@@ -1,6 +1,14 @@
 // The picker the history's file and the backup open: the UI library's file picker over the
-// edition's folders, on the host's modal stack, or in place when the host has none.
-import { openShModal, ShModal, type ShDialogHandle, ShStatusLine, useSh } from "@shelveslabs/ui";
+// edition's folders, on the host's modal stack, or in place when the host has none; or the host's
+// own picker, where the edition binds that one.
+import {
+  openShModal,
+  type ShContextValue,
+  ShModal,
+  type ShDialogHandle,
+  ShStatusLine,
+  useSh,
+} from "@shelveslabs/ui";
 import {
   ShFilePicker,
   type ShFilePickerTexts,
@@ -10,7 +18,15 @@ import {
 import { type ReactElement, useState } from "react";
 import type { Translate as TranslateOf } from "../index";
 import type { PresentationKey } from "./catalogs";
-import { FILES_HOME, FILES_START, type HistoryFiles } from "./files";
+import {
+  FILES_HOME,
+  FILES_START,
+  type FileRefusal,
+  type FolderFiles,
+  type HistoryFiles,
+  listsFolders,
+  type PickedFiles,
+} from "./files";
 
 type Translate = TranslateOf<PresentationKey>;
 
@@ -21,7 +37,7 @@ export interface SaveTarget {
 }
 
 interface DialogProps {
-  files: HistoryFiles;
+  files: FolderFiles;
   places: Places;
   t: Translate;
   mode: "open" | "save";
@@ -63,9 +79,9 @@ interface Places {
   readonly downloads: string;
 }
 
-const named = (files: HistoryFiles, path: string) => files.folder(path).catch(() => path);
+const named = (files: FolderFiles, path: string) => files.folder(path).catch(() => path);
 
-async function placesOf(files: HistoryFiles): Promise<Places> {
+async function placesOf(files: FolderFiles): Promise<Places> {
   const [home, downloads] = await Promise.all([
     named(files, FILES_HOME),
     named(files, FILES_START),
@@ -125,11 +141,10 @@ export interface FileLine {
   readonly text: string;
 }
 
-/** Saves a file where the user picks and reads the one they pick; each answers null when the
- *  picker closed. `inline` is the picker to draw in place when the host has no modal stack. */
-export function useFileDialog(files: HistoryFiles, t: Translate) {
-  const place = useSh();
-  const [inline, setInline] = useState<ReactElement | null>(null);
+type Placed = (picker: ReactElement | null) => void;
+
+/** The views' picker over the edition's folders, on the host's modal stack or in place. */
+function folderDialog(files: FolderFiles, t: Translate, place: ShContextValue, setInline: Placed) {
   const ask = async <T,>(draw: Draw<T>) => {
     const places = await placesOf(files);
     return new Promise<T | null>((resolve) => {
@@ -170,15 +185,47 @@ export function useFileDialog(files: HistoryFiles, t: Translate) {
   const save = async (file: { name: string; text: string }, ending: string) => {
     const target = await saveFile(file.name, ending);
     if (!target) return null;
-    const answer = await files.saveText({ ...target, text: file.text });
-    const line: FileLine = answer.ok
-      ? { ok: true, text: t("panel.export.saved", { name: answer.name }) }
-      : { ok: false, text: answer.message };
-    return line;
+    return savedLine(await files.saveText({ ...target, text: file.text }), t);
   };
   const open = async (ending: string) => {
     const path = await openFile(ending);
     return path === null ? null : files.openText({ path });
   };
-  return { save, open, inline };
+  return { save, open };
+}
+
+function savedLine(
+  answer: { readonly ok: true; readonly name: string } | FileRefusal,
+  t: Translate,
+): FileLine {
+  if (answer.ok) return { ok: true, text: t("panel.export.saved", { name: answer.name }) };
+  return { ok: false, text: answer.message };
+}
+
+// A closed picker is the user's answer, not a failure.
+const closed = (answer: { readonly ok: boolean; readonly reason?: string }) =>
+  !answer.ok && answer.reason === "cancelled";
+
+/** The host's own picker. Each request leaves in the press's own turn, as a host may open its
+ *  picker only right after the user's input. */
+function hostDialog(files: PickedFiles, t: Translate) {
+  const save = async (file: { name: string; text: string }, _ending: string) => {
+    const answer = await files.saveText({ suggestedName: file.name, text: file.text });
+    return closed(answer) ? null : savedLine(answer, t);
+  };
+  const open = async (ending: string) => {
+    const answer = await files.openText({ accept: [ending] });
+    return closed(answer) ? null : answer;
+  };
+  return { save, open };
+}
+
+/** Saves a file where the user picks and reads the one they pick; each answers null when the
+ *  picker closed. `inline` is the views' picker to draw in place when the host has no modal
+ *  stack; it is never drawn where the host picks the file itself. */
+export function useFileDialog(files: HistoryFiles, t: Translate) {
+  const place = useSh();
+  const [inline, setInline] = useState<ReactElement | null>(null);
+  if (!listsFolders(files)) return { ...hostDialog(files, t), inline: null };
+  return { ...folderDialog(files, t, place, setInline), inline };
 }

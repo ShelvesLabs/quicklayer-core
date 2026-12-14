@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { EngineState } from "../../src/engine/engine";
 import { consentedAreas, nativeAreaOn, withConsent } from "../../src/native/native";
 import {
+  carryNotices,
   followNotices,
   type Notice,
   type NoticeEngine,
@@ -15,33 +16,91 @@ import type { CurrentSession } from "../../src/stats/summary";
 const MINUTE = 60_000;
 
 const ON = {
-  nativeIntegrations: true,
-  nativeNotices: true,
-  nativeConsent: "notices",
+  showNotices: true,
   noticeDuration: true,
   noticeBattery: true,
   noticeSummary: true,
   noticeSaveFailed: true,
 };
 
+const PERFORMANCE = {
+  nativeIntegrations: true,
+  nativePerformance: true,
+  nativeConsent: "performance",
+};
+
 describe("the native integrations", () => {
   it("turn an area on only with the master, its switch and the consent", () => {
-    expect(nativeAreaOn(ON, "notices")).toBe(true);
-    expect(nativeAreaOn({ ...ON, nativeIntegrations: false }, "notices")).toBe(false);
-    expect(nativeAreaOn({ ...ON, nativeNotices: false }, "notices")).toBe(false);
-    expect(nativeAreaOn({ ...ON, nativeConsent: "" }, "notices")).toBe(false);
+    expect(nativeAreaOn(PERFORMANCE, "performance")).toBe(true);
+    expect(nativeAreaOn({ ...PERFORMANCE, nativeIntegrations: false }, "performance")).toBe(false);
+    expect(nativeAreaOn({ ...PERFORMANCE, nativePerformance: false }, "performance")).toBe(false);
+    expect(nativeAreaOn({ ...PERFORMANCE, nativeConsent: "" }, "performance")).toBe(false);
   });
 
   it("read the consent defensively and add to it once", () => {
-    expect(consentedAreas({ nativeConsent: " notices ,later" })).toEqual(["notices"]);
+    expect(consentedAreas({ nativeConsent: " performance ,notices,later" })).toEqual([
+      "performance",
+    ]);
     expect(consentedAreas({ nativeConsent: 3 })).toEqual([]);
-    expect(withConsent({ nativeConsent: "notices" }, ["notices"])).toBe("notices");
+    expect(withConsent({ nativeConsent: "performance" }, ["performance"])).toBe("performance");
+  });
+});
+
+/** Settings kept in memory, with each write. */
+function storedSettings(initial: Record<string, unknown>) {
+  const values: Record<string, unknown> = { ...initial };
+  const writes: string[] = [];
+  return {
+    values,
+    writes,
+    get: () => ({ ...values }),
+    set(id: string, value: boolean) {
+      values[id] = value;
+      writes.push(`${id}=${value}`);
+    },
+  };
+}
+
+describe("the notices read from the stored native switch", () => {
+  const stored = {
+    nativeIntegrations: true,
+    nativeNotices: true,
+    nativeConsent: "notices,performance",
+    noticeDuration: true,
+  };
+
+  it("turn on where the switch, the master and the consent say so, and the switch is cleared", () => {
+    const settings = storedSettings(stored);
+    expect(carryNotices(settings)).toBe(true);
+    expect(settings.writes).toEqual(["showNotices=true", "nativeNotices=false"]);
+    expect(noticeRules(settings.get())?.kinds).toEqual(new Set(["duration"]));
+    expect(carryNotices(settings)).toBe(false);
+    settings.set("showNotices", false);
+    carryNotices(settings);
+    expect(noticeRules(settings.get())).toBeNull();
+  });
+
+  it("stay off when any of the three says otherwise, writing only that switch", () => {
+    for (const off of [
+      { nativeIntegrations: false },
+      { nativeConsent: "performance" },
+      { nativeNotices: false },
+    ]) {
+      const settings = storedSettings({ ...stored, ...off });
+      expect(carryNotices(settings)).toBe(false);
+      expect(settings.writes.filter((write) => write.startsWith("showNotices"))).toEqual([]);
+      expect(noticeRules(settings.get())).toBeNull();
+    }
+    const fresh = storedSettings({});
+    carryNotices(fresh);
+    expect(fresh.writes).toEqual([]);
   });
 });
 
 describe("the notice rules", () => {
-  it("are null while the area is off, and read each kind and value", () => {
-    expect(noticeRules({ ...ON, nativeIntegrations: false })).toBeNull();
+  it("are null while the notices are off, and read each kind and value", () => {
+    expect(noticeRules({ ...ON, showNotices: false })).toBeNull();
+    expect(noticeRules({ ...ON, showNotices: undefined })).toBeNull();
     const rules = noticeRules({ ...ON, noticeSummary: false, noticeDurationMinutes: 90 });
     expect([...(rules?.kinds ?? [])]).toEqual(["duration", "battery", "save-failed"]);
     expect(rules?.afterMs).toBe(90 * MINUTE);

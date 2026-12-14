@@ -119,8 +119,8 @@ function GameBattery(props: { sessions: readonly Session[]; t: Translate }) {
   );
 }
 
-function ClientTotal(props: { appId: number; read?: ClientPlaytime; t: Translate }) {
-  const { appId, read, t } = props;
+/** The client's own total for the game, in minutes, once read; undefined without one. */
+export function useClientMinutes(appId: number, read?: ClientPlaytime): number | undefined {
   const [minutes, setMinutes] = useState<number | undefined>();
   useEffect(() => {
     let live = true;
@@ -133,7 +133,13 @@ function ClientTotal(props: { appId: number; read?: ClientPlaytime; t: Translate
       live = false;
     };
   }, [appId, read]);
-  if (!minutes || minutes <= 0) return null;
+  return minutes !== undefined && minutes > 0 ? minutes : undefined;
+}
+
+function ClientTotal(props: { appId: number; read?: ClientPlaytime; t: Translate }) {
+  const { t } = props;
+  const minutes = useClientMinutes(props.appId, props.read);
+  if (minutes === undefined) return null;
   return (
     <ShValueRow
       label={t("stats.detail.client", { duration: formatDuration(minutes * MINUTE, t) })}

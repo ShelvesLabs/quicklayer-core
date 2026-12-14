@@ -25,7 +25,9 @@ const inProvider = (children: ReactNode) => (
 );
 
 const button = (c: HTMLElement, text: string) =>
-  [...c.querySelectorAll<HTMLElement>(".sh-btn")].find((b) => b.textContent === text);
+  [...c.querySelectorAll<HTMLElement>(".sh-btn")].find(
+    (b) => b.textContent === text || b.getAttribute("aria-label") === text,
+  );
 
 /** A place for restore points whose writes all fail, as a full disk. */
 const unwritable: KeyValue = {

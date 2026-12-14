@@ -49,6 +49,12 @@
     "overlay.card.current": "Current session",
     "overlay.card.recent": "Recently",
     "overlay.card.unknown-app": "App {id}",
+    "overlay.card.options": "Options",
+    "overlay.menu.detail": "See in QuickLayer",
+    "overlay.menu.game": "Game page",
+    "overlay.menu.play": "Play",
+    "overlay.menu.resume": "Back to the game",
+    "overlay.menu.hide": "Hide from the cards",
     "overlay.quiet.title": "QuickLayer",
     "overlay.quiet.paused": "Capture is paused. Nothing new is being remembered.",
     "overlay.quiet.capture-unavailable": "Play tracking is not available on this system yet.",
@@ -70,19 +76,37 @@
     "panel.display.list": "List",
     "panel.display.grid": "Grid",
     "panel.privacy.title": "Privacy",
-    "panel.privacy.note": "Everything stays on this device. Nothing is sent anywhere.",
+    "panel.privacy.note": "Everything stays on this device. Nothing about you or your play is sent anywhere.",
+    "panel.history.title": "History",
+    "panel.history.days": "{count} d",
+    "panel.history.years": {
+      "cardinal": {
+        "one": "{count} yr",
+        "other": "{count} yr"
+      }
+    },
+    "panel.history.all": "All",
     "panel.pause.label": "Pause capture",
     "panel.pause.description": "Stop remembering new sessions",
     "panel.lease.other": "Recorded by another QuickLayer",
     "panel.lease.other-detail": "It records play here; this one shows its history and takes over when it stops",
     "panel.native.consent-title": "Turn on native integrations?",
     "panel.native.consent-body": "QuickLayer will show what you turn on on the client's own surfaces:",
-    "panel.native.area.notices": "Notifications: a session's length, a low battery, a session's summary and a failed save, as the client's own notifications",
+    "panel.native.area.performance": "Performance tab: the game running now, its session and today's time",
+    "panel.native.area.notifications": "Notifications tab: the last session, the way to the statistics and the notifications' switches",
+    "panel.native.area.quick-settings": "Quick Settings tab: pausing and resuming the capture",
     "panel.native.consent-keep": "This tab keeps every control.",
     "panel.native.consent-restore": "Turning native integrations off takes them all back.",
-    "panel.native.consent-network": "Nothing is sent anywhere.",
+    "panel.native.consent-network": "Nothing about you or your play is sent anywhere.",
     "panel.native.consent-accept": "Turn on",
     "panel.native.consent-cancel": "Cancel",
+    "panel.native.state.deciding": "Waiting to know which QuickLayer records play here",
+    "panel.native.state.standing-by": "Shown by the other QuickLayer, which records play here",
+    "panel.native.state.idle": "Shows while a game runs",
+    "panel.native.state.waiting": "Waiting for the tab",
+    "panel.native.state.unsupported": "This client's tab has no place for it",
+    "panel.native.state.unavailable": "The tab cannot show it now",
+    "panel.native.state.failed": "It could not be shown; turn it off and on to try again",
     "notice.duration": "Playing for {duration}",
     "notice.battery": "Battery at {level}% and not charging",
     "notice.summary": "Played {duration}, {week} this week",
@@ -92,6 +116,8 @@
     "panel.storage.memory": "Until restart (no storage)",
     "panel.storage.read-only": "Read-only (saved by a newer version)",
     "panel.size.label": "History size",
+    "panel.file.label": "History file",
+    "panel.file.description": "The sessions in a .json file",
     "panel.export.button": "Export history",
     "panel.export.saved": "Saved as {name}",
     "panel.import.button": "Import history",
@@ -105,6 +131,8 @@
     "panel.import.nothing": "Nothing new in this file",
     "panel.import.unreadable": "Not a QuickLayer history file",
     "panel.import.read-only": "This history is read-only",
+    "panel.backup.label": "Full backup",
+    "panel.backup.description": "The history and the settings in a .slvault file",
     "panel.backup.button": "Back up everything",
     "panel.backup.too-large": "The backup takes {size} KB, more than a file can hold here",
     "panel.backup.failed": "Could not read everything for the backup",
@@ -132,6 +160,11 @@
     "panel.recovery.description": "A restore point from {date} can bring it back",
     "panel.recovery.restore": "Restore it",
     "panel.recovery.start-over": "Start over",
+    "panel.update.title": "QuickLayer {version} is available",
+    "panel.update.open": "Get it",
+    "panel.update.dismiss": "Not now",
+    "panel.hidden.description": "Hidden from the cards",
+    "panel.hidden.show": "Show",
     "panel.delete.button": "Delete history",
     "panel.delete.title": "Delete {name} history?",
     "panel.delete.description": "Every remembered session on this device is deleted. This cannot be undone.",
@@ -151,6 +184,7 @@
     "stats.now.label": "Now playing",
     "stats.now.none": "Nothing running",
     "playing.average": "{duration} a session on average",
+    "playing.week": "{duration} this week",
     "stats.totals.time": "Play time",
     "stats.totals.sessions": "Sessions",
     "stats.totals.games": "Games",
@@ -198,6 +232,7 @@
     "stats.correct.minutes": "Time played",
     "stats.correct.save": "Save",
     "stats.correct.cancel": "Cancel",
+    "tab.last.none": "No session yet",
     "files.picker.open": "Open a file",
     "files.picker.save": "Save to a folder",
     "files.picker.places": "Places",
@@ -264,6 +299,12 @@
     "overlay.card.current": "Sessão atual",
     "overlay.card.recent": "Recentemente",
     "overlay.card.unknown-app": "App {id}",
+    "overlay.card.options": "Opções",
+    "overlay.menu.detail": "Ver no QuickLayer",
+    "overlay.menu.game": "Página do jogo",
+    "overlay.menu.play": "Jogar",
+    "overlay.menu.resume": "Voltar ao jogo",
+    "overlay.menu.hide": "Esconder dos cartões",
     "overlay.quiet.title": "QuickLayer",
     "overlay.quiet.paused": "A captura está pausada. Nada novo está sendo lembrado.",
     "overlay.quiet.capture-unavailable": "O registro das sessões de jogo ainda não está disponível neste sistema.",
@@ -286,19 +327,37 @@
     "panel.display.list": "Lista",
     "panel.display.grid": "Grade",
     "panel.privacy.title": "Privacidade",
-    "panel.privacy.note": "Tudo fica neste dispositivo. Nada é enviado a lugar nenhum.",
+    "panel.privacy.note": "Tudo fica neste dispositivo. Nada sobre você ou suas partidas é enviado a lugar nenhum.",
+    "panel.history.title": "Histórico",
+    "panel.history.days": "{count} d",
+    "panel.history.years": {
+      "cardinal": {
+        "one": "{count} ano",
+        "other": "{count} anos"
+      }
+    },
+    "panel.history.all": "Tudo",
     "panel.pause.label": "Pausar a captura",
     "panel.pause.description": "Parar de lembrar novas sessões",
     "panel.lease.other": "Registrado por outro QuickLayer",
     "panel.lease.other-detail": "Ele registra as partidas aqui; este mostra o histórico dele e assume quando ele parar",
     "panel.native.consent-title": "Ligar as integrações nativas?",
     "panel.native.consent-body": "O QuickLayer vai mostrar o que você ligar nas superfícies do próprio cliente:",
-    "panel.native.area.notices": "Notificações: a duração de uma sessão, a bateria baixa, o resumo de uma sessão e uma falha ao salvar, como notificações do próprio cliente",
+    "panel.native.area.performance": "Aba de desempenho: o jogo aberto agora, a sessão e o tempo de hoje",
+    "panel.native.area.notifications": "Aba de notificações: a última sessão, o caminho para as estatísticas e os interruptores das notificações",
+    "panel.native.area.quick-settings": "Aba de configurações rápidas: pausar e retomar a captura",
     "panel.native.consent-keep": "Esta aba mantém todos os controles.",
     "panel.native.consent-restore": "Desligar as integrações nativas devolve tudo.",
-    "panel.native.consent-network": "Nada é enviado a lugar nenhum.",
+    "panel.native.consent-network": "Nada sobre você ou suas partidas é enviado a lugar nenhum.",
     "panel.native.consent-accept": "Ligar",
     "panel.native.consent-cancel": "Cancelar",
+    "panel.native.state.deciding": "Aguardando saber qual QuickLayer grava aqui",
+    "panel.native.state.standing-by": "Mostrada pelo outro QuickLayer, que grava aqui",
+    "panel.native.state.idle": "Aparece enquanto um jogo roda",
+    "panel.native.state.waiting": "Esperando a aba",
+    "panel.native.state.unsupported": "A aba deste cliente não tem lugar para ela",
+    "panel.native.state.unavailable": "A aba não pode mostrá-la agora",
+    "panel.native.state.failed": "Não pôde ser mostrada; desligue e ligue de novo para tentar outra vez",
     "notice.duration": "Jogando há {duration}",
     "notice.battery": "Bateria em {level}%, sem carregar",
     "notice.summary": "Jogou {duration}, {week} nesta semana",
@@ -308,6 +367,8 @@
     "panel.storage.memory": "Até reiniciar (sem armazenamento)",
     "panel.storage.read-only": "Somente leitura (salvo por uma versão mais nova)",
     "panel.size.label": "Tamanho do histórico",
+    "panel.file.label": "Arquivo do histórico",
+    "panel.file.description": "As sessões num arquivo .json",
     "panel.export.button": "Exportar o histórico",
     "panel.export.saved": "Salvo como {name}",
     "panel.import.button": "Importar um histórico",
@@ -321,6 +382,8 @@
     "panel.import.nothing": "Nada de novo neste arquivo",
     "panel.import.unreadable": "Não é um arquivo de histórico do QuickLayer",
     "panel.import.read-only": "Este histórico é somente leitura",
+    "panel.backup.label": "Backup completo",
+    "panel.backup.description": "O histórico e as configurações num arquivo .slvault",
     "panel.backup.button": "Fazer backup de tudo",
     "panel.backup.too-large": "O backup ocupa {size} KB, mais do que um arquivo comporta aqui",
     "panel.backup.failed": "Não foi possível ler tudo para o backup",
@@ -348,6 +411,11 @@
     "panel.recovery.description": "Um ponto de recuperação de {date} pode trazê-lo de volta",
     "panel.recovery.restore": "Restaurar",
     "panel.recovery.start-over": "Começar do zero",
+    "panel.update.title": "O QuickLayer {version} está disponível",
+    "panel.update.open": "Baixar",
+    "panel.update.dismiss": "Agora não",
+    "panel.hidden.description": "Escondido dos cartões",
+    "panel.hidden.show": "Mostrar",
     "panel.delete.button": "Apagar o histórico",
     "panel.delete.title": "Apagar o histórico do {name}?",
     "panel.delete.description": "Todas as sessões lembradas neste dispositivo serão apagadas. Isso não pode ser desfeito.",
@@ -367,6 +435,7 @@
     "stats.now.label": "Jogando agora",
     "stats.now.none": "Nada aberto",
     "playing.average": "{duration} por sessão, em média",
+    "playing.week": "{duration} nesta semana",
     "stats.totals.time": "Tempo de jogo",
     "stats.totals.sessions": "Sessões",
     "stats.totals.games": "Jogos",
@@ -414,6 +483,7 @@
     "stats.correct.minutes": "Tempo jogado",
     "stats.correct.save": "Salvar",
     "stats.correct.cancel": "Cancelar",
+    "tab.last.none": "Nenhuma sessão ainda",
     "files.picker.open": "Abrir um arquivo",
     "files.picker.save": "Salvar numa pasta",
     "files.picker.places": "Lugares",
@@ -754,16 +824,7 @@
                 true
               ]
             }
-          }
-        ]
-      },
-      {
-        "id": "appearance",
-        "label": {
-          "en-US": "Look",
-          "pt-BR": "Aparência"
-        },
-        "fields": [
+          },
           {
             "id": "appearance",
             "type": "select",
@@ -798,6 +859,178 @@
                 }
               }
             ]
+          },
+          {
+            "id": "hiddenGames",
+            "type": "text",
+            "label": {
+              "en-US": "Hidden from the cards",
+              "pt-BR": "Escondidos dos cartões"
+            },
+            "default": "",
+            "maxLength": 2000,
+            "shownWhen": {
+              "field": "hiddenGames",
+              "is": []
+            }
+          }
+        ]
+      },
+      {
+        "id": "notices",
+        "label": {
+          "en-US": "Notifications",
+          "pt-BR": "Notificações"
+        },
+        "fields": [
+          {
+            "id": "showNotices",
+            "type": "toggle",
+            "label": {
+              "en-US": "Notifications",
+              "pt-BR": "Notificações"
+            },
+            "description": {
+              "en-US": "A session's length, a low battery, a session's end and a failed save",
+              "pt-BR": "A duração de uma sessão, a bateria baixa, o fim de uma sessão e uma falha ao salvar"
+            },
+            "default": false
+          },
+          {
+            "id": "noticeDuration",
+            "type": "toggle",
+            "label": {
+              "en-US": "When a session reaches a length",
+              "pt-BR": "Quando uma sessão chega a uma duração"
+            },
+            "description": {
+              "en-US": "Once per session",
+              "pt-BR": "Uma vez por sessão"
+            },
+            "default": false,
+            "shownWhen": {
+              "field": "showNotices",
+              "is": [
+                true
+              ]
+            }
+          },
+          {
+            "id": "noticeDurationMinutes",
+            "type": "number",
+            "label": {
+              "en-US": "Session length (minutes)",
+              "pt-BR": "Duração da sessão (minutos)"
+            },
+            "description": {
+              "en-US": "How long a session runs before the notice",
+              "pt-BR": "Quanto uma sessão dura antes do aviso"
+            },
+            "default": 60,
+            "min": 15,
+            "max": 240,
+            "step": 15,
+            "shownWhen": [
+              {
+                "field": "showNotices",
+                "is": [
+                  true
+                ]
+              },
+              {
+                "field": "noticeDuration",
+                "is": [
+                  true
+                ]
+              }
+            ]
+          },
+          {
+            "id": "noticeBattery",
+            "type": "toggle",
+            "label": {
+              "en-US": "When the battery runs low in a game",
+              "pt-BR": "Quando a bateria fica baixa num jogo"
+            },
+            "description": {
+              "en-US": "Once per session, while it is not charging",
+              "pt-BR": "Uma vez por sessão, enquanto não carrega"
+            },
+            "default": false,
+            "shownWhen": {
+              "field": "showNotices",
+              "is": [
+                true
+              ]
+            }
+          },
+          {
+            "id": "noticeBatteryLevel",
+            "type": "number",
+            "label": {
+              "en-US": "Battery level (%)",
+              "pt-BR": "Nível da bateria (%)"
+            },
+            "description": {
+              "en-US": "The level that brings the notice",
+              "pt-BR": "O nível que traz o aviso"
+            },
+            "default": 20,
+            "min": 5,
+            "max": 50,
+            "step": 5,
+            "shownWhen": [
+              {
+                "field": "showNotices",
+                "is": [
+                  true
+                ]
+              },
+              {
+                "field": "noticeBattery",
+                "is": [
+                  true
+                ]
+              }
+            ]
+          },
+          {
+            "id": "noticeSummary",
+            "type": "toggle",
+            "label": {
+              "en-US": "When a session ends",
+              "pt-BR": "Quando uma sessão termina"
+            },
+            "description": {
+              "en-US": "Its time and the game's week so far",
+              "pt-BR": "O tempo dela e a semana do jogo até agora"
+            },
+            "default": false,
+            "shownWhen": {
+              "field": "showNotices",
+              "is": [
+                true
+              ]
+            }
+          },
+          {
+            "id": "noticeSaveFailed",
+            "type": "toggle",
+            "label": {
+              "en-US": "When a session cannot be saved",
+              "pt-BR": "Quando uma sessão não pode ser salva"
+            },
+            "description": {
+              "en-US": "Once, until a session is saved again",
+              "pt-BR": "Uma vez, até uma sessão ser salva de novo"
+            },
+            "default": false,
+            "shownWhen": {
+              "field": "showNotices",
+              "is": [
+                true
+              ]
+            }
           }
         ]
       },

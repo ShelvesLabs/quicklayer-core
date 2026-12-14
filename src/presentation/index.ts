@@ -1,12 +1,15 @@
 // The views every edition shares: the cards, the statistics page with each game's detail, the
-// panel's pieces, the display options, the art, the texts and the declared settings. React and
-// `@shelveslabs/ui` come from the edition.
+// panel and its pieces, the sections in the client's tabs, the display options, the art, the
+// texts and the declared settings. React and `@shelveslabs/ui` come from the edition.
+export * from "./additional";
 export * from "./art";
+export * from "./card-stop";
 export * from "./catalogs";
 export * from "./display";
 export * from "./en-us";
 export * from "./files";
 export * from "./game-detail";
+export * from "./hidden-games";
 export * from "./hooks";
 export * from "./names";
 export * from "./native";
@@ -15,8 +18,12 @@ export * from "./overlay-icons";
 export * from "./overlay-root";
 export * from "./overlay-styles";
 export * from "./panel";
+export * from "./panel-content";
 export * from "./playing-now";
 export * from "./pt-br";
+export * from "./sections";
 export * from "./settings";
 export * from "./stats-icons";
 export * from "./stats-page";
+export * from "./tab-sections";
+export { QUICKLAYER_ID } from "./theme";

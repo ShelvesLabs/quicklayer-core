@@ -1,6 +1,8 @@
+import { act } from "react";
 import { describe, expect, it } from "vitest";
 import { english } from "../../src/index";
 import {
+  createArt,
   type PlayingEngine,
   type PlayingNowFacts,
   PlayingNow,
@@ -9,6 +11,7 @@ import {
   viewsInEnglish,
 } from "../../src/presentation/index";
 import { MINUTE } from "../../src/shared/time";
+import { flush } from "../helpers";
 import { startedEngine } from "./kit";
 import { mount } from "./render";
 
@@ -22,6 +25,7 @@ const facts = (patch: Partial<PlayingNowFacts>): PlayingNowFacts => ({
     startUncertain: false,
   },
   weekPlace: 1,
+  weekMs: 42 * MINUTE,
   averageMs: null,
   battery: null,
   ...patch,
@@ -77,13 +81,43 @@ describe("playing now", () => {
     expect(lines).toEqual(["Battery: charging"]);
   });
 
-  it("draws the running game with its time under the block's title", async () => {
+  it("draws the running game as a wide card: its name, its time, the week's and the library's", async () => {
     const { engine } = await startedEngine();
     const name = engine.current()?.name ?? "";
-    const view = await mount(<PlayingNow engine={engine} t={viewsInEnglish} />);
-    expect(view.container.textContent).toContain("Now playing");
-    expect(view.container.textContent).toContain(name);
+    const view = await mount(
+      <PlayingNow engine={engine} t={viewsInEnglish} clientPlaytime={async () => 600} />,
+    );
+    await act(flush);
+    const card = view.container.querySelector(".sh-media-card");
+    expect(card?.getAttribute("data-sh-size")).toBe("featured");
+    expect(card?.querySelector(".sh-media-card__title")?.textContent).toBe(name);
+    expect(card?.querySelector(".sh-media-card__caption")?.textContent).toMatch(/so far$/);
+    const lines = card?.querySelector(".sh-media-card__desc")?.textContent ?? "";
+    expect(lines).toMatch(/ this week/);
+    expect(lines).toContain("In your library: 10 h on every device");
     await view.unmount();
+    await engine.dispose();
+  });
+
+  it("shows the game's wide art first, then its cover, from the art the reader knows", async () => {
+    const { engine } = await startedEngine();
+    const appId = engine.current()?.appId ?? 0;
+    const art = createArt({
+      source: {
+        read: async () => ({ capsule: ["cover.png"], icon: ["icon.png"], header: ["wide.png"] }),
+      },
+    });
+    const view = await mount(<PlayingNow engine={engine} t={viewsInEnglish} art={art} />);
+    await act(flush);
+    const image = () => view.container.querySelector("img")?.getAttribute("src");
+    expect(image()).toBe("wide.png");
+    act(() => art.missed(appId, "wide.png"));
+    await view.unmount();
+    const again = await mount(<PlayingNow engine={engine} t={viewsInEnglish} art={art} />);
+    await act(flush);
+    expect(again.container.querySelector("img")?.getAttribute("src")).toBe("cover.png");
+    await again.unmount();
+    art.dispose();
     await engine.dispose();
   });
 });

@@ -1,15 +1,17 @@
 // Ranks when the cards are drawn and on every change; asks for the art of the shown games once
 // per drawing.
-import { ShProvider } from "@shelveslabs/ui";
+import { type HostUiPort, ShProvider } from "@shelveslabs/ui";
 import { Component, useEffect } from "react";
 import { createStore, type Engine, type I18nView, type Store } from "../index";
 import type { Art, ArtMemory } from "./art";
+import type { CardActions, CardsFocus } from "./card-stop";
 import type { PresentationKey } from "./catalogs";
 import type { Display } from "./display";
 import { useStore, useTranslator } from "./hooks";
 import type { GameNames } from "./names";
 import { type Degraded, OverlayCards, shownCards } from "./overlay-cards";
 import { OVERLAY_CSS } from "./overlay-styles";
+import { QUICKLAYER_ID } from "./theme";
 
 /** What the arrangement needs from the engine: its read model and the cached ranking. */
 export type OverlayEngine = Pick<Engine, "state" | "rankNow">;
@@ -28,8 +30,9 @@ export interface OverlayCardRootProps {
   readonly art: OverlayArt;
   /** The active catalog's text; the arrangement re-renders when the language changes. */
   readonly i18n: I18nView<PresentationKey>;
-  /** Scopes the stylesheet to the edition's plugin. */
-  readonly pluginId: string;
+  /** The root's plugin id; the layer's rules and a theme's selectors expect `QUICKLAYER_ID`, the
+   *  default. */
+  readonly pluginId?: string;
   /** The UI library's stylesheet text, as the edition loads it. */
   readonly css?: string;
   /** The client's name for a game whose sessions have none. */
@@ -38,6 +41,12 @@ export interface OverlayCardRootProps {
   readonly onError?: (error: unknown) => void;
   /** The panel's reload, shared with `ReloadCards`: each one draws the cards anew. */
   readonly reload?: CardsReload;
+  /** What the user can do with each card; without them the cards cannot take the focus. */
+  readonly actions?: CardActions;
+  /** The way in the edition calls to move the focus to the cards. */
+  readonly focus?: CardsFocus;
+  /** The client's focus and menus, as the edition lends them. */
+  readonly ui?: HostUiPort;
 }
 
 /** Draws the cards anew from the panel, also after a drawing that failed twice. */
@@ -59,19 +68,24 @@ interface CardsTries {
   readonly broken: boolean;
   readonly tries: number;
   /** The reload these tries count from. */
-  readonly round: number;
+  readonly reloads: number;
 }
 
 // A drawing that throws would leave the edition's root empty for good: the cards are mounted
 // again once, and a second failure leaves them out until the next showing or a reload.
-class CardsBoundary extends Component<{ cards: OverlayCardRootProps; round: number }, CardsTries> {
-  state: CardsTries = { broken: false, tries: 0, round: this.props.round };
+class CardsBoundary extends Component<
+  { cards: OverlayCardRootProps; reloads: number },
+  CardsTries
+> {
+  state: CardsTries = { broken: false, tries: 0, reloads: this.props.reloads };
 
   static getDerivedStateFromProps(
-    props: { round: number },
+    props: { reloads: number },
     state: CardsTries,
   ): Partial<CardsTries> | null {
-    return props.round === state.round ? null : { broken: false, tries: 0, round: props.round };
+    return props.reloads === state.reloads
+      ? null
+      : { broken: false, tries: 0, reloads: props.reloads };
   }
 
   static getDerivedStateFromError(): Partial<CardsTries> {
@@ -84,9 +98,9 @@ class CardsBoundary extends Component<{ cards: OverlayCardRootProps; round: numb
   }
 
   render() {
-    const { broken, tries, round } = this.state;
+    const { broken, tries, reloads } = this.state;
     if (broken || tries > 1) return null;
-    return <LiveCards key={`${round}.${tries}`} {...this.props.cards} />;
+    return <LiveCards key={`${reloads}.${tries}`} {...this.props.cards} />;
   }
 }
 
@@ -107,7 +121,7 @@ function useOverlayResult(engine: OverlayEngine) {
  */
 export function OverlayCardRoot(props: OverlayCardRootProps) {
   const { count } = useStore((props.reload ?? NO_RELOADS).state);
-  return <CardsBoundary cards={props} round={count} />;
+  return <CardsBoundary cards={props} reloads={count} />;
 }
 
 function LiveCards(props: OverlayCardRootProps) {
@@ -128,7 +142,12 @@ function LiveCards(props: OverlayCardRootProps) {
   // with the panel; the arrangement's own rules travel in a style element of their own, so the
   // library's rules are not inserted a second time with them.
   return (
-    <ShProvider pluginId={props.pluginId} css={props.css} className="ql-root">
+    <ShProvider
+      pluginId={props.pluginId ?? QUICKLAYER_ID}
+      ui={props.ui}
+      css={props.css}
+      className="ql-root"
+    >
       <style>{OVERLAY_CSS}</style>
       <OverlayCards
         result={result}
@@ -138,6 +157,8 @@ function LiveCards(props: OverlayCardRootProps) {
         degraded={degraded}
         t={t}
         names={props.names}
+        actions={props.actions}
+        focus={props.focus}
       />
     </ShProvider>
   );

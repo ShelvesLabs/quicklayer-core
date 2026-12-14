@@ -1,10 +1,13 @@
-// The cards in the mode's layout, or one quiet note. Presentation only: no timers, input or
-// focus.
+// The cards in the mode's layout, or one quiet note. The running game's card leads the others:
+// wider in the stack, a row of its own above the grid, a taller first line in the list. Without
+// actions they are inert, as in a preview; with them each card is a focus stop.
 import { ShOverlayCard } from "@shelveslabs/ui";
+import { ShScrollingText } from "@shelveslabs/ui/scrolling-text";
 import type { CSSProperties } from "react";
 import { type ContextCard, explain, type RankResult, type Translate } from "../index";
 import type { ArtMemory, GameArt } from "./art";
 import { chainKey, useArtChain } from "./art-chain";
+import { type CardActions, type CardsFocus, CardStop } from "./card-stop";
 import { type PresentationKey, viewsInEnglish } from "./catalogs";
 import {
   capacity,
@@ -59,6 +62,10 @@ export interface OverlayCardsProps {
   readonly t?: Translate<PresentationKey>;
   /** The client's name for a game whose sessions have none. */
   readonly names?: GameNames;
+  /** What the user can do with each card; without them the cards are inert. */
+  readonly actions?: CardActions;
+  /** The way in to the first card. */
+  readonly focus?: CardsFocus;
 }
 
 interface IconProps {
@@ -89,8 +96,13 @@ function Icon(props: IconProps) {
   return <ArtIcon key={chainKey(props.candidates)} {...props} />;
 }
 
-function cardClass(card: ContextCard, icons: boolean): string {
-  return ["ql-card", icons && "ql-card--icon", card.kind === "current" && "ql-card--current"]
+function cardClass(card: ContextCard, icons: boolean, lead: boolean): string {
+  return [
+    "ql-card",
+    icons && "ql-card--icon",
+    card.kind === "current" && "ql-card--current",
+    lead && "ql-card--lead",
+  ]
     .filter(Boolean)
     .join(" ");
 }
@@ -103,26 +115,52 @@ interface CardProps {
   readonly memory?: ArtMemory;
   readonly t: Translate<PresentationKey>;
   readonly names?: GameNames;
+  readonly lead?: boolean;
+  readonly first?: boolean;
+  readonly actions?: CardActions;
+  readonly focus?: CardsFocus;
 }
 
 function Card(props: CardProps) {
+  const { card, actions, t } = props;
+  const className = cardClass(card, props.icons, props.lead === true);
+  if (!actions)
+    return <ShOverlayCard className={className}>{<CardBody {...props} />}</ShOverlayCard>;
+  return (
+    <CardStop
+      card={card}
+      actions={actions}
+      title={gameName(card, t, props.names)}
+      className={className}
+      focus={props.focus}
+      first={props.first === true}
+      t={t}
+    >
+      <CardBody {...props} />
+    </CardStop>
+  );
+}
+
+function CardBody(props: CardProps) {
   const { card, kind, t } = props;
   const candidates = (kind && props.art?.[kind]) || NONE;
   return (
-    <ShOverlayCard className={cardClass(card, props.icons)}>
-      <span className="ql-card__body">
-        {props.icons ? (
-          <Icon card={card} candidates={candidates} kind={kind ?? "type"} memory={props.memory} />
-        ) : null}
-        <span className="ql-card__text">
-          <span className="sh-overlay-card__title ql-card__title">
-            {card.kind === "current" ? t("overlay.card.current") : t("overlay.card.recent")}
-          </span>
-          <span className="ql-card__name">{gameName(card, t, props.names)}</span>
-          <span className="ql-card__why">{explain(card.evidence, card.place, t)}</span>
+    <span className="ql-card__body">
+      {props.icons ? (
+        <Icon card={card} candidates={candidates} kind={kind ?? "type"} memory={props.memory} />
+      ) : null}
+      <span className="ql-card__text">
+        <span className="sh-overlay-card__title ql-card__title">
+          {card.kind === "current" ? t("overlay.card.current") : t("overlay.card.recent")}
         </span>
+        <ShScrollingText className="ql-card__name">
+          {gameName(card, t, props.names)}
+        </ShScrollingText>
+        <ShScrollingText className="ql-card__why">
+          {explain(card.evidence, card.place, t)}
+        </ShScrollingText>
       </span>
-    </ShOverlayCard>
+    </span>
   );
 }
 
@@ -155,12 +193,21 @@ export function shownCards(result: RankResult, display: DisplayOptions): readonl
   return result.cards.slice(0, capacity(display));
 }
 
-/** The container's data attributes. The grid's rows and columns follow the number of cards, not
- *  its size. */
-function modeAttributes(display: DisplayOptions, count: number) {
+/** The running game's card, when it is shown, and the cards after it. */
+function splitLead(cards: readonly ContextCard[]) {
+  const [first, ...others] = cards;
+  return first?.kind === "current" ? { lead: first, rest: others } : { lead: null, rest: cards };
+}
+
+/** The container's data attributes. The grid's rows and columns follow the number of cards under
+ *  the leading one, not its size. */
+function modeAttributes(display: DisplayOptions, cards: readonly ContextCard[]) {
+  const { lead, rest } = splitLead(cards);
+  const count = cards.length;
   const grid: Partial<ReturnType<typeof gridAttributes>> =
-    display.mode === "grid" ? gridAttributes(display, count) : {};
+    display.mode === "grid" ? gridAttributes(display, rest.length) : {};
   return {
+    "data-ql-lead": lead ? "on" : undefined,
     "data-ql-mode": display.mode,
     "data-ql-grid": grid.size,
     "data-ql-rows": grid.rows,
@@ -200,18 +247,23 @@ export function OverlayCards(props: OverlayCardsProps) {
     <div
       className="ql-slot"
       data-ql-state={quiet ? "quiet" : "cards"}
-      {...modeAttributes(display, cards.length)}
+      {...modeAttributes(display, cards)}
       data-ql-layout={props.layout}
-      inert
+      data-ql-focus={props.actions ? "on" : undefined}
+      inert={!props.actions}
     >
       <div className="ql-items">
         {quiet ? (
           <Quiet text={quietText(result, degraded, t)} t={t} />
         ) : (
-          cards.map((card) => (
+          cards.map((card, i) => (
             <Card
               key={card.appId}
               card={card}
+              lead={i === 0 && card.kind === "current"}
+              first={i === 0}
+              actions={props.actions}
+              focus={props.focus}
               icons={display.icons}
               kind={kind}
               art={art[card.appId]}

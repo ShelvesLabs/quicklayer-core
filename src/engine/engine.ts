@@ -762,6 +762,7 @@ export function createEngine(options: EngineOptions): Engine {
             tzOffsetMin: clock.tzOffsetMin(now),
             ...options.ranker,
             showCurrent: settings.showCurrentSession,
+            hidden: settings.hiddenGames,
           },
         );
       });

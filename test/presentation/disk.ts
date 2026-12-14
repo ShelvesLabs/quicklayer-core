@@ -1,5 +1,5 @@
 import type { ShFolder } from "@shelveslabs/ui/file-picker";
-import type { HistoryFiles } from "../../src/presentation/index";
+import type { FolderFiles, PickedFiles } from "../../src/presentation/index";
 
 const HOME = "/home/deck";
 const DOWNLOADS = `${HOME}/Downloads`;
@@ -27,7 +27,7 @@ export function folderDisk(seed: Record<string, string> = {}) {
     ],
   });
   const folders: Record<string, () => ShFolder> = { [HOME]: home, [DOWNLOADS]: downloads };
-  const files: HistoryFiles = {
+  const files: FolderFiles = {
     folder: async (path) => named(path),
     read: async (path) => folders[named(path)]?.(),
     async saveText({ folder, name, text }) {
@@ -44,6 +44,35 @@ export function folderDisk(seed: Record<string, string> = {}) {
     },
   };
   return { files, asked };
+}
+
+/** A host that picks the files itself: it saves under the name suggested and opens `picked`, or
+ *  answers that the user closed its picker while `closing`. */
+export function hostDisk(picked = "") {
+  const asked: string[] = [];
+  const kept = new Map<string, string>();
+  let closing = false;
+  const cancelled = { ok: false, reason: "cancelled", message: "Closed" } as const;
+  const files: PickedFiles = {
+    async saveText({ suggestedName, text }) {
+      asked.push(`save ${suggestedName}`);
+      if (closing) return cancelled;
+      kept.set(suggestedName, text);
+      return { ok: true, name: suggestedName };
+    },
+    async openText({ accept }) {
+      asked.push(`open ${accept.join(" ")}`);
+      if (closing) return cancelled;
+      const text = kept.get(picked);
+      return text === undefined
+        ? { ok: false, reason: "failed", message: "That file is gone." }
+        : { ok: true, text };
+    },
+  };
+  const close = (next: boolean) => {
+    closing = next;
+  };
+  return { files, asked, kept, close };
 }
 
 /** The row of the folder on show with this name. */

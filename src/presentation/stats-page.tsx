@@ -41,15 +41,21 @@ import { type ClientPlaytime, CorrectView, dayLabel, GameDetailView } from "./ga
 import { useStore, useTranslator } from "./hooks";
 import { type GameNames, gameName } from "./names";
 import { PeriodIcon } from "./stats-icons";
+import { IN, QUICKLAYER_ID, tokens } from "./theme";
 
 type Translate = TranslateOf<PresentationKey>;
 
 /** The page's own rules, beside the UI library's stylesheet: a level below the first keeps the
  *  page's full height, and each game's picture its box. */
-const STATS_CSS = `
-:where([data-sh-plugin]) .ql-level{height:100%}
-:where([data-sh-plugin]) .ql-game-art{display:block;flex:0 0 auto;width:32px;height:32px;border-radius:var(--sh-radius-sm);object-fit:cover;background:var(--sh-surface-raised)}
-:where([data-sh-plugin]) .ql-game-art--capsule{height:48px}
+export const STATS_CSS = `${tokens(`
+--ql-game-art-size:32px;
+--ql-game-art-capsule-height:48px;
+--ql-game-art-radius:var(--ql-radius-sm);
+--ql-game-art-bg:var(--ql-surface-raised);
+`)}
+${IN} .ql-level{height:100%}
+${IN} .ql-game-art{display:block;flex:0 0 auto;width:var(--ql-game-art-size);height:var(--ql-game-art-size);border-radius:var(--ql-game-art-radius);object-fit:cover;background:var(--ql-game-art-bg)}
+${IN} .ql-game-art--capsule{height:var(--ql-game-art-capsule-height)}
 `;
 
 /** What the page needs from the engine: the read model, its cached reads and the correction. */
@@ -64,8 +70,9 @@ export interface StatsPageProps {
   readonly engine: StatsEngine;
   /** The active catalog's text; the page re-renders when the language changes. */
   readonly i18n: I18nView<PresentationKey>;
-  /** Scopes the stylesheet to the edition's plugin. */
-  readonly pluginId: string;
+  /** The root's plugin id; the page's rules and a theme's selectors expect `QUICKLAYER_ID`, the
+   *  default. */
+  readonly pluginId?: string;
   /** The product's name, for the page's title. */
   readonly name: string;
   /** The host's UI port; the page draws with the UI library's defaults without it. */
@@ -80,6 +87,8 @@ export interface StatsPageProps {
   readonly names?: GameNames;
   /** The games' art beside their names; empty boxes without it. */
   readonly art?: PageArt;
+  /** The game whose detail the page opens on, read when it opens; back from it leaves the page. */
+  readonly game?: number;
 }
 
 /** A game's name as the page writes it. */
@@ -255,6 +264,14 @@ function asOf(at: number, tag: string): string {
   return new Intl.DateTimeFormat(tag, { hour: "numeric", minute: "2-digit" }).format(at);
 }
 
+/** The game whose detail is shown; back from it goes to the list, or out of the page when the
+ *  page opened on it. */
+function useShownGame(start: number | undefined, goBack: () => void) {
+  const [game, openGame] = useState<number | null>(start ?? null);
+  const leaveGame = start === undefined ? () => openGame(null) : goBack;
+  return { game, openGame, leaveGame };
+}
+
 /**
  * The statistics page: a period's totals and games, each game's detail and the correction of a session.
  */
@@ -271,7 +288,7 @@ export function StatsPage(props: StatsPageProps) {
     return { from: today - 6, to: today };
   });
   const scope = useShownScope(engine);
-  const [game, setGame] = useState<number | null>(null);
+  const { game, openGame, leaveGame } = useShownGame(props.game, props.goBack);
   const [correcting, setCorrecting] = useState<Session | null>(null);
   const tabIds: Tab[] = [
     ...STATS_PERIODS.filter((id) => id !== "quarter" || retentionDays >= 90),
@@ -313,7 +330,12 @@ export function StatsPage(props: StatsPageProps) {
       </ShPageShell>
     );
     return (
-      <ShProvider pluginId={props.pluginId} ui={props.ui} surface="page" css={props.css}>
+      <ShProvider
+        pluginId={props.pluginId ?? QUICKLAYER_ID}
+        ui={props.ui}
+        surface="page"
+        css={props.css}
+      >
         <style>{STATS_CSS}</style>
         <Level nested={!withTabs} onBack={onBack}>
           {page}
@@ -337,7 +359,7 @@ export function StatsPage(props: StatsPageProps) {
     }
     return shell(
       title,
-      () => setGame(null),
+      leaveGame,
       <GameDetailView
         accounts={<AccountChoice engine={engine} t={t} />}
         detail={detail}
@@ -368,7 +390,7 @@ export function StatsPage(props: StatsPageProps) {
         />
       ) : null}
       <Totals engine={engine} summary={summary} span={span} scope={scope} t={t} />
-      <Games games={summary.games} named={named} art={props.art} t={t} onOpen={setGame} />
+      <Games games={summary.games} named={named} art={props.art} t={t} onOpen={openGame} />
       <ShFocusable className="sh-focusable" focusable>
         <ShSection note={t("stats.asof", { time: asOf(summary.asOf, tag) })} />
       </ShFocusable>

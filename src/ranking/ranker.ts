@@ -32,6 +32,8 @@ export interface RankerOptions {
   readonly maxCards: number;
   /** Whether the running game's card comes first. */
   readonly showCurrent: boolean;
+  /** Games never given a card, by app id. */
+  readonly hidden: readonly number[];
   /** The lowest score, from 0 to 1, a card needs. */
   readonly minScore: number;
   /** Evidence needed in 30 days: this many sessions and this much active time... */
@@ -60,6 +62,7 @@ export const DEFAULT_RANKER_OPTIONS: RankerOptions = {
   // The largest capacity of the card layouts (the grid of six); smaller ones show a prefix.
   maxCards: 6,
   showCurrent: true,
+  hidden: [],
   minScore: 0.3,
   minSessions: 2,
   minActiveMs: 30 * MINUTE,
@@ -465,16 +468,21 @@ function claimName(key: string | null, names: Set<string>): boolean {
   return true;
 }
 
+/** The running game's card, unless it is turned off or the game is hidden. */
+function leading(input: RankInput, aggregates: readonly GameAggregate[], o: RankerOptions) {
+  const current = o.showCurrent && o.maxCards > 0 ? currentCard(input.open, aggregates) : null;
+  return current && !o.hidden.includes(current.appId) ? [current] : [];
+}
+
 /** Ranks the history into at most `maxCards` cards, or an empty state when evidence is thin. */
 export function rank(input: RankInput, options: Partial<RankerOptions> = {}): RankResult {
   const o = { ...DEFAULT_RANKER_OPTIONS, ...options };
   const aggregates = aggregate(input.sessions, input.now, o, input.daily);
-  const cards: ContextCard[] = [];
-  const current = o.showCurrent ? currentCard(input.open, aggregates) : null;
-  if (current && o.maxCards > 0) cards.push(current);
+  const cards = leading(input, aggregates, o);
+  const hidden = new Set(o.hidden);
   const suppressed = fill(
     cards,
-    candidates(aggregates, new Set(cards.map((c) => c.appId)), input.now, o),
+    candidates(aggregates, new Set([...hidden, ...cards.map((c) => c.appId)]), input.now, o),
     input.now,
     o,
   );

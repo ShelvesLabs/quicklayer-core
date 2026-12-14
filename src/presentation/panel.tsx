@@ -1,16 +1,19 @@
-// The panel's pieces every edition draws: the capture line, the statistics row, every declared
-// setting (written through the edition's settings), the privacy actions and the history's file.
-// Each edition assembles its panel from them; the cards never live there.
+// The panel's pieces: the capture line, the statistics row, the declared settings in sections that
+// fold (written through the edition's settings) and the history with its rules, its files, its
+// restore points and its deletion. `PanelContent` puts them together; the cards never live there.
 import {
   type HostUiPort,
   pickLocalizedText,
+  ShActionGroup,
   ShButton,
   ShConfirm,
   type ShDeclaredSection,
   ShDeclaredSetting,
   ShNavRow,
+  ShRow,
   ShSection,
   ShSegmented,
+  type ShSectionMemory,
   type ShSettingsDeclaration,
   type ShSettingsPort,
   type ShState,
@@ -18,31 +21,29 @@ import {
   ShToggleRow,
   ShValueRow,
   useShConfirm,
-  useShShownSections,
 } from "@shelveslabs/ui";
 import { Fragment, useEffect, useState } from "react";
-import type {
-  CaptureState,
-  Engine,
-  EngineState,
-  ImportOutcome,
-  LeaseState,
-  Store,
-  Translate as TranslateOf,
-} from "../index";
 import {
-  BackupActions,
-  type BackupEngine,
-  NoRestorePoint,
-  RecoveryOffer,
-  RestorePoints,
-} from "./backup";
+  type CaptureState,
+  type Engine,
+  type EngineState,
+  type ImportOutcome,
+  KEEP_ALL_DAYS,
+  type LeaseState,
+  type Store,
+  type Translate as TranslateOf,
+} from "../index";
+import { BackupActions, type BackupEngine, NoRestorePoint, RestorePoints } from "./backup";
 import type { PresentationKey } from "./catalogs";
 import { CARD_MODES, type CardMode, type Display } from "./display";
 import { useFileDialog } from "./file-dialog";
 import type { HistoryFiles } from "./files";
+import { HiddenGames } from "./hidden-games";
 import { useStore } from "./hooks";
+import type { GameNames } from "./names";
 import type { CardsReload } from "./overlay-root";
+import { OpenFileIcon, SaveFileIcon } from "./panel-icons";
+import { Section } from "./sections";
 
 type Translate = TranslateOf<PresentationKey>;
 
@@ -111,15 +112,6 @@ function ModeChoice(props: { settings: PanelSettings; display: PanelDisplay; t: 
   );
 }
 
-interface SettingsProps {
-  readonly settings: PanelSettings;
-  readonly display: PanelDisplay;
-  readonly locale: string;
-  readonly t: Translate;
-  /** The history whose size is shown beside how long it is kept; left out, no size. */
-  readonly history?: Pick<Engine, "state">;
-}
-
 /** The declared field after which the history's size is shown. */
 const SIZE_AFTER = "retentionDays";
 
@@ -142,19 +134,19 @@ function HistorySize(props: { history: Pick<Engine, "state">; locale: string; t:
   );
 }
 
-/** One manifest section, with only the fields shown now; the one holding the mode puts the
- *  choice at the end of its title line. */
-function DeclaredSection(props: SettingsProps & { section: ShDeclaredSection }) {
-  const { settings, section, locale } = props;
-  const hasMode = section.fields.some((field) => field.id === MODE_FIELD);
+/** A declared section's fields shown now, the mode choice left to the header. */
+function DeclaredFields(props: {
+  section: ShDeclaredSection;
+  settings: PanelSettings;
+  locale: string;
+  t: Translate;
+  /** The history whose size is shown beside how long it is kept. */
+  history?: Pick<Engine, "state">;
+}) {
+  const { settings, locale } = props;
   return (
-    <ShSection
-      title={pickLocalizedText(section.label, locale)}
-      headerControl={
-        hasMode ? <ModeChoice settings={settings} display={props.display} t={props.t} /> : undefined
-      }
-    >
-      {section.fields
+    <>
+      {props.section.fields
         .filter((field) => field.id !== MODE_FIELD)
         .map((field) => (
           <Fragment key={field.id}>
@@ -170,21 +162,47 @@ function DeclaredSection(props: SettingsProps & { section: ShDeclaredSection }) 
             ) : null}
           </Fragment>
         ))}
-    </ShSection>
+    </>
   );
 }
 
-/** Every declared setting, in the manifest's sections and order. A field that means nothing with
- *  the values chosen now is left out, and a section left with none goes too. */
-export function DeclaredSettings(props: SettingsProps) {
-  const { declaration, port } = props.settings;
-  const sections = useShShownSections(declaration, port);
+/** The cards' section, which starts open and lists the hidden games. */
+const CARDS = "cards";
+
+/** One manifest section that folds, with only the fields shown now; the one holding the mode puts
+ *  the choice at the end of its header, where it is reached while closed too. A section down to
+ *  one row draws it alone, without folding. */
+export function DeclaredSection(props: {
+  section: ShDeclaredSection;
+  settings: PanelSettings;
+  display: PanelDisplay;
+  sections: ShSectionMemory;
+  locale: string;
+  t: Translate;
+  /** The client's names for the hidden games. */
+  names?: GameNames;
+}) {
+  const { settings, section } = props;
+  const hasMode = section.fields.some((field) => field.id === MODE_FIELD);
+  const fields = (
+    <DeclaredFields section={section} settings={settings} locale={props.locale} t={props.t} />
+  );
+  if (section.fields.filter((field) => field.id !== MODE_FIELD).length === 1) return fields;
   return (
-    <>
-      {sections.map((section) => (
-        <DeclaredSection key={section.id} {...props} section={section} />
-      ))}
-    </>
+    <Section
+      id={section.id}
+      title={pickLocalizedText(section.label, props.locale)}
+      sections={props.sections}
+      initialOpen={section.id === CARDS}
+      after={
+        hasMode ? <ModeChoice settings={settings} display={props.display} t={props.t} /> : undefined
+      }
+    >
+      {fields}
+      {section.id === CARDS ? (
+        <HiddenGames settings={settings} names={props.names} t={props.t} />
+      ) : null}
+    </Section>
   );
 }
 
@@ -243,7 +261,7 @@ function importText(outcome: Exclude<ImportOutcome, "no-restore-point">, t: Tran
   return lines.join(t("explanation.separator"));
 }
 
-/** Saves the history to a file and reads one back, each through the picker. */
+/** Saves the history to a file and reads one back, each through the picker, from one row. */
 function HistoryFile(props: {
   engine: PanelEngine;
   files: HistoryFiles;
@@ -277,12 +295,31 @@ function HistoryFile(props: {
   };
   return (
     <>
-      <ShButton shape="wide" disabled={!props.ready} onActivate={() => void save()}>
-        {t("panel.export.button")}
-      </ShButton>
-      <ShButton shape="wide" disabled={!props.ready} onActivate={() => void open()}>
-        {t("panel.import.button")}
-      </ShButton>
+      <ShRow
+        label={t("panel.file.label")}
+        description={t("panel.file.description")}
+        after={
+          <ShActionGroup
+            compact
+            actions={[
+              {
+                id: "save",
+                icon: <SaveFileIcon />,
+                label: t("panel.export.button"),
+                disabled: !props.ready,
+                onActivate: () => void save(),
+              },
+              {
+                id: "open",
+                icon: <OpenFileIcon />,
+                label: t("panel.import.button"),
+                disabled: !props.ready,
+                onActivate: () => void open(),
+              },
+            ]}
+          />
+        }
+      />
       {picker.inline}
       {stopped === null ? null : (
         <NoRestorePoint t={t} onContinue={() => void merge(stopped, true)} />
@@ -358,43 +395,72 @@ export function ReloadCards(props: { reload: CardsReload; t: Translate }) {
   );
 }
 
-/** What the privacy section draws from. */
-export interface PrivacySectionProps {
+/** The retention as the closed History header says it: days, whole years, or everything. */
+export function retentionText(days: number, t: Translate): string {
+  if (days >= KEEP_ALL_DAYS) return t("panel.history.all");
+  if (days % 365 === 0) return t("panel.history.years", { count: days / 365 });
+  return t("panel.history.days", { count: days });
+}
+
+/** Pauses the capture or resumes it. */
+export function PauseRow(props: { engine: Pick<Engine, "state" | "setPaused">; t: Translate }) {
+  const { t } = props;
+  const { paused } = useStore(props.engine.state);
+  return (
+    <ShToggleRow
+      label={t("panel.pause.label")}
+      description={t("panel.pause.description")}
+      checked={paused}
+      onChange={(next) => void props.engine.setPaused(next)}
+    />
+  );
+}
+
+/** What the History section draws from. */
+export interface HistorySectionProps {
   /** The history and its actions. */
   readonly engine: PanelEngine;
   /** The product's name, in the delete confirmation. */
   readonly name: string;
+  /** Which sections are open. */
+  readonly sections: ShSectionMemory;
+  /** The declared history rules and the settings they are written through; without them the
+   *  section starts at the pause. */
+  readonly rules?: { readonly section: ShDeclaredSection; readonly settings: PanelSettings };
   /** Absent where files cannot be saved or opened: no export, import or backup action is drawn. */
   readonly files?: HistoryFiles;
-  /** The language dates are written in; the runtime's when left out. */
-  readonly locale?: string;
+  /** The language dates are written in. */
+  readonly locale: string;
   /** Translates the views' keys. */
   readonly t: Translate;
 }
 
-/** Pause, where the history is kept, the history's file, the full backup, the restore points and
- *  the deletion. */
-export function PrivacySection(props: PrivacySectionProps) {
-  const { t, locale } = props;
+/** The history's rules first, then the pause, where it is kept, its file, the full backup, the
+ *  restore points and, last and apart, the deletion. Closed, the header says how long it is
+ *  kept. */
+export function HistorySection(props: HistorySectionProps) {
+  const { t, locale, rules } = props;
   const engine = useStore(props.engine.state);
   return (
-    <ShSection title={t("panel.privacy.title")} note={t("panel.privacy.note")}>
-      <RecoveryOffer engine={props.engine} locale={locale} t={t} />
-      <ShToggleRow
-        label={t("panel.pause.label")}
-        description={t("panel.pause.description")}
-        checked={engine.paused}
-        onChange={(paused) => void props.engine.setPaused(paused)}
-      />
-      <ShValueRow label={t("panel.storage.label")} value={storageText(engine, t)} />
-      {props.files ? (
-        <>
-          <HistoryFile engine={props.engine} files={props.files} ready={engine.ready} t={t} />
-          <BackupActions engine={props.engine} files={props.files} locale={locale} t={t} />
-        </>
-      ) : null}
-      <RestorePoints engine={props.engine} locale={locale} t={t} />
-      <PurgeControl engine={props.engine} name={props.name} t={t} />
-    </ShSection>
+    <Section
+      id="history"
+      title={rules ? pickLocalizedText(rules.section.label, locale) : t("panel.history.title")}
+      sections={props.sections}
+      summary={retentionText(engine.retentionDays, t)}
+    >
+      <ShSection note={t("panel.privacy.note")}>
+        {rules ? <DeclaredFields {...rules} locale={locale} t={t} history={props.engine} /> : null}
+        <PauseRow engine={props.engine} t={t} />
+        <ShValueRow label={t("panel.storage.label")} value={storageText(engine, t)} />
+        {props.files ? (
+          <>
+            <HistoryFile engine={props.engine} files={props.files} ready={engine.ready} t={t} />
+            <BackupActions engine={props.engine} files={props.files} locale={locale} t={t} />
+          </>
+        ) : null}
+        <RestorePoints engine={props.engine} locale={locale} t={t} />
+        <PurgeControl engine={props.engine} name={props.name} t={t} />
+      </ShSection>
+    </Section>
   );
 }

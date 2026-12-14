@@ -1,6 +1,7 @@
 // Whose play the statistics show: the account signed in now first, the others the history knows
 // by the order they first played, every account last. The ids are opaque: another account goes by
 // the name it had while signed in here, or by a number. A history of one account shows all play.
+// The panel and the pages share the one choice the engine keeps.
 import { type ShChoiceOption, ShDropdownRow, ShSection } from "@shelveslabs/ui";
 import type { AccountScope, Engine, Translate as TranslateOf } from "../index";
 import type { PresentationKey } from "./catalogs";
@@ -66,21 +67,29 @@ export function useShownScope(engine: AccountChoiceEngine): AccountScope {
   return shownScope(scope, account, engine.accounts());
 }
 
-/** Draws nothing while the history has play of one account or none. */
-export function AccountChoice(props: { engine: AccountChoiceEngine; t: Translate }) {
+/** The choice as one row, for the panel's top: the same kept value the pages read. Draws nothing
+ *  while the history has play of one account or none. */
+export function AccountRow(props: { engine: AccountChoiceEngine; t: Translate }) {
   const { engine, t } = props;
   const scope = useShownScope(engine);
   if (engine.accounts().length < 2) return null;
-  const options = accountOptions(engine, t);
+  return (
+    <ShDropdownRow
+      label={t("stats.scope.label")}
+      menuTitle={t("stats.scope.label")}
+      options={accountOptions(engine, t)}
+      value={choiceValue(scope)}
+      onChange={(value) => void engine.chooseScope(scopeOf(value))}
+    />
+  );
+}
+
+/** The choice in a section of its own, as the pages draw it. */
+export function AccountChoice(props: { engine: AccountChoiceEngine; t: Translate }) {
+  if (props.engine.accounts().length < 2) return null;
   return (
     <ShSection>
-      <ShDropdownRow
-        label={t("stats.scope.label")}
-        menuTitle={t("stats.scope.label")}
-        options={options}
-        value={choiceValue(scope)}
-        onChange={(value) => void engine.chooseScope(scopeOf(value))}
-      />
+      <AccountRow {...props} />
     </ShSection>
   );
 }

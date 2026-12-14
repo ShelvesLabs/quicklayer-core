@@ -21,6 +21,7 @@ export * from "./history/store";
 export * from "./i18n/i18n";
 export * from "./i18n/translate";
 export * from "./native/native";
+export * from "./native/tab-sections";
 export * from "./notices/notices";
 export * from "./platform";
 export * from "./ranking/ranker";

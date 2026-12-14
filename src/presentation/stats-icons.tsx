@@ -1,24 +1,7 @@
 // The drawings of the page's period tabs.
 import type { ReactNode } from "react";
 import type { StatsPeriod } from "../index";
-
-function Svg(props: { children: ReactNode }) {
-  return (
-    <svg
-      className="sh-icon"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      focusable="false"
-    >
-      {props.children}
-    </svg>
-  );
-}
+import { Svg } from "./drawing";
 
 const PERIOD_PATHS: Record<StatsPeriod | "range", ReactNode> = {
   today: (
