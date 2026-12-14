@@ -149,13 +149,15 @@ outside the history, its exports and its backups, as the UI library's section me
 `panel-sections`. `ReloadCards` draws the cards anew through the `createCardsReload` the edition
 also hands to `OverlayCardRoot`.
 
-With `actions`, `OverlayCardRoot` makes each card a focus stop: A opens the game's detail, the
-options button offers the detail, the game's page, playing or going back to it, and hiding it from
-the cards; Right and B call `onLeave`. The game's page and play are optional, and the menu leaves
-out the ones the edition does not bind. The edition calls `focusCards()` to bring the focus over.
-The game's name and the reason take one line each, and move to show the rest while the card has the
-focus. `StatsPage` opens on one game's detail with `game`, and back from it leaves the page. The
-hidden games are a declared setting (`hideGame`), listed in Cards with the way to show each again.
+`OverlayCardRoot` draws the cards on the UI library's card layer, filling the root the edition gives
+them. With `actions`, each card is a focus stop: A opens the game's detail, the options button
+offers the detail, the game's page, playing or going back to it, and hiding it from the cards; B,
+and Right from a card on the arrangement's right edge, call `onLeave`, and the other directions stay
+among the cards. The game's page and play are optional, and the menu leaves out the ones the edition
+does not bind. The edition calls `focusCards()` to bring the focus over. The game's name and the
+reason take one line each, and move to show the rest while the card has the focus. `StatsPage` opens
+on one game's detail with `game`, and back from it leaves the page. The hidden games are a declared
+setting (`hideGame`), listed in Cards with the way to show each again.
 
 The native integrations are a section in three of the client's tabs: the running game in the
 performance tab, the last session with the notices' switches under the notifications and the
@@ -167,7 +169,9 @@ the copy that records play.
 The core's stylesheets, for the cards beside the Quick Access menu, the statistics page and the
 running game's card in the panel, draw every colour and size through a `--ql-*` token. The tokens
 are set under `:where(:root)`, with no specificity, so a theme that sets one on `:root` wins; the
-first group follows the UI library's `--sh-*` tokens. The rules are scoped to
+first group follows the UI library's `--sh-*` tokens. The cards are the UI library's card layer
+(`@shelveslabs/ui/card-layer`), and `.ql-layer` sets the layer's `--sh-layer-*` tokens from its
+own, so the `--ql-*` ones below reach them. The rules are scoped to
 `:where([data-sh-plugin="io.github.shelveslabs.quicklayer"])` (`QUICKLAYER_ID`), the id
 `OverlayCardRoot` and `StatsPage` give their root by default and the panel's root is expected to
 carry, so a theme can reach each part by its class.
@@ -197,7 +201,7 @@ carry, so a theme can reach each part by its class.
 | `--ql-fs-md` | the library's medium font size |
 | `--ql-fs-lg` | the library's large font size |
 | `--ql-pad-x` | the library's row padding at the sides |
-| `--ql-gap` | the space around the list and the grid, and between the grid's blocks |
+| `--ql-gap` | the space around the list and the grid, and between the grid's blocks (`--sh-layer-gap`) |
 | `--ql-items-gap` | the space between the stack's cards |
 | `--ql-stack-width` | the stack's width |
 | `--ql-list-width` | the list's width |
@@ -206,24 +210,17 @@ carry, so a theme can reach each part by its class.
 | `--ql-wide-width` | the cards' width in the 1080p layout |
 | `--ql-wide-gap` | the space between cards in the 1080p layout |
 | `--ql-layer-bg` | the native list's block behind its cards |
-| `--ql-layer-radius` | that block's corner |
+| `--ql-layer-bg-clean` | that block in the clean look, none |
 | `--ql-layer-pad` | that block's padding |
-| `--ql-layer-shadow` | that block's shadow |
 | `--ql-card-bg` | a card's background |
 | `--ql-card-bg-clean` | a card's background in the clean look |
 | `--ql-card-radius` | a card's corner |
 | `--ql-card-pad` | a card's padding |
-| `--ql-card-grid-pad` | a grid block's padding |
-| `--ql-card-shadow` | a card's shadow |
+| `--ql-card-shadow` | a card's shadow, and the native list block's |
+| `--ql-card-shadow-clean` | a card's shadow in the clean look: none but the running game's |
 | `--ql-card-focus-scale` | the scale of the card that has the focus |
-| `--ql-card-gap` | the space between a card's art and its text |
-| `--ql-text-gap` | the space between a card's lines |
 | `--ql-name-color` | a game's name |
-| `--ql-name-size` | a game's name size |
-| `--ql-name-size-wide` | a game's name size on a card 320 px wide or more |
 | `--ql-why-color` | the reason under a game's name |
-| `--ql-why-size` | the reason's size |
-| `--ql-why-leading` | the reason's line height |
 | `--ql-icon` | the art's size in the stack |
 | `--ql-icon-radius` | the art's corner |
 | `--ql-icon-list` | the art's size in the list |
@@ -233,23 +230,14 @@ carry, so a theme can reach each part by its class.
 | `--ql-icon-beside` | the art's size in a grid block with the text beside |
 | `--ql-type-bg` | the card type's icon background, shown without art |
 | `--ql-type-color` | the card type's icon |
-| `--ql-list-card-bg` | a list row's background |
-| `--ql-list-card-pad` | a list row's padding |
 | `--ql-list-text-shadow` | a list row's text shadow outside the native block |
 | `--ql-list-divider` | the line between list rows |
-| `--ql-dense-gap` | the space between crowded cards |
-| `--ql-dense-pad-y` | a crowded card's top and bottom padding |
 | `--ql-block-max` | a grid block's largest size |
 | `--ql-lead-accent` | the running game's title |
 | `--ql-lead-bg` | the running game's row in the list |
-| `--ql-lead-radius` | that row's corner |
-| `--ql-lead-shadow` | the running game's ring and shadow |
 | `--ql-lead-icon` | the running game's art size |
 | `--ql-lead-icon-grid` | the running game's art size in the grid |
-| `--ql-lead-name-size` | the running game's name size |
 | `--ql-lead-width` | the running game's card width in the stack |
-| `--ql-lead-pad` | the running game's card padding in the stack |
-| `--ql-lead-list-pad` | the running game's row padding in the list |
 | `--ql-lead-height` | the height the grid keeps for the running game's card |
 | `--ql-lead-grid-min` | the grid's smallest width with the running game's card |
 | `--ql-quiet-opacity` | the quiet line's opacity |
@@ -261,23 +249,18 @@ carry, so a theme can reach each part by its class.
 | `--ql-playing-pad` | the running game's card padding in the panel |
 | `--ql-playing-fill` | the box behind that card's art |
 
-`--ql-cols`, `--ql-rows` and `--ql-block` are worked out from the number of cards and the area; a
-theme changes the block through `--ql-block-max` and `--ql-gap`.
+The widths are in `em`, so they follow the interface's scale, and never pass the space the edition
+gives the cards. The grid's columns, rows and block are worked out by the layer from the number of cards and
+that space; a theme changes the block through `--ql-block-max` and `--ql-gap`.
 
 | Class | Is |
 |---|---|
-| `.ql-root` | the layer's root, the element with the plugin id |
-| `.ql-slot` | the area the edition gives the cards; its `data-ql-*` attributes carry the mode, look, layout and state |
-| `.ql-items` | the cards' column, row or grid |
-| `.ql-card` | one card |
+| `.ql-root` | the cards' root, the element with the plugin id |
+| `.ql-layer` | the element the cards fill, the root the edition gives them; its `data-ql-*` attributes carry the look, the layout and the state |
+| `.ql-slot` | the cards' arrangement, the layer's `.sh-card-arrangement` |
+| `.ql-card` | one card, the layer's `.sh-layer-card`, with its parts the layer's `.sh-layer-card__*` |
 | `.ql-card--icon` | a card with its art |
-| `.ql-card--current` | the running game's card |
-| `.ql-card--lead` | the running game's card set first and apart |
-| `.ql-card__body` | a card's art and text |
-| `.ql-card__text` | a card's lines |
-| `.ql-card__title` | a card's type line |
-| `.ql-card__name` | a game's name |
-| `.ql-card__why` | the reason for the card |
+| `.ql-card--current` | the running game's card, set first and apart |
 | `.ql-quiet` | the line shown when there is no card |
 | `.ql-icon` | a card's art or type icon |
 | `.ql-icon--art` | a game's art image |

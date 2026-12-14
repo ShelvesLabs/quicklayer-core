@@ -4,9 +4,9 @@ import { OVERLAY_CSS, PLAYING_CSS, QUICKLAYER_ID, STATS_CSS } from "../../src/pr
 
 const SCOPE = `:where([data-sh-plugin="${QUICKLAYER_ID}"])`;
 
-// A length other than 0 or the whole of the container, or a colour written out.
+// A length other than 0 or the whole of the container, or a colour written out (not `white-space`).
 const LITERAL =
-  /(?<![\w.-])(?!0(?![\d.]))(?!100(?:%|cqi\b|cqb\b))\d*\.?\d+(?:px|r?em|%|v[hw]|cq[ib])|rgba?\(|hsla?\(|#[\da-f]{3,8}\b|\b(?:transparent|white|black)\b/i;
+  /(?<![\w.-])(?!0(?![\d.]))(?!100(?:%|cqi\b|cqb\b))\d*\.?\d+(?:px|r?em|%|v[hw]|cq[ib])|rgba?\(|hsla?\(|#[\da-f]{3,8}\b|(?<![\w-])(?:transparent|white|black)(?![\w-])/i;
 
 /** A stylesheet's root tokens and its rules; container query conditions cannot read a custom
  *  property, so they are left out. */

@@ -4,7 +4,7 @@ import { type HostUiPort, ShProvider } from "@shelveslabs/ui";
 import { Component, useEffect } from "react";
 import { createStore, type Engine, type I18nView, type Store } from "../index";
 import type { Art, ArtMemory } from "./art";
-import type { CardActions, CardsFocus } from "./card-stop";
+import type { CardActions, CardsFocus } from "./card-actions";
 import type { PresentationKey } from "./catalogs";
 import type { Display } from "./display";
 import { useStore, useTranslator } from "./hooks";

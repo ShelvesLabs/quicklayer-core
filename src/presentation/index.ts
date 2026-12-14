@@ -3,7 +3,7 @@
 // texts and the declared settings. React and `@shelveslabs/ui` come from the edition.
 export * from "./additional";
 export * from "./art";
-export * from "./card-stop";
+export * from "./card-actions";
 export * from "./catalogs";
 export * from "./display";
 export * from "./en-us";

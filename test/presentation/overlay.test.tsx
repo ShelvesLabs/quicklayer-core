@@ -5,6 +5,7 @@ import type { CardType, ContextCard } from "../../src/index";
 import {
   type ArtSource,
   type CardActions,
+  type CardMode,
   createArt,
   createCardsFocus,
   createDisplay,
@@ -12,11 +13,11 @@ import {
   type DisplayOptions,
   GRID_SIZES,
   type GridSize,
-  gridShape,
   createCardsReload,
   OverlayCardRoot,
   OVERLAY_CSS,
   OverlayCards,
+  QUICKLAYER_ID,
   quietText,
 } from "../../src/presentation/index";
 import { flush } from "../helpers";
@@ -37,6 +38,9 @@ const fiveCards: ContextCard[] = TYPES.map((type, i) => ({
 }));
 const five = { cards: fiveCards, considered: 5, suppressed: 0 };
 const none = { cards: [], empty: "no-data" as const, considered: 0, suppressed: 0 };
+
+const NAME = ".sh-layer-card__name";
+const SCOPE = `:where([data-sh-plugin="${QUICKLAYER_ID}"])`;
 
 const options = (patch: Partial<DisplayOptions>): DisplayOptions => ({
   ...DEFAULT_DISPLAY,
@@ -59,24 +63,24 @@ const others = (n: number) => {
   return { cards: six.slice(0, n), considered: n, suppressed: 0 };
 };
 
-/** The grid's columns on the container and the rows the cards under the leading one take. */
+/** The grid's columns on the arrangement and the rows the cards under the leading one take. */
 function gridOf(container: HTMLElement) {
   const slot = container.querySelector<HTMLElement>(".ql-slot");
-  const cards = container.querySelectorAll(".ql-card:not(.ql-card--lead)").length;
-  const columns = Number(slot?.style.getPropertyValue("--ql-cols"));
-  return { cards, columns, rows: Math.ceil(cards / columns) };
+  const cards = container.querySelectorAll(".ql-card:not([data-sh-featured])").length;
+  const columns = Number(slot?.style.getPropertyValue("--sh-layer-cols"));
+  const rows = Number(slot?.style.getPropertyValue("--sh-layer-rows"));
+  return { cards, columns, rows };
 }
 
 async function layout(display: DisplayOptions) {
   const view = await mount(<OverlayCards result={five} display={display} />);
   const slot = view.container.querySelector(".ql-slot");
   const shown = {
-    mode: slot?.getAttribute("data-ql-mode"),
-    grid: slot?.getAttribute("data-ql-grid") ?? null,
-    text: slot?.getAttribute("data-ql-text") ?? null,
+    mode: slot?.getAttribute("data-sh-arrange"),
+    text: slot?.getAttribute("data-sh-text") ?? null,
     cards: view.container.querySelectorAll(".ql-card").length,
     rows: display.mode === "grid" ? gridOf(view.container).rows : null,
-    lead: slot?.getAttribute("data-ql-lead") ?? null,
+    lead: slot?.hasAttribute("data-sh-featured"),
   };
   await view.unmount();
   return shown;
@@ -90,18 +94,22 @@ async function iconsOf(display: DisplayOptions, art: Parameters<typeof OverlayCa
   return found;
 }
 
-async function denseOf(mode: "stack" | "list", n: number) {
+async function denseOf(mode: CardMode, n: number) {
   const view = await mount(<OverlayCards result={ranked(n)} display={options({ mode })} />);
-  const dense = view.container.querySelector(".ql-slot")?.getAttribute("data-ql-dense") ?? null;
+  const dense = view.container.querySelector(".ql-slot")?.hasAttribute("data-sh-dense");
   await view.unmount();
   return dense;
 }
+
+const lines = (css: string) => css.split("\n");
 
 describe("overlay cards", () => {
   it("previews the forced layouts up to the mode's capacity", async () => {
     for (const forced of ["compact", "800p", "1080p"] as const) {
       const view = await mount(<OverlayCards result={five} layout={forced} />);
-      expect(view.container.querySelector(".ql-slot")?.getAttribute("data-ql-layout")).toBe(forced);
+      expect(view.container.querySelector(".ql-layer")?.getAttribute("data-ql-layout")).toBe(
+        forced,
+      );
       expect(view.container.querySelectorAll(".ql-card")).toHaveLength(5);
       await view.unmount();
     }
@@ -111,7 +119,7 @@ describe("overlay cards", () => {
   });
 
   it("lays the cards out by mode: the stack, the list and every grid size", async () => {
-    const flat = { grid: null, text: null, cards: 5, rows: null, lead: "on" };
+    const flat = { text: null, cards: 5, rows: null, lead: true };
     expect(await layout(options({ mode: "stack" }))).toEqual({ mode: "stack", ...flat });
     expect(await layout(options({ mode: "list" }))).toEqual({ mode: "list", ...flat });
     const sizes: GridSize[] = [2, 3, 4, 6];
@@ -121,12 +129,11 @@ describe("overlay cards", () => {
     for (const { gridSize, gridText } of grids)
       expect(await layout(options({ mode: "grid", gridSize, gridText }))).toEqual({
         mode: "grid",
-        grid: `${gridSize}`,
         text: gridText,
         cards: Math.min(gridSize, 5),
         // The running game's card takes a row of its own above them.
         rows: gridSize > 4 ? 2 : 1,
-        lead: "on",
+        lead: true,
       });
   });
 
@@ -169,11 +176,11 @@ describe("overlay cards", () => {
     const nameless = { ...five, cards: fiveCards.map(({ name: _n, ...card }) => card) };
     const names = (appId: number) => (appId === 2 ? "Birch Hollow" : undefined);
     const view = await mount(<OverlayCards result={nameless} names={names} />);
-    const shown = [...view.container.querySelectorAll(".ql-card__name")].map((n) => n.textContent);
+    const shown = [...view.container.querySelectorAll(NAME)].map((n) => n.textContent);
     expect(shown.slice(0, 3)).toEqual(["App 1", "Birch Hollow", "App 3"]);
     await view.unmount();
     const named = await mount(<OverlayCards result={five} names={() => "Other"} />);
-    expect(named.container.querySelector(".ql-card__name")?.textContent).toBe("G0");
+    expect(named.container.querySelector(NAME)?.textContent).toBe("G0");
     await named.unmount();
   });
 
@@ -191,8 +198,6 @@ describe("overlay cards", () => {
       GRID_SIZES.filter((size) => size >= n).map((gridSize) => ({ n, gridSize })),
     );
     for (const { n, gridSize } of cases) {
-      const shape = gridShape(n);
-      expect([shape.columns, shape.rows]).toEqual(expected[n]);
       const view = await mount(
         <OverlayCards result={others(n)} display={options({ mode: "grid", gridSize })} />,
       );
@@ -206,114 +211,88 @@ describe("overlay cards", () => {
     const cases = (["stack", "list"] as const).flatMap((mode) =>
       [1, 2, 3, 4, 5, 6].map((n) => ({ mode, n })),
     );
-    for (const { mode, n } of cases) expect(await denseOf(mode, n)).toBe(n >= 4 ? "on" : null);
-    const grid = await mount(
-      <OverlayCards result={ranked(6)} display={options({ mode: "grid", gridSize: 6 })} />,
-    );
-    expect(grid.container.querySelector(".ql-slot")?.hasAttribute("data-ql-dense")).toBe(false);
-    await grid.unmount();
+    for (const { mode, n } of cases) expect(await denseOf(mode, n)).toBe(n >= 4);
+    expect(await denseOf("grid", 6)).toBe(false);
   });
 
-  it("keeps a crowded or narrow card's font size", () => {
-    const rule = (selector: string) =>
-      OVERLAY_CSS.split("\n").find((line) => line.includes(selector)) ?? "";
-    expect(rule('[data-ql-dense="on"] .ql-card{')).not.toContain("font-size");
-    const narrow = OVERLAY_CSS.match(/@container \(max-width:\d+px\)\{[^@]*/g) ?? [];
-    expect(narrow).toHaveLength(1);
-    expect(narrow[0]).not.toContain("font-size");
-    expect(narrow[0]).toContain(':not([data-ql-text="beside"]) .ql-card--icon');
-  });
-
-  it("fits the grid's blocks to the area's height as well as its width", async () => {
-    const view = await mount(
-      <OverlayCards result={others(5)} display={options({ mode: "grid", gridSize: 6 })} />,
+  it("hides a crowded card's title but the running game's", async () => {
+    const view = await mount(<OverlayCards result={ranked(5)} />);
+    const titles = [...view.container.querySelectorAll(".ql-card")].map(
+      (card) => card.querySelector(".sh-layer-card__title")?.textContent ?? null,
     );
-    const slot = view.container.querySelector<HTMLElement>(".ql-slot");
-    expect(slot?.getAttribute("data-ql-rows")).toBe("2");
-    expect(slot?.style.getPropertyValue("--ql-rows")).toBe("2");
-    expect(slot?.style.getPropertyValue("--ql-cols")).toBe("3");
+    expect(titles).toEqual(["Current session", null, null, null, null]);
     await view.unmount();
-    const block = OVERLAY_CSS.split("\n").find((line) => line.includes("--ql-block:"));
-    expect(block).toContain("100cqb");
-    expect(OVERLAY_CSS).toContain('[data-ql-mode="grid"]{justify-content:center');
   });
 
-  it("sets the native list on one block of the overlay surface", () => {
-    const block = OVERLAY_CSS.split("\n").find((line) =>
-      line.includes('[data-ql-mode="list"][data-ql-appearance="native"] .ql-items{'),
+  it("sets the library's card layer from QuickLayer's tokens where the looks change them", () => {
+    const set = lines(OVERLAY_CSS)
+      .filter((line) => line.startsWith(`${SCOPE} .ql-layer{--sh-layer-`))
+      .flatMap((line) => line.slice(line.indexOf("{") + 1, -1).split(";"));
+    expect(set.length).toBeGreaterThan(20);
+    expect(set.filter((pair) => !/^--sh-layer-[\w-]+:var\(--ql-[\w-]+[,)]/.test(pair))).toEqual([]);
+  });
+
+  it("sizes the cards in text units, never past their space", () => {
+    const widths = ["stack-width", "list-width", "lead-width", "block-max", "lead-grid-min"];
+    for (const name of widths) {
+      const token = lines(OVERLAY_CSS).find((line) => line.startsWith(`--ql-${name}:`));
+      expect(token).toMatch(/^--ql-[\w-]+:min\(100cqi,[\d.]+em\);$/);
+    }
+  });
+
+  it("draws the clean look flat but for the running game's card", () => {
+    const clean = lines(OVERLAY_CSS).find((line) => line.includes('[data-ql-appearance="clean"]{'));
+    expect(clean).toContain("--ql-card-bg:var(--ql-card-bg-clean)");
+    expect(OVERLAY_CSS).toContain(
+      '[data-ql-appearance="clean"] .ql-card:not(.ql-card--current){--sh-layer-card-shadow:var(--ql-card-shadow-clean)}',
     );
-    expect(block).toContain("background:var(--ql-layer-bg)");
-    expect(block).toContain("border-radius:var(--ql-layer-radius)");
-    expect(OVERLAY_CSS).toContain("--ql-layer-bg:var(--ql-surface-overlay);");
+    expect(clean).toContain("--ql-layer-bg:var(--ql-layer-bg-clean)");
+    expect(OVERLAY_CSS).not.toMatch(/inset/);
   });
 
   it("sets a game's name and the reason on one line each, to move while the card has the focus", async () => {
     const view = await mount(<OverlayCards result={ranked(1)} />);
     const card = view.container.querySelector(".ql-card");
-    for (const part of [".ql-card__name", ".ql-card__why"]) {
+    for (const part of [NAME, ".sh-layer-card__detail"]) {
       expect(card?.querySelector(part)?.classList.contains("sh-scrolling-text")).toBe(true);
     }
-    expect(card?.querySelector(".ql-card__name")?.textContent).toBe("G0");
+    expect(card?.querySelector(NAME)?.textContent).toBe("G0");
     await view.unmount();
-    expect(OVERLAY_CSS).not.toContain("line-clamp");
   });
 
-  it("marks the slot with the look, and gives no card an accent strip", async () => {
+  it("marks the layer with the look", async () => {
     for (const appearance of ["native", "clean"] as const) {
       const view = await mount(<OverlayCards result={five} display={options({ appearance })} />);
-      const slot = view.container.querySelector(".ql-slot");
-      expect(slot?.getAttribute("data-ql-appearance")).toBe(appearance);
+      const layer = view.container.querySelector(".ql-layer");
+      expect(layer?.getAttribute("data-ql-appearance")).toBe(appearance);
       await view.unmount();
     }
-    expect(OVERLAY_CSS).not.toMatch(/inset/);
   });
 
-  it("leads with the running game's card in every mode, set apart without a strip", async () => {
-    const rule = (selector: string) =>
-      OVERLAY_CSS.split("\n").find((line) => line.includes(selector)) ?? "";
+  it("leads with the running game's card in every mode", async () => {
     for (const mode of ["stack", "list", "grid"] as const) {
       const view = await mount(
         <OverlayCards result={five} display={options({ mode, gridSize: 6 })} />,
       );
       const cards = [...view.container.querySelectorAll(".ql-card")];
-      expect(cards[0]?.classList.contains("ql-card--lead")).toBe(true);
-      expect(cards.filter((card) => card.classList.contains("ql-card--lead"))).toHaveLength(1);
-      expect(view.container.querySelector(".ql-slot")?.getAttribute("data-ql-lead")).toBe("on");
+      expect(cards[0]?.hasAttribute("data-sh-featured")).toBe(true);
+      expect(cards[0]?.classList.contains("ql-card--current")).toBe(true);
+      expect(cards.filter((card) => card.hasAttribute("data-sh-featured"))).toHaveLength(1);
       await view.unmount();
     }
-    expect(rule('[data-ql-mode="stack"] .ql-card.ql-card--lead{')).toContain(
-      "width:min(var(--ql-lead-width)",
-    );
-    expect(rule('[data-ql-mode="list"] .ql-card.ql-card--lead{')).toContain(
-      "background:var(--ql-lead-bg)",
-    );
-    expect(rule('[data-ql-mode="grid"] .ql-card--lead{')).toContain("flex:0 0 100%");
-    expect(rule(".ql-card--lead .ql-card__title{")).toContain("color:var(--ql-lead-accent)");
   });
 
   it("counts the grid's columns without the running game's card, and leads with none without it", async () => {
     const view = await mount(
       <OverlayCards result={five} display={options({ mode: "grid", gridSize: 6 })} />,
     );
-    const slot = view.container.querySelector<HTMLElement>(".ql-slot");
-    expect(slot?.style.getPropertyValue("--ql-cols")).toBe("2");
-    expect(slot?.getAttribute("data-ql-rows")).toBe("2");
+    expect(gridOf(view.container)).toEqual({ cards: 4, columns: 2, rows: 2 });
     await view.unmount();
     for (const mode of ["stack", "list", "grid"] as const) {
       const plain = await mount(<OverlayCards result={others(3)} display={options({ mode })} />);
-      expect(plain.container.querySelector(".ql-card--lead")).toBeNull();
-      expect(plain.container.querySelector(".ql-slot")?.hasAttribute("data-ql-lead")).toBe(false);
+      expect(plain.container.querySelector("[data-sh-featured]")).toBeNull();
       await plain.unmount();
     }
-  });
-
-  it("draws the native look on the overlay card's own surface and the clean one flat", () => {
-    const rules = OVERLAY_CSS.split("\n");
-    const native = rules.filter((line) => line.includes('data-ql-appearance="native"'));
-    expect(native.every((line) => line.includes('[data-ql-mode="list"]'))).toBe(true);
-    const clean = rules.find((line) => line.includes('[data-ql-appearance="clean"] .ql-card{'));
-    expect(clean).toContain("background:var(--ql-card-bg-clean)");
-    expect(clean).toContain("box-shadow:none");
   });
 
   it("tries the art candidates in order and falls back to the type icon", async () => {
@@ -434,13 +413,12 @@ describe("the cards root", () => {
     const { reads, element, engine } = await rootOver("week-of-play");
     const view = await mount(element);
     await act(flush);
-    const slot = view.container.querySelector(".ql-slot");
-    expect(slot?.hasAttribute("inert")).toBe(true);
-    const names = [...view.container.querySelectorAll(".ql-card__name")].map((n) => n.textContent);
+    expect(view.container.querySelector(".ql-layer")?.hasAttribute("inert")).toBe(true);
+    const names = [...view.container.querySelectorAll(NAME)].map((n) => n.textContent);
     expect(names[0]).toBe("Sunpatch Farm");
-    expect(view.container.querySelector(".ql-card--current .ql-card__why")?.textContent).toBe(
-      "42 min so far",
-    );
+    expect(
+      view.container.querySelector(".ql-card--current .sh-layer-card__detail")?.textContent,
+    ).toBe("42 min so far");
     expect(reads.length).toBe(names.length);
     expect(view.container.querySelector("img")?.getAttribute("src")).toBe("/art/910006.jpg");
     await view.unmount();
@@ -463,13 +441,13 @@ describe("the cards root", () => {
     const thin = await rootOver("thin-evidence");
     const view = await mount(thin.element);
     expect(view.container.querySelectorAll(".ql-card")).toHaveLength(1);
-    expect(view.container.querySelector(".ql-slot")?.getAttribute("data-ql-state")).toBe("quiet");
+    expect(view.container.querySelector(".ql-layer")?.getAttribute("data-ql-state")).toBe("quiet");
     await view.unmount();
     await thin.engine.dispose();
     const busy = await rootOver("busy-month");
     const paused = await mount(busy.element);
     await act(() => busy.engine.setPaused(true));
-    expect(paused.container.querySelector(".ql-card__why")?.textContent).toMatch(/paused/);
+    expect(paused.container.querySelector(`.ql-quiet ${NAME}`)?.textContent).toMatch(/paused/);
     await paused.unmount();
     await busy.engine.dispose();
   });
@@ -478,7 +456,7 @@ describe("the cards root", () => {
     const { element, change, display, engine } = await rootOver("busy-month");
     const view = await mount(element);
     await change("pt-BR");
-    expect(view.container.querySelector(".ql-card__title")?.textContent).toBe("Sessão atual");
+    expect(view.container.querySelector(".sh-layer-card__title")?.textContent).toBe("Sessão atual");
     await act(async () => display.updateDeclared(options({ mode: "grid", gridSize: 2 })));
     expect(view.container.querySelectorAll(".ql-card")).toHaveLength(2);
     await view.unmount();
@@ -575,6 +553,19 @@ function recordedActions() {
   return { asked, actions };
 }
 
+const CANCEL = 1;
+
+// B as the client sends it: the press goes up through the stops until one takes it, and a stop
+// that did not take it may still answer the cancel callback.
+function cancel(props: Record<string, unknown>, e: KeyboardEvent) {
+  let taken = false;
+  const onButtonDown = props.onButtonDown as ((evt: unknown) => void) | undefined;
+  const onCancel = props.onCancelButton as (() => void) | undefined;
+  onButtonDown?.({ detail: { button: CANCEL }, stopPropagation: () => (taken = true) });
+  if (!taken) onCancel?.();
+  if (taken || onCancel) e.stopPropagation();
+}
+
 // The client's focus wrapper as far as the cards use it: A, the options button and B.
 function Target(props: Record<string, unknown>) {
   const press = (name: string) => () => (props[name] as (() => void) | undefined)?.();
@@ -587,13 +578,13 @@ function Target(props: Record<string, unknown>) {
       tabIndex: 0,
       onClick: press("onActivate"),
       onContextMenu: press("onOptionsButton"),
-      onKeyDown: (e: KeyboardEvent) => e.key === "Escape" && press("onCancelButton")(),
+      onKeyDown: (e: KeyboardEvent) => e.key === "Escape" && cancel(props, e),
     },
     props.children as ReactNode,
   );
 }
 
-const CLIENT = { focus: { FocusTarget: Target } } as HostUiPort;
+const CLIENT = { focus: { FocusTarget: Target, buttonCodes: { CANCEL } } } as HostUiPort;
 
 function focusable(children: ReactNode, ui?: HostUiPort) {
   return mount(
@@ -615,15 +606,14 @@ describe("the cards that take the focus", () => {
       const view = await focusable(
         <OverlayCards result={five} display={options({ mode, gridSize: 6 })} actions={actions} />,
       );
-      const slot = view.container.querySelector(".ql-slot");
-      expect(slot?.hasAttribute("inert")).toBe(false);
+      expect(view.container.querySelector(".ql-layer")?.hasAttribute("inert")).toBe(false);
       const stops = [...view.container.querySelectorAll(".ql-card[tabindex]")];
       expect(stops).toHaveLength(5);
-      expect(stops[0]?.classList.contains("ql-card--lead")).toBe(true);
+      expect(stops[0]?.hasAttribute("data-sh-featured")).toBe(true);
       await view.unmount();
     }
     const inert = await mount(<OverlayCards result={five} />);
-    expect(inert.container.querySelector(".ql-slot")?.hasAttribute("inert")).toBe(true);
+    expect(inert.container.querySelector(".ql-layer")?.hasAttribute("inert")).toBe(true);
     expect(inert.container.querySelector("[tabindex]")).toBeNull();
     await inert.unmount();
   });
@@ -637,6 +627,29 @@ describe("the cards that take the focus", () => {
     await key(second, "ArrowDown");
     await key(second, "Escape");
     expect(asked).toEqual(["detail 2", "leave", "leave"]);
+    await view.unmount();
+  });
+
+  it("leave the grid by Right only from its right column", async () => {
+    const { asked, actions } = recordedActions();
+    const grid = options({ mode: "grid", gridSize: 6 });
+    const view = await focusable(
+      <OverlayCards result={ranked(6)} display={grid} actions={actions} />,
+    );
+    // The running game's row, then 3 + 2 under it.
+    const stops = view.container.querySelectorAll(".ql-card[tabindex]");
+    for (const at of [1, 2, 4]) await key(stops[at], "ArrowRight");
+    expect(asked).toEqual([]);
+    for (const at of [0, 3, 5]) await key(stops[at], "ArrowRight");
+    expect(asked).toEqual(["leave", "leave", "leave"]);
+    await view.unmount();
+  });
+
+  it("give the focus back once on the client's B", async () => {
+    const { asked, actions } = recordedActions();
+    const view = await focusable(<OverlayCards result={five} actions={actions} />, CLIENT);
+    await key(view.container.querySelectorAll(".ql-card")[1], "Escape");
+    expect(asked).toEqual(["leave"]);
     await view.unmount();
   });
 
@@ -703,5 +716,59 @@ describe("the cards that take the focus", () => {
     expect(items).toEqual(["See in QuickLayer", "Hide from the cards"]);
     expect(asked).toEqual([]);
     await view.unmount();
+  });
+});
+
+// A size for the element the cards fill, and the size changes the page tells.
+function sized(width: number, height: number) {
+  const observers: { changed: () => void; stopped: boolean }[] = [];
+  class Sizes {
+    private readonly entry: { changed: () => void; stopped: boolean };
+    constructor(changed: () => void) {
+      this.entry = { changed, stopped: false };
+      observers.push(this.entry);
+    }
+    observe() {}
+    disconnect() {
+      this.entry.stopped = true;
+    }
+  }
+  const size = { width, height };
+  const spies = [
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(() => size.width),
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockImplementation(() => size.height),
+  ];
+  vi.stubGlobal("ResizeObserver", Sizes);
+  const resize = (w: number, h: number) =>
+    act(async () => {
+      Object.assign(size, { width: w, height: h });
+      for (const observer of observers) observer.changed();
+    });
+  const restore = () => {
+    for (const spy of spies) spy.mockRestore();
+    vi.unstubAllGlobals();
+  };
+  return { observers, resize, restore };
+}
+
+describe("the space the cards fill", () => {
+  it("fills the element it is drawn in and follows its size", async () => {
+    const page = sized(916, 712);
+    const view = await mount(<OverlayCards result={five} />);
+    const box = () => view.container.querySelector<HTMLElement>(".sh-card-layer")?.parentElement;
+    const placed = () => [box()?.style.left, box()?.style.width, box()?.style.height];
+    expect(placed()).toEqual(["0px", "916px", "712px"]);
+    await page.resize(1556, 992);
+    expect(placed()).toEqual(["0px", "1556px", "992px"]);
+    await page.resize(410, 600);
+    expect(placed()).toEqual(["0px", "410px", "600px"]);
+    await view.unmount();
+    expect(page.observers.every((observer) => observer.stopped)).toBe(true);
+    page.restore();
+  });
+
+  it("holds the layer's box in that element", () => {
+    const rule = lines(OVERLAY_CSS).find((line) => line.includes("contain:layout"));
+    expect(rule).toBe(`${SCOPE} .ql-layer{height:100%;contain:layout}`);
   });
 });

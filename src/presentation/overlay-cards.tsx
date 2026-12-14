@@ -1,22 +1,17 @@
-// The cards in the mode's layout, or one quiet note. The running game's card leads the others:
-// wider in the stack, a row of its own above the grid, a taller first line in the list. Without
-// actions they are inert, as in a preview; with them each card is a focus stop.
-import { ShOverlayCard } from "@shelveslabs/ui";
-import { ShScrollingText } from "@shelveslabs/ui/scrolling-text";
-import type { CSSProperties } from "react";
+// The cards in the mode's layout, or one quiet note, on the UI library's card layer. The running
+// game's card leads the others: wider in the stack, a row of its own above the grid, a larger first
+// line in the list. Without actions they are inert, as in a preview; with them each card is a focus
+// stop, and Right or B take the focus back.
+import type { ShColumnArea, ShColumnSpace } from "@shelveslabs/ui";
+import { ShCardArrangement, ShCardLayer, ShLayerCard } from "@shelveslabs/ui/card-layer";
+import { useLayoutEffect, useRef, useState } from "react";
 import { type ContextCard, explain, type RankResult, type Translate } from "../index";
 import type { ArtMemory, GameArt } from "./art";
 import { chainKey, useArtChain } from "./art-chain";
-import { type CardActions, type CardsFocus, CardStop } from "./card-stop";
+import type { CardActions, CardsFocus } from "./card-actions";
+import { menuActions } from "./card-menu";
 import { type PresentationKey, viewsInEnglish } from "./catalogs";
-import {
-  capacity,
-  DEFAULT_DISPLAY,
-  type DisplayOptions,
-  gridShape,
-  isDense,
-  type Picture,
-} from "./display";
+import { capacity, DEFAULT_DISPLAY, type DisplayOptions, isDense, type Picture } from "./display";
 import { type GameNames, gameName } from "./names";
 import { TypeIcon } from "./overlay-icons";
 
@@ -96,13 +91,8 @@ function Icon(props: IconProps) {
   return <ArtIcon key={chainKey(props.candidates)} {...props} />;
 }
 
-function cardClass(card: ContextCard, icons: boolean, lead: boolean): string {
-  return [
-    "ql-card",
-    icons && "ql-card--icon",
-    card.kind === "current" && "ql-card--current",
-    lead && "ql-card--lead",
-  ]
+function cardClass(card: ContextCard, icons: boolean): string {
+  return ["ql-card", icons && "ql-card--icon", card.kind === "current" && "ql-card--current"]
     .filter(Boolean)
     .join(" ");
 }
@@ -115,52 +105,40 @@ interface CardProps {
   readonly memory?: ArtMemory;
   readonly t: Translate<PresentationKey>;
   readonly names?: GameNames;
-  readonly lead?: boolean;
-  readonly first?: boolean;
   readonly actions?: CardActions;
-  readonly focus?: CardsFocus;
+}
+
+// A on the card opens the game's detail; the options button offers the rest.
+function stopOf(props: CardProps, name: string) {
+  const { card, actions, t } = props;
+  if (!actions) return {};
+  return {
+    onActivate: () => actions.openDetail(card.appId),
+    menu: menuActions(card, actions, t),
+    menuTitle: name,
+    optionsLabel: t("overlay.card.options"),
+  };
+}
+
+function mediaOf(props: CardProps) {
+  if (!props.icons) return undefined;
+  const { card, kind } = props;
+  const candidates = (kind && props.art?.[kind]) || NONE;
+  return <Icon card={card} candidates={candidates} kind={kind ?? "type"} memory={props.memory} />;
 }
 
 function Card(props: CardProps) {
-  const { card, actions, t } = props;
-  const className = cardClass(card, props.icons, props.lead === true);
-  if (!actions)
-    return <ShOverlayCard className={className}>{<CardBody {...props} />}</ShOverlayCard>;
+  const { card, t } = props;
+  const name = gameName(card, t, props.names);
   return (
-    <CardStop
-      card={card}
-      actions={actions}
-      title={gameName(card, t, props.names)}
-      className={className}
-      focus={props.focus}
-      first={props.first === true}
-      t={t}
-    >
-      <CardBody {...props} />
-    </CardStop>
-  );
-}
-
-function CardBody(props: CardProps) {
-  const { card, kind, t } = props;
-  const candidates = (kind && props.art?.[kind]) || NONE;
-  return (
-    <span className="ql-card__body">
-      {props.icons ? (
-        <Icon card={card} candidates={candidates} kind={kind ?? "type"} memory={props.memory} />
-      ) : null}
-      <span className="ql-card__text">
-        <span className="sh-overlay-card__title ql-card__title">
-          {card.kind === "current" ? t("overlay.card.current") : t("overlay.card.recent")}
-        </span>
-        <ShScrollingText className="ql-card__name">
-          {gameName(card, t, props.names)}
-        </ShScrollingText>
-        <ShScrollingText className="ql-card__why">
-          {explain(card.evidence, card.place, t)}
-        </ShScrollingText>
-      </span>
-    </span>
+    <ShLayerCard
+      className={cardClass(card, props.icons)}
+      title={card.kind === "current" ? t("overlay.card.current") : t("overlay.card.recent")}
+      name={name}
+      detail={explain(card.evidence, card.place, t)}
+      media={mediaOf(props)}
+      {...stopOf(props, name)}
+    />
   );
 }
 
@@ -177,11 +155,14 @@ export function quietText(
   return t("overlay.quiet.thin-evidence");
 }
 
+// The note is a card that only shows; its text may take more than one line.
 function Quiet(props: { text: string; t: Translate<PresentationKey> }) {
   return (
-    <ShOverlayCard title={props.t("overlay.quiet.title")} className="ql-card ql-quiet">
-      <span className="ql-card__why">{props.text}</span>
-    </ShOverlayCard>
+    <ShLayerCard
+      className="ql-card ql-quiet"
+      title={props.t("overlay.quiet.title")}
+      name={props.text}
+    />
   );
 }
 
@@ -193,87 +174,108 @@ export function shownCards(result: RankResult, display: DisplayOptions): readonl
   return result.cards.slice(0, capacity(display));
 }
 
-/** The running game's card, when it is shown, and the cards after it. */
-function splitLead(cards: readonly ContextCard[]) {
-  const [first, ...others] = cards;
-  return first?.kind === "current" ? { lead: first, rest: others } : { lead: null, rest: cards };
+// The layer fills the element the cards are drawn in. That element holds the layer's fixed box (its
+// rule contains layout), so the box needs only the element's size.
+function rootSpace() {
+  let area: ShColumnArea | null = null;
+  const listeners = new Set<() => void>();
+  const measure = (root: HTMLElement) => {
+    area = {
+      document: root.ownerDocument,
+      left: 0,
+      width: root.clientWidth,
+      height: root.clientHeight,
+    };
+    for (const listener of listeners) listener();
+  };
+  const space: ShColumnSpace = {
+    area: () => area,
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+  };
+  const follow = (root: HTMLElement | null) => {
+    if (!root) return undefined;
+    measure(root);
+    const Sizes = root.ownerDocument.defaultView?.ResizeObserver;
+    const sizes = Sizes && new Sizes(() => measure(root));
+    sizes?.observe(root);
+    return () => sizes?.disconnect();
+  };
+  return { space, follow };
 }
 
-/** The container's data attributes. The grid's rows and columns follow the number of cards under
- *  the leading one, not its size. */
-function modeAttributes(display: DisplayOptions, cards: readonly ContextCard[]) {
-  const { lead, rest } = splitLead(cards);
-  const count = cards.length;
-  const grid: Partial<ReturnType<typeof gridAttributes>> =
-    display.mode === "grid" ? gridAttributes(display, rest.length) : {};
-  return {
-    "data-ql-lead": lead ? "on" : undefined,
-    "data-ql-mode": display.mode,
-    "data-ql-grid": grid.size,
-    "data-ql-rows": grid.rows,
-    "data-ql-text": grid.text,
-    "data-ql-icons": display.icons ? "on" : "off",
-    "data-ql-appearance": display.appearance,
-    "data-ql-dense": isDense(display, count) ? "on" : undefined,
-    style: grid.style,
-  };
+function useRootSpace() {
+  const root = useRef<HTMLDivElement>(null);
+  const [{ space, follow }] = useState(rootSpace);
+  useLayoutEffect(() => follow(root.current), [follow]);
+  return { root, space };
 }
 
-function gridAttributes(display: DisplayOptions, count: number) {
-  const { rows, columns } = gridShape(count);
-  return {
-    size: display.gridSize,
-    rows: count > 0 ? rows : undefined,
-    text: display.gridText,
-    style: count > 0 ? ({ "--ql-cols": columns, "--ql-rows": rows } as CSSProperties) : undefined,
-  };
+// Right leaves a card on the arrangement's right edge, toward the Quick Access menu.
+const BACK = ["right"] as const;
+
+// The arrangement places its children, so the cards are its children themselves.
+function cardsOf(props: OverlayCardsProps & { cards: readonly ContextCard[] }) {
+  const { display = DEFAULT_DISPLAY, art = NO_ART, t = viewsInEnglish } = props;
+  const kind = ART_OF[display.mode === "grid" ? display.gridPicture : display.picture];
+  return props.cards.map((card) => (
+    <Card
+      key={card.appId}
+      card={card}
+      actions={props.actions}
+      icons={display.icons}
+      kind={kind}
+      art={art[card.appId]}
+      memory={props.memory}
+      t={t}
+      names={props.names}
+    />
+  ));
+}
+
+function Arrangement(props: OverlayCardsProps & { cards: readonly ContextCard[]; quiet: boolean }) {
+  const { result, cards, display = DEFAULT_DISPLAY, degraded = null, t = viewsInEnglish } = props;
+  return (
+    <ShCardArrangement
+      className="ql-slot"
+      layout={display.mode}
+      featured={cards[0]?.kind === "current"}
+      dense={isDense(display, cards.length)}
+      text={display.gridText}
+    >
+      {props.quiet ? <Quiet text={quietText(result, degraded, t)} t={t} /> : cardsOf(props)}
+    </ShCardArrangement>
+  );
 }
 
 /**
  * The cards as one arrangement: a stack, a list or a grid, with a quiet line when there is nothing to show.
  */
 export function OverlayCards(props: OverlayCardsProps) {
-  const {
-    result,
-    display = DEFAULT_DISPLAY,
-    art = NO_ART,
-    degraded = null,
-    t = viewsInEnglish,
-  } = props;
-  const quiet = isQuiet(result, degraded);
-  const cards = quiet ? [] : shownCards(result, display);
-  const kind = ART_OF[display.mode === "grid" ? display.gridPicture : display.picture];
+  const { display = DEFAULT_DISPLAY, actions, t = viewsInEnglish } = props;
+  const quiet = isQuiet(props.result, props.degraded ?? null);
+  const cards = quiet ? [] : shownCards(props.result, display);
+  const { root, space } = useRootSpace();
   return (
     <div
-      className="ql-slot"
+      ref={root}
+      className="ql-layer"
       data-ql-state={quiet ? "quiet" : "cards"}
-      {...modeAttributes(display, cards)}
+      data-ql-appearance={display.appearance}
       data-ql-layout={props.layout}
-      data-ql-focus={props.actions ? "on" : undefined}
-      inert={!props.actions}
+      inert={!actions}
     >
-      <div className="ql-items">
-        {quiet ? (
-          <Quiet text={quietText(result, degraded, t)} t={t} />
-        ) : (
-          cards.map((card, i) => (
-            <Card
-              key={card.appId}
-              card={card}
-              lead={i === 0 && card.kind === "current"}
-              first={i === 0}
-              actions={props.actions}
-              focus={props.focus}
-              icons={display.icons}
-              kind={kind}
-              art={art[card.appId]}
-              memory={props.memory}
-              t={t}
-              names={props.names}
-            />
-          ))
-        )}
-      </div>
+      <ShCardLayer
+        space={space}
+        label={t("overlay.quiet.title")}
+        back={BACK}
+        onBack={actions && (() => actions.onLeave())}
+        entry={props.focus}
+      >
+        <Arrangement {...props} cards={cards} quiet={quiet} />
+      </ShCardLayer>
     </div>
   );
 }

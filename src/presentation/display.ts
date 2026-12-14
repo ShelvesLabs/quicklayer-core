@@ -55,19 +55,6 @@ export const DEFAULT_DISPLAY: DisplayOptions = {
   appearance: "native",
 };
 
-/** Most blocks on one row of the grid; from one more on, the blocks take two rows. */
-export const GRID_ROW_MAX = 3;
-
-/**
- * Rows and columns of the grid for the cards it shows, whatever its size: one row up to three
- * cards, two rows from four (2+2, 3+2, 3+3).
- */
-export function gridShape(count: number): { rows: number; columns: number } {
-  const shown = Math.max(1, Math.floor(count));
-  const rows = shown > GRID_ROW_MAX ? 2 : 1;
-  return { rows, columns: Math.ceil(shown / rows) };
-}
-
 /** The most cards any arrangement shows. */
 export const MAX_CARDS = 6;
 
