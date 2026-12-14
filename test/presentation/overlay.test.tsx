@@ -1,5 +1,5 @@
 import { act } from "react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { CardType, ContextCard } from "../../src/index";
 import {
   type ArtSource,
@@ -10,6 +10,7 @@ import {
   GRID_SIZES,
   type GridSize,
   gridShape,
+  createCardsReload,
   OverlayCardRoot,
   OVERLAY_CSS,
   OverlayCards,
@@ -209,6 +210,35 @@ describe("overlay cards", () => {
     expect(narrow[1]).toContain(':not([data-ql-text="beside"]) .ql-card--icon');
   });
 
+  it("fits the grid's blocks to the area's height as well as its width", async () => {
+    const view = await mount(
+      <OverlayCards result={ranked(5)} display={options({ mode: "grid", gridSize: 6 })} />,
+    );
+    const slot = view.container.querySelector<HTMLElement>(".ql-slot");
+    expect(slot?.getAttribute("data-ql-rows")).toBe("2");
+    expect(slot?.style.getPropertyValue("--ql-rows")).toBe("2");
+    expect(slot?.style.getPropertyValue("--ql-cols")).toBe("3");
+    await view.unmount();
+    const block = OVERLAY_CSS.split("\n").find((line) => line.includes("--ql-block:"));
+    expect(block).toContain("100cqb");
+    expect(OVERLAY_CSS).toContain('[data-ql-mode="grid"]{justify-content:center');
+    expect(OVERLAY_CSS).toMatch(/\[data-ql-rows="2"\] \.ql-card__why\{-webkit-line-clamp:2\}/);
+  });
+
+  it("sets the native list on one block of the overlay surface", () => {
+    const block = OVERLAY_CSS.split("\n").find((line) =>
+      line.includes('[data-ql-mode="list"][data-ql-appearance="native"] .ql-items{'),
+    );
+    expect(block).toContain("background:var(--sh-surface-overlay)");
+    expect(block).toContain("border-radius:var(--sh-radius-md)");
+  });
+
+  it("gives a game's name up to two lines in every layout", () => {
+    const name = OVERLAY_CSS.split("\n").find((line) => line.includes(" .ql-card__name{font-"));
+    expect(name).toContain("-webkit-line-clamp:2");
+    expect(name).not.toContain("nowrap");
+  });
+
   it("marks the slot with the look, and gives no card an accent strip", async () => {
     for (const appearance of ["native", "clean"] as const) {
       const view = await mount(<OverlayCards result={five} display={options({ appearance })} />);
@@ -221,7 +251,8 @@ describe("overlay cards", () => {
 
   it("draws the native look on the overlay card's own surface and the clean one flat", () => {
     const rules = OVERLAY_CSS.split("\n");
-    expect(rules.some((line) => line.includes('data-ql-appearance="native"'))).toBe(false);
+    const native = rules.filter((line) => line.includes('data-ql-appearance="native"'));
+    expect(native.every((line) => line.includes('[data-ql-mode="list"]'))).toBe(true);
     const clean = rules.find((line) => line.includes('[data-ql-appearance="clean"] .ql-card{'));
     expect(clean).toContain("background:var(--sh-surface-raised)");
     expect(clean).toContain("box-shadow:none");
@@ -245,7 +276,69 @@ describe("overlay cards", () => {
     expect(shown()).toEqual(["current", "recent"]);
     await view.unmount();
   });
+
+  it("starts a card again from the address that loaded and skips the ones that failed", async () => {
+    const memory = createArt({ source: null });
+    const art = { 1: { capsule: [], icon: ["/own.png", "/copy.jpg", "/store.jpg"] } };
+    const cards = () => <OverlayCards result={ranked(1)} art={art} memory={memory} />;
+    const first = await mount(cards());
+    await imageEvent(first.container, "error");
+    await imageEvent(first.container, "load", 64);
+    expect(memory.lastLoaded(1, "icon")).toBe("/copy.jpg");
+    await first.unmount();
+    const again = await mount(cards());
+    expect(again.container.querySelector("img")?.getAttribute("src")).toBe("/copy.jpg");
+    await again.unmount();
+    memory.loaded(1, "icon", "/gone.jpg");
+    const later = await mount(cards());
+    expect(later.container.querySelector("img")?.getAttribute("src")).toBe("/copy.jpg");
+    await later.unmount();
+  });
+
+  it("draws a held store image from memory and remembers the store's address", async () => {
+    const memory = createArt({ source: null });
+    const held = {
+      ...memory,
+      held: (address: string) => (address === "/store.jpg" ? "blob:x" : address),
+    };
+    const art = { 1: { capsule: [], icon: ["/store.jpg"] } };
+    const view = await mount(<OverlayCards result={ranked(1)} art={art} memory={held} />);
+    expect(view.container.querySelector("img")?.getAttribute("src")).toBe("blob:x");
+    await imageEvent(view.container, "load", 32);
+    expect(memory.lastLoaded(1, "icon")).toBe("/store.jpg");
+    await view.unmount();
+  });
+
+  it("counts an image with nothing to draw as failed", async () => {
+    const art = { 1: { capsule: [], icon: ["/empty.png", "/b.jpg"] } };
+    const view = await mount(<OverlayCards result={ranked(1)} art={art} />);
+    await imageEvent(view.container, "load", 0);
+    expect(view.container.querySelector("img")?.getAttribute("src")).toBe("/b.jpg");
+    await view.unmount();
+  });
+
+  it("keeps the picture on screen when only the revisions change", async () => {
+    const art = (revision: number) => ({
+      1: { capsule: [], icon: [`/own.png?c=${revision}`, "/store.jpg"] },
+    });
+    const view = await mount(<OverlayCards result={ranked(1)} art={art(1)} />);
+    const before = view.container.querySelector("img");
+    await act(async () => view.root.render(<OverlayCards result={ranked(1)} art={art(2)} />));
+    const after = view.container.querySelector("img");
+    expect(after).toBe(before);
+    expect(after?.getAttribute("src")).toBe("/own.png?c=2");
+    await view.unmount();
+  });
 });
+
+async function imageEvent(container: HTMLElement, type: "load" | "error", width = 0) {
+  const image = container.querySelector("img");
+  if (!image) throw new Error("no image");
+  Object.defineProperty(image, "naturalWidth", { configurable: true, value: width });
+  await act(async () => {
+    image.dispatchEvent(new Event(type));
+  });
+}
 
 function artSource(reads: number[]): ArtSource {
   return {
@@ -320,6 +413,82 @@ describe("the cards root", () => {
     expect(view.container.querySelector(".ql-card__title")?.textContent).toBe("Sessão atual");
     await act(async () => display.updateDeclared(options({ mode: "grid", gridSize: 2 })));
     expect(view.container.querySelectorAll(".ql-card")).toHaveLength(2);
+    await view.unmount();
+    await engine.dispose();
+  });
+
+  it("draws the cards anew once after a drawing throws, and reports each failure", async () => {
+    const { engine, art, display } = await rootOver("week-of-play");
+    // Throws until the failure is reported, the first time; for good the second.
+    let broken = true;
+    const flaky = {
+      state: engine.state,
+      rankNow: () => {
+        if (broken) throw new Error("drawing failed");
+        return engine.rankNow();
+      },
+    };
+    const { i18n } = languages();
+    const errors: unknown[] = [];
+    const element = (
+      <OverlayCardRoot
+        engine={flaky}
+        display={display}
+        art={art}
+        i18n={i18n}
+        pluginId="cards"
+        onError={(error) => {
+          errors.push(error);
+          broken = errors.length > 1;
+        }}
+      />
+    );
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const view = await mount(element);
+    await act(flush);
+    expect(errors).toHaveLength(1);
+    expect(view.container.querySelectorAll(".ql-card").length).toBeGreaterThan(0);
+    broken = true;
+    await act(async () => engine.state.set({ revision: engine.state.get().revision + 1 }));
+    expect(errors).toHaveLength(2);
+    expect(view.container.querySelector(".ql-slot")).toBeNull();
+    quiet.mockRestore();
+    await view.unmount();
+    await engine.dispose();
+  });
+
+  it("draws the cards again on a reload, also after they were left out", async () => {
+    const { engine, art, display } = await rootOver("week-of-play");
+    let failing = true;
+    const flaky = {
+      state: engine.state,
+      rankNow: () => {
+        if (failing) throw new Error("drawing failed");
+        return engine.rankNow();
+      },
+    };
+    const reload = createCardsReload();
+    const { i18n } = languages();
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const view = await mount(
+      <OverlayCardRoot
+        engine={flaky}
+        display={display}
+        art={art}
+        i18n={i18n}
+        pluginId="cards"
+        reload={reload}
+      />,
+    );
+    await act(flush);
+    expect(view.container.querySelector(".ql-slot")).toBeNull();
+    failing = false;
+    await act(async () => reload.reload());
+    expect(view.container.querySelectorAll(".ql-card").length).toBeGreaterThan(0);
+    const first = view.container.querySelector(".ql-slot");
+    await act(async () => reload.reload());
+    expect(view.container.querySelector(".ql-slot")).not.toBe(first);
+    quiet.mockRestore();
     await view.unmount();
     await engine.dispose();
   });

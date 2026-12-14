@@ -1,0 +1,184 @@
+// The picker the history's file and the backup open: the UI library's file picker over the
+// edition's folders, on the host's modal stack, or in place when the host has none.
+import { openShModal, ShModal, type ShDialogHandle, ShStatusLine, useSh } from "@shelveslabs/ui";
+import {
+  ShFilePicker,
+  type ShFilePickerTexts,
+  type ShFilePlace,
+  useShFolderListing,
+} from "@shelveslabs/ui/file-picker";
+import { type ReactElement, useState } from "react";
+import type { Translate as TranslateOf } from "../index";
+import type { PresentationKey } from "./catalogs";
+import { FILES_HOME, FILES_START, type HistoryFiles } from "./files";
+
+type Translate = TranslateOf<PresentationKey>;
+
+/** Where a save goes: the folder on show and the name confirmed. */
+export interface SaveTarget {
+  readonly folder: string;
+  readonly name: string;
+}
+
+interface DialogProps {
+  files: HistoryFiles;
+  places: Places;
+  t: Translate;
+  mode: "open" | "save";
+  /** The ending the files take, ".json" or ".slvault". */
+  ending: string;
+  name?: string;
+  onChoose?: (path: string) => void;
+  onSave?: (target: SaveTarget) => void;
+  onCancel: () => void;
+}
+
+const SAVED_NAME = /^[A-Za-z0-9][A-Za-z0-9 ._-]{0,127}$/;
+
+function nameError(name: string, ending: string, t: Translate): string | undefined {
+  const trimmed = name.trim();
+  if (SAVED_NAME.test(trimmed) && trimmed.toLowerCase().endsWith(ending)) return undefined;
+  return t("files.picker.name-refused", { ending });
+}
+
+function pickerTexts(t: Translate): ShFilePickerTexts {
+  return {
+    places: t("files.picker.places"),
+    up: t("files.picker.up"),
+    loading: t("files.picker.loading"),
+    empty: t("files.picker.empty"),
+    failed: t("files.picker.failed"),
+    truncated: t("files.picker.truncated"),
+    name: t("files.picker.name"),
+    choose: t("files.picker.choose"),
+    cancel: t("files.picker.cancel"),
+    replace: (name) => t("files.picker.replace", { name }),
+    replaceConfirm: t("files.picker.replace-confirm"),
+  };
+}
+
+/** The home and the downloads folder as the edition names them, read before the picker opens. */
+interface Places {
+  readonly home: string;
+  readonly downloads: string;
+}
+
+const named = (files: HistoryFiles, path: string) => files.folder(path).catch(() => path);
+
+async function placesOf(files: HistoryFiles): Promise<Places> {
+  const [home, downloads] = await Promise.all([
+    named(files, FILES_HOME),
+    named(files, FILES_START),
+  ]);
+  return { home, downloads };
+}
+
+// Without a downloads folder the edition names the home for both, offered once.
+function placeList(places: Places, t: Translate): ShFilePlace[] {
+  const home = { path: places.home, label: t("files.picker.home") };
+  if (places.downloads === places.home) return [home];
+  return [home, { path: places.downloads, label: t("files.picker.downloads") }];
+}
+
+function FileDialog(p: DialogProps) {
+  const { files, t } = p;
+  const [failed, setFailed] = useState(false);
+  const [name, setName] = useState(p.name ?? "");
+  const listing = useShFolderListing(
+    p.places.downloads,
+    (path) => files.read(path),
+    () => setFailed(true),
+  );
+  const open = (path: string) => {
+    setFailed(false);
+    listing.onOpen(path);
+  };
+  return (
+    <ShModal
+      title={t(p.mode === "save" ? "files.picker.save" : "files.picker.open")}
+      onCancel={p.onCancel}
+    >
+      {failed ? <ShStatusLine state="warning" label={t("files.picker.failed")} /> : null}
+      <ShFilePicker
+        mode={p.mode}
+        {...listing}
+        onOpen={open}
+        places={placeList(p.places, t)}
+        accept={[p.ending]}
+        name={name}
+        onNameChange={setName}
+        nameError={nameError(name, p.ending, t)}
+        onChoose={p.onChoose}
+        onSave={(saved) => p.onSave?.({ folder: listing.path, name: saved })}
+        onCancel={p.onCancel}
+        texts={pickerTexts(t)}
+      />
+    </ShModal>
+  );
+}
+
+type Draw<T> = (places: Places, done: (value: T | null) => void) => ReactElement;
+
+/** The outcome of a save, to show under the file actions. */
+export interface FileLine {
+  readonly ok: boolean;
+  readonly text: string;
+}
+
+/** Saves a file where the user picks and reads the one they pick; each answers null when the
+ *  picker closed. `inline` is the picker to draw in place when the host has no modal stack. */
+export function useFileDialog(files: HistoryFiles, t: Translate) {
+  const place = useSh();
+  const [inline, setInline] = useState<ReactElement | null>(null);
+  const ask = async <T,>(draw: Draw<T>) => {
+    const places = await placesOf(files);
+    return new Promise<T | null>((resolve) => {
+      let handle: ShDialogHandle | null = null;
+      const answer = (value: T | null) => {
+        if (handle) handle.close();
+        else setInline(null);
+        resolve(value);
+      };
+      handle = openShModal(place, draw(places, answer));
+      if (!handle) setInline(draw(places, answer));
+    });
+  };
+  const shared = { files, t };
+  const saveFile = (name: string, ending: string) =>
+    ask<SaveTarget>((places, done) => (
+      <FileDialog
+        {...shared}
+        places={places}
+        mode="save"
+        ending={ending}
+        name={name}
+        onSave={done}
+        onCancel={() => done(null)}
+      />
+    ));
+  const openFile = (ending: string) =>
+    ask<string>((places, done) => (
+      <FileDialog
+        {...shared}
+        places={places}
+        mode="open"
+        ending={ending}
+        onChoose={done}
+        onCancel={() => done(null)}
+      />
+    ));
+  const save = async (file: { name: string; text: string }, ending: string) => {
+    const target = await saveFile(file.name, ending);
+    if (!target) return null;
+    const answer = await files.saveText({ ...target, text: file.text });
+    const line: FileLine = answer.ok
+      ? { ok: true, text: t("panel.export.saved", { name: answer.name }) }
+      : { ok: false, text: answer.message };
+    return line;
+  };
+  const open = async (ending: string) => {
+    const path = await openFile(ending);
+    return path === null ? null : files.openText({ path });
+  };
+  return { save, open, inline };
+}

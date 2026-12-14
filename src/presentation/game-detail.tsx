@@ -8,7 +8,7 @@ import {
   ShSliderRow,
   ShValueRow,
 } from "@shelveslabs/ui";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import {
   batteryUse,
   DAY,
@@ -144,6 +144,8 @@ function ClientTotal(props: { appId: number; read?: ClientPlaytime; t: Translate
 
 /** What the game detail view draws from. */
 export interface GameDetailViewProps {
+  /** Drawn first: whose play the detail shows. */
+  readonly accounts?: ReactNode;
   /** The game's sessions and days. */
   readonly detail: GameDetail;
   /** The signed-in account's id, to tell this account's sessions from others. */
@@ -164,6 +166,7 @@ export function GameDetailView(props: GameDetailViewProps) {
   const game = detail.game;
   return (
     <>
+      {props.accounts}
       <ShSection>
         <ShValueRow
           label={t("stats.totals.time")}

@@ -12,6 +12,9 @@
         "retentionDays": 30,
         "historyDays": 730,
         "account": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scope": "signed-in",
+        "accountNames": {},
+        "historyBytes": 120,
         "revision": 4
       },
       "today": 20741,
@@ -912,6 +915,9 @@
         "retentionDays": 30,
         "historyDays": 730,
         "account": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scope": "signed-in",
+        "accountNames": {},
+        "historyBytes": 120,
         "revision": 5
       },
       "today": 20741,
@@ -1834,6 +1840,9 @@
         "retentionDays": 30,
         "historyDays": 730,
         "account": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scope": "signed-in",
+        "accountNames": {},
+        "historyBytes": 12226,
         "revision": 8
       },
       "today": 20741,
@@ -3009,6 +3018,9 @@
         "retentionDays": 7,
         "historyDays": 730,
         "account": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scope": "signed-in",
+        "accountNames": {},
+        "historyBytes": 12226,
         "revision": 13
       },
       "today": 20741,
@@ -5003,6 +5015,9 @@
         "retentionDays": 30,
         "historyDays": 730,
         "account": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scope": "signed-in",
+        "accountNames": {},
+        "historyBytes": 120,
         "revision": 3
       },
       "today": 20741,
@@ -5343,6 +5358,9 @@
         "retentionDays": 30,
         "historyDays": 730,
         "account": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scope": "signed-in",
+        "accountNames": {},
+        "historyBytes": 120,
         "revision": 4
       },
       "today": 20741,
@@ -5705,6 +5723,9 @@
         "retentionDays": 30,
         "historyDays": 730,
         "account": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scope": "signed-in",
+        "accountNames": {},
+        "historyBytes": 8398,
         "revision": 7
       },
       "today": 20741,
@@ -6356,6 +6377,9 @@
         "retentionDays": 7,
         "historyDays": 730,
         "account": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scope": "signed-in",
+        "accountNames": {},
+        "historyBytes": 8398,
         "revision": 11
       },
       "today": 20741,
@@ -7595,6 +7619,9 @@
         "retentionDays": 30,
         "historyDays": 730,
         "account": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scope": "signed-in",
+        "accountNames": {},
+        "historyBytes": 120,
         "revision": 2
       },
       "today": 20741,
@@ -7693,6 +7720,9 @@
         "retentionDays": 30,
         "historyDays": 730,
         "account": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scope": "signed-in",
+        "accountNames": {},
+        "historyBytes": 120,
         "revision": 2
       },
       "today": 20741,
@@ -7808,6 +7838,9 @@
         "retentionDays": 30,
         "historyDays": 730,
         "account": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scope": "signed-in",
+        "accountNames": {},
+        "historyBytes": 6652,
         "revision": 4
       },
       "today": 20741,
@@ -8256,6 +8289,9 @@
         "retentionDays": 7,
         "historyDays": 730,
         "account": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scope": "signed-in",
+        "accountNames": {},
+        "historyBytes": 6652,
         "revision": 7
       },
       "today": 20741,
@@ -9115,6 +9151,9 @@
         "retentionDays": 30,
         "historyDays": 730,
         "account": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scope": "signed-in",
+        "accountNames": {},
+        "historyBytes": 120,
         "revision": 2
       },
       "today": 20741,
@@ -9495,6 +9534,9 @@
         "retentionDays": 30,
         "historyDays": 730,
         "account": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scope": "signed-in",
+        "accountNames": {},
+        "historyBytes": 120,
         "revision": 2
       },
       "today": 20741,
@@ -9892,6 +9934,9 @@
         "retentionDays": 30,
         "historyDays": 730,
         "account": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scope": "signed-in",
+        "accountNames": {},
+        "historyBytes": 7654,
         "revision": 5
       },
       "today": 20741,
@@ -10602,6 +10647,9 @@
         "retentionDays": 7,
         "historyDays": 730,
         "account": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scope": "signed-in",
+        "accountNames": {},
+        "historyBytes": 7654,
         "revision": 8
       },
       "today": 20741,
@@ -11803,6 +11851,9 @@
         "retentionDays": 30,
         "historyDays": 730,
         "account": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scope": "signed-in",
+        "accountNames": {},
+        "historyBytes": 120,
         "revision": 2
       },
       "today": 20741,
@@ -12029,6 +12080,9 @@
         "retentionDays": 30,
         "historyDays": 730,
         "account": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scope": "signed-in",
+        "accountNames": {},
+        "historyBytes": 120,
         "revision": 2
       },
       "today": 20741,
@@ -12272,6 +12326,9 @@
         "retentionDays": 30,
         "historyDays": 730,
         "account": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scope": "signed-in",
+        "accountNames": {},
+        "historyBytes": 7182,
         "revision": 5
       },
       "today": 20741,
@@ -12835,6 +12892,9 @@
         "retentionDays": 7,
         "historyDays": 730,
         "account": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scope": "signed-in",
+        "accountNames": {},
+        "historyBytes": 7182,
         "revision": 8
       },
       "today": 20741,
@@ -13851,6 +13911,9 @@
         "retentionDays": 30,
         "historyDays": 730,
         "account": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scope": "signed-in",
+        "accountNames": {},
+        "historyBytes": 120,
         "revision": 2
       },
       "today": 20741,
@@ -14042,6 +14105,9 @@
         "retentionDays": 30,
         "historyDays": 730,
         "account": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scope": "signed-in",
+        "accountNames": {},
+        "historyBytes": 120,
         "revision": 2
       },
       "today": 20741,
@@ -14250,6 +14316,9 @@
         "retentionDays": 30,
         "historyDays": 730,
         "account": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scope": "signed-in",
+        "accountNames": {},
+        "historyBytes": 7000,
         "revision": 5
       },
       "today": 20741,
@@ -14850,6 +14919,9 @@
         "retentionDays": 7,
         "historyDays": 730,
         "account": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scope": "signed-in",
+        "accountNames": {},
+        "historyBytes": 7000,
         "revision": 8
       },
       "today": 20741,
@@ -15893,6 +15965,9 @@
         "retentionDays": 30,
         "historyDays": 730,
         "account": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scope": "signed-in",
+        "accountNames": {},
+        "historyBytes": 120,
         "revision": 4
       },
       "today": 20741,
@@ -16512,6 +16587,9 @@
         "retentionDays": 30,
         "historyDays": 730,
         "account": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scope": "signed-in",
+        "accountNames": {},
+        "historyBytes": 120,
         "revision": 5
       },
       "today": 20741,
@@ -17153,6 +17231,9 @@
         "retentionDays": 30,
         "historyDays": 730,
         "account": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scope": "signed-in",
+        "accountNames": {},
+        "historyBytes": 9582,
         "revision": 8
       },
       "today": 20741,
@@ -18202,6 +18283,9 @@
         "retentionDays": 7,
         "historyDays": 730,
         "account": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scope": "signed-in",
+        "accountNames": {},
+        "historyBytes": 9582,
         "revision": 13
       },
       "today": 20741,

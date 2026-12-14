@@ -12,7 +12,9 @@ know where it runs.
 - **Sessions:** starts, stops, sleeps, focus and idle time read into sessions, with a monotone
   timeline that survives clock changes, crashes and restarts.
 - **History:** raw events only as long as recovery needs them, finished sessions kept for the
-  retention, then folded into daily totals for two years, under a storage quota. Exports to a
+  retention (7, 30 or 90 days, a year, or everything), then folded into daily totals for two years
+  (for good when everything is kept), under a storage quota. Each session carries the account it
+  was played on, so the statistics show one account or every one. Exports to a
   `quicklayer-history` file and imports it back; importing a file twice adds nothing. Each change
   that spans several keys is one commit, so a cut one opens as before or after it.
 - **Backups:** the whole history, with the settings an edition keeps, in one `.slvault` file of up
@@ -123,10 +125,18 @@ scheduler is optional.
 | `KeyValue` | the history's storage (`memoryKeyValue` keeps it until a restart) |
 | `DataPlaces` | where restore points go and the settings a backup carries (`backupSettings` over a settings port); without them there are none |
 | `Clock`, `Scheduler` | wall and monotonic time, the time zone, one timer (`systemClock`, `systemScheduler`) |
-| `AccountSource`, `BatterySource` | the signed-in account and the battery, recorded with each session |
+| `AccountSource`, `BatterySource` | the signed-in account and the battery, recorded with each session; the account's name, when given, stays on the device only, to tell the accounts apart |
 | `LocaleSource` | the language the texts follow (`fixedLocale`) |
 | `CaptureLease` | who records play when two editions run side by side (`sharedLease` speaks the protocol over an object both can reach, `leasedSource` captures only while holding it) |
-| `ArtSource`, `ClientPlaytime`, `HistoryFiles` | the games' art, the client's own playtime and the history's and the backup's files, for the views |
+| `ArtSource`, `ClientPlaytime`, `HistoryFiles` | the games' art, the client's own playtime, and the folders and files the history and the backup are saved to and read from |
+
+A picture starts from the address that last loaded and skips the ones that failed, until `renewed`
+or `online` lets them be tried again. With `images`, an `ArtStore` of `@shelveslabs/data/art`, a
+store image kept on the device shows from memory.
+
+The views draw the file picker themselves, over `HistoryFiles`, and it opens in `~/Downloads`
+(`FILES_START`). `ReloadCards` in the panel draws the cards anew through the `createCardsReload`
+the edition also hands to `OverlayCardRoot`.
 
 ## Development
 

@@ -1,5 +1,5 @@
 // The views' English texts: every key exists here, and it is the final fallback.
-import messages from "../../texts/views/en-US.json";
+import messages from "../../i18n/views/en-US.json";
 import { type CompleteCatalog, intlRules } from "../index";
 
 /** The keys of the views' own texts. */

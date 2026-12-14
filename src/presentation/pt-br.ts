@@ -1,4 +1,4 @@
-import messages from "../../texts/views/pt-BR.json";
+import messages from "../../i18n/views/pt-BR.json";
 import { type CompleteCatalog, intlRules } from "../index";
 import type { ViewKey } from "./en-us";
 

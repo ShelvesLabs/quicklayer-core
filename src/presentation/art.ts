@@ -1,7 +1,9 @@
+import type { ArtStore } from "@shelveslabs/data/art";
 import { createStore, type Store } from "../index";
 
 // The games' art as an observable, read once per game and per drawing: the next showing reads
-// again, since a local address changes when its image may have changed.
+// again, since a local address changes when its image may have changed. What loaded and what did
+// not is remembered while the plugin runs, so a picture starts from the address that worked.
 
 /** The art read so far. */
 export interface ArtState {
@@ -9,14 +11,34 @@ export interface ArtState {
   readonly art: Readonly<Record<number, GameArt>>;
 }
 
+/** What the pictures remember of the art while the plugin runs. */
+export interface ArtMemory {
+  /** Notes the address that loaded for the app's picture of that kind. */
+  loaded(appId: number, kind: string, address: string): void;
+  /** The address that last loaded for the app's picture of that kind. */
+  lastLoaded(appId: number, kind: string): string | undefined;
+  /** Notes an address of the app that did not load; no picture tries it again until it is
+   *  forgotten. */
+  missed(appId: number, address: string): void;
+  /** The addresses still worth trying, in their order. */
+  untried(addresses: readonly string[]): readonly string[];
+  /** What to draw for an address: the image in memory when the store's images hold it. */
+  held(address: string): string;
+}
+
 /** The games' art as an observable. Reads each game once per drawing. */
-export interface Art {
+export interface Art extends ArtMemory {
   /** The art known so far; changes as answers come. */
   readonly state: Store<ArtState>;
   /** Reads the art of games not asked for in this drawing; ignored without a source. */
   request(appIds: readonly number[]): void;
   /** The arrangement is no longer drawn: the next drawing reads its games again. */
   drawingEnded(): void;
+  /** The client may have changed these apps' art, or any app's when none is named: they are read
+   *  again, and their store addresses that did not load are tried again. */
+  renewed(appIds?: readonly number[]): void;
+  /** The network is back: the store addresses that did not load are tried again. */
+  online(): void;
   /** Drops the listeners and ignores answers still on their way. Safe to call twice. */
   dispose(): void;
 }
@@ -27,6 +49,8 @@ export interface ArtConfig {
   readonly source: ArtSource | null;
   /** Called with `art` and what a failed read threw; the others go on. */
   readonly onError?: (where: string, error: unknown) => void;
+  /** The store's images kept on the device; ended with the reader. */
+  readonly images?: ArtStore;
 }
 
 const SCHEME = /^[a-z][a-z0-9+.-]*:/i;
@@ -44,8 +68,19 @@ export function artAddress(url: unknown): string | null {
   return /^(https?:|blob:|data:image\/)/i.test(address) ? address : null;
 }
 
-const images = (list: unknown): readonly string[] =>
+const addressesIn = (list: unknown): readonly string[] =>
   Array.isArray(list) ? list.flatMap((url) => artAddress(url) ?? []) : [];
+
+// The first screen's images come into memory once the start is quiet, then the old ones go.
+function warmWhenIdle(images: ArtStore): void {
+  const later = globalThis.requestIdleCallback ?? ((task: () => void) => setTimeout(task, 0));
+  later(() => void images.warm(FIRST_SCREEN).then(() => images.expire()));
+}
+
+function forgetAsked(asked: Set<number>, apps: ReadonlySet<number> | undefined): void {
+  if (!apps) asked.clear();
+  else for (const appId of apps) asked.delete(appId);
+}
 
 /**
  * Builds the art reader over a source. Only addresses the cards may load are kept.
@@ -62,13 +97,17 @@ export function createArt(config: ArtConfig): Art {
   let reads = 0;
   let disposed = false;
   const state = createStore<ArtState>({ art: {} });
+  const shown = new Map<string, string>();
+  const misses = missesBook(config.source?.fromStore?.bind(config.source) ?? remote);
+  const { images } = config;
+  if (images) warmWhenIdle(images);
 
   function keep(appId: number, read: number, found: GameArt): void {
     if (disposed || latest.get(appId) !== read) return;
     const art = {
-      capsule: images(found?.capsule),
-      icon: images(found?.icon),
-      header: images(found?.header),
+      capsule: addressesIn(found?.capsule),
+      icon: addressesIn(found?.icon),
+      header: addressesIn(found?.header),
     };
     state.set({ art: { ...state.get().art, [appId]: art } });
   }
@@ -94,8 +133,25 @@ export function createArt(config: ArtConfig): Art {
     drawingEnded() {
       asked.clear();
     },
+    renewed(appIds) {
+      const apps = appIds?.length ? new Set(appIds) : undefined;
+      misses.forgetStore(apps);
+      forgetAsked(asked, apps);
+    },
+    online: () => misses.forgetStore(),
+    loaded(appId, kind, address) {
+      shown.set(`${appId} ${kind}`, address);
+      images?.keep(address);
+    },
+    lastLoaded: (appId, kind) => shown.get(`${appId} ${kind}`),
+    missed: (appId, address) => misses.add(appId, address),
+    untried: (addresses) => addresses.filter((address) => !misses.has(address)),
+    held: (address) => images?.peek(address) ?? address,
     dispose() {
       disposed = true;
+      images?.end();
+      shown.clear();
+      misses.clear();
       state.clear();
     },
   };
@@ -115,4 +171,35 @@ export interface GameArt {
 export interface ArtSource {
   /** The art of one game; a list may be empty. Rejects when the read failed. */
   read(appId: number): Promise<GameArt>;
+  /** Whether an address is the store's, which a renewal or the network's return may fix; every
+   *  http or https address when left out. */
+  fromStore?(address: string): boolean;
+}
+
+// About the pictures of a first screen.
+const FIRST_SCREEN = 64;
+
+// Enough for every picture of a large library; the oldest goes first.
+const MISSES_KEPT = 2_000;
+
+const remote = (address: string) => /^https?:/i.test(address);
+
+// The addresses that did not load, each with its app, oldest first.
+function missesBook(isStore: (address: string) => boolean) {
+  const misses = new Map<string, number>();
+  const forget = (keep: (address: string, appId: number) => boolean) => {
+    for (const [address, appId] of misses) if (!keep(address, appId)) misses.delete(address);
+  };
+  return {
+    add(appId: number, address: string) {
+      misses.delete(address);
+      misses.set(address, appId);
+      if (misses.size > MISSES_KEPT) misses.delete(misses.keys().next().value ?? address);
+    },
+    has: (address: string) => misses.has(address),
+    forgetStore(apps?: ReadonlySet<number>) {
+      forget((address, appId) => !isStore(address) || (apps !== undefined && !apps.has(appId)));
+    },
+    clear: () => misses.clear(),
+  };
 }

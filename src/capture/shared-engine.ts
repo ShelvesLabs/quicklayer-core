@@ -8,11 +8,20 @@ import type { LeaseState } from "./lease";
 /** The holder's engine as the editions in line read it. */
 export type EngineView = Pick<
   Engine,
-  "state" | "rankNow" | "current" | "today" | "summary" | "detail" | "historyView" | "exportFile"
+  | "state"
+  | "rankNow"
+  | "current"
+  | "today"
+  | "summary"
+  | "detail"
+  | "accounts"
+  | "chooseScope"
+  | "historyView"
+  | "exportFile"
 >;
 
 // Like the lease's, these keys name the records' shapes: a change to either takes a new key.
-const VIEW = Symbol.for("quicklayer.engine-view.v1");
+const VIEW = Symbol.for("quicklayer.engine-view.v2");
 const HANDOVER = Symbol.for("quicklayer.handover.v1");
 
 interface Published {
@@ -39,6 +48,8 @@ function viewOf(engine: Engine): EngineView {
     today: () => engine.today(),
     summary: (span, scope) => engine.summary(span, scope),
     detail: (appId, span, scope) => engine.detail(appId, span, scope),
+    accounts: () => engine.accounts(),
+    chooseScope: (scope) => engine.chooseScope(scope),
     historyView: () => engine.historyView(),
     exportFile: () => engine.exportFile(),
   };
@@ -120,6 +131,9 @@ export function sharedEngine(own: Engine, channel: object, owner: string): Share
     today: () => reading().today(),
     summary: (span, scope) => reading().summary(span, scope),
     detail: (appId, span, scope) => reading().detail(appId, span, scope),
+    accounts: () => reading().accounts(),
+    // Whose play the page shows is the page's own setting, kept with the history it draws.
+    chooseScope: (scope) => reading().chooseScope(scope),
     historyView: () => reading().historyView(),
     exportFile: () => reading().exportFile(),
     correct: async (id, ms) => writable() && own.correct(id, ms),

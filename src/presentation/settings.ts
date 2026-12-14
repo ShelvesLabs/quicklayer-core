@@ -5,6 +5,7 @@ import type {
   ShSettingsDeclaration,
   ShSettingsPort,
 } from "@shelveslabs/ui";
+import { KEEP_ALL_DAYS } from "../engine/settings";
 import type { SettingsValues } from "../history/storage";
 
 // A setting about the cards means nothing while they are hidden, and the grid's own nothing in
@@ -306,6 +307,20 @@ export const SETTINGS_DECLARATION: ShSettingsDeclaration = {
               label: {
                 "en-US": "90 days",
                 "pt-BR": "90 dias",
+              },
+            },
+            {
+              value: 365,
+              label: {
+                "en-US": "1 year",
+                "pt-BR": "1 ano",
+              },
+            },
+            {
+              value: KEEP_ALL_DAYS,
+              label: {
+                "en-US": "Everything",
+                "pt-BR": "Tudo",
               },
             },
           ],

@@ -80,6 +80,12 @@ export interface EngineState {
   readonly historyDays: number;
   /** The signed-in account last recorded, or null. */
   readonly account: string | null;
+  /** Whose play the statistics showed last: the choice is kept with the history. */
+  readonly scope: AccountScope;
+  /** The names accounts had while signed in here, by id; kept on this device only. */
+  readonly accountNames: Readonly<Record<string, string>>;
+  /** The history's size as last measured, in bytes; 0 until it is open. */
+  readonly historyBytes: number;
   /** The last signal could not be stored; cleared when one is. */
   readonly saveFailed: boolean;
   /** Grows with every change of the history; a view re-reads when it moves. */
@@ -160,9 +166,9 @@ export const MIN_CHECKPOINT_MS = MINUTE;
 /** How often a running game is written down by default, in ms. */
 export const DEFAULT_CHECKPOINT_MS = 5 * MINUTE;
 
-/** Whose play a summary or a detail counts: the account signed in now, or every account on the
- *  device. */
-export type AccountScope = "signed-in" | "device";
+/** Whose play a summary or a detail counts: the account signed in now, one account the history
+ *  knows, or every account on the device. */
+export type AccountScope = "signed-in" | "device" | { readonly account: string };
 
 /**
  * The core's single entry: reads are synchronous and cached, changes are async and return what they did.
@@ -182,6 +188,10 @@ export interface Engine {
   summary(span: SummarySpan, scope?: AccountScope): PeriodSummary;
   /** One game's sessions and folded days in a period or range. */
   detail(appId: number, span: SummarySpan, scope?: AccountScope): GameDetail;
+  /** The accounts the history has play of, in the order each first played. */
+  accounts(): readonly string[];
+  /** Keeps whose play the statistics show, for the next time they open. */
+  chooseScope(scope: AccountScope): Promise<void>;
   /** The history as of now, with the time it was read; null before it opens. */
   historyView(): { readonly now: number; readonly view: HistoryView } | null;
   /** Sets a closed session's active time; false when refused. */
@@ -235,8 +245,19 @@ function builderOptions(settings: EngineSettings): Partial<BuilderOptions> {
   };
 }
 
+/** Sessions kept whole past three months: more of them and more room, and the daily totals
+ *  as long as the sessions. A year of heavy play takes about 1 MB. */
+const LONG_RETENTION = { maxSessions: 20_000, quotaBytes: 4_000_000 };
+
 function retention(settings: EngineSettings): Partial<RetentionPolicy> {
-  return { retentionDays: Math.max(1, settings.retentionDays) };
+  const retentionDays = Math.max(1, settings.retentionDays);
+  const room = retentionDays > 90 ? LONG_RETENTION : DEFAULT_RETENTION;
+  return {
+    retentionDays,
+    aggregateDays: Math.max(DEFAULT_RETENTION.aggregateDays, retentionDays),
+    maxSessions: room.maxSessions,
+    quotaBytes: room.quotaBytes,
+  };
 }
 
 const HISTORY_DAYS = DEFAULT_RETENTION.aggregateDays;
@@ -287,6 +308,34 @@ function forCards(view: HistoryView, account: string | null): HistoryView {
   const its = <T extends { readonly account?: string }>(items: readonly T[]) =>
     items.filter((item) => item.account === undefined || item.account === account);
   return { ...view, sessions: its(view.sessions), open: its(view.open), daily: its(view.daily) };
+}
+
+/** The accounts of the history's records, in the order each first played. */
+function accountsOf(view: HistoryView): string[] {
+  const records = [...view.daily, ...view.sessions, ...view.open].sort((a, b) => a.start - b.start);
+  return [...new Set(records.flatMap((record) => record.account ?? []))];
+}
+
+/** The scope as the history keeps it: the two words, or the account's id. */
+const scopeText = (scope: AccountScope) => (typeof scope === "string" ? scope : scope.account);
+
+function scopeOf(text: string | undefined): AccountScope {
+  if (text === "signed-in" || text === "device") return text;
+  return isHexId(text) ? { account: text } : "signed-in";
+}
+
+/** Where the accounts' names are kept: beside the history, never in its files or backups. */
+const NAMES_KEY = "account-names";
+
+const isName = (name: unknown): name is string =>
+  typeof name === "string" && name.trim() !== "" && name.length <= 64;
+
+/** The kept names, each id and name checked. */
+function readNames(stored: unknown): Record<string, string> {
+  if (typeof stored !== "object" || stored === null) return {};
+  return Object.fromEntries(
+    Object.entries(stored).filter(([id, name]) => isHexId(id) && isName(name)),
+  );
 }
 
 /** The engine's clock as the data library reads it. */
@@ -364,6 +413,9 @@ export function createEngine(options: EngineOptions): Engine {
     retentionDays: settings.retentionDays,
     historyDays: HISTORY_DAYS,
     account: null,
+    scope: "signed-in",
+    accountNames: {},
+    historyBytes: 0,
     saveFailed: false,
     revision: 0,
   });
@@ -415,10 +467,12 @@ export function createEngine(options: EngineOptions): Engine {
 
   // The signed-in scope follows the account: a change of account reads again.
   const scopeKey = (scope: AccountScope) =>
-    scope === "device" ? scope : `${scope}:${state.get().account}`;
+    scope === "signed-in" ? `${scope}:${state.get().account}` : scopeText(scope);
 
-  const scoped = (view: HistoryView, scope: AccountScope) =>
-    scope === "device" ? view : ofAccount(view, state.get().account);
+  function scoped(view: HistoryView, scope: AccountScope): HistoryView {
+    if (scope === "device") return view;
+    return ofAccount(view, scope === "signed-in" ? state.get().account : scope.account);
+  }
 
   function memo<T>(name: string, compute: (now: number) => T): T {
     const now = clock.now();
@@ -431,10 +485,13 @@ export function createEngine(options: EngineOptions): Engine {
     return cache.get(name) as T;
   }
 
-  function compactNow(store: HistoryStore): Promise<unknown> {
+  async function compactNow(store: HistoryStore): Promise<void> {
     const now = clock.now();
-    return store.compact(now, builderOptions(settings), clock.tzOffsetMin(now));
+    const report = await store.compact(now, builderOptions(settings), clock.tzOffsetMin(now));
+    state.set({ historyBytes: report.bytes });
   }
+
+  const measure = (store: HistoryStore) => state.set({ historyBytes: store.bytes() });
 
   async function sampleBattery(store: HistoryStore, at: number, mono: number): Promise<void> {
     if (disposed) return;
@@ -492,10 +549,21 @@ export function createEngine(options: EngineOptions): Engine {
     return pending;
   }
 
+  /** Keeps the name the account has now, when the source tells one and it changed. */
+  function keepName(account: AccountSource, id: string | null): void {
+    const name = account.name?.()?.trim();
+    const names = state.get().accountNames;
+    if (id === null || !isName(name) || names[id] === name) return;
+    const next = { ...names, [id]: name };
+    state.set({ accountNames: next });
+    options.kv.set(NAMES_KEY, next).catch((error) => report("account", error));
+  }
+
   function followAccount(account: AccountSource): void {
     const recordAccount = (id: string | null) => {
       const known = isHexId(id) ? id : null;
       state.set({ account: known });
+      keepName(account, known);
       void record({ kind: "account", id: known });
     };
     recordAccount(account.current());
@@ -531,6 +599,7 @@ export function createEngine(options: EngineOptions): Engine {
   async function adopt(opened: HistoryStore): Promise<void> {
     history = opened;
     runFloor = opened.lastAt ?? runFloor;
+    state.set({ scope: scopeOf(opened.scope) });
     await opened.startRun();
     await compactNow(opened);
   }
@@ -544,6 +613,7 @@ export function createEngine(options: EngineOptions): Engine {
     const now = clock.now();
     const merged = await store.merge(file, now, builderOptions(settings), clock.tzOffsetMin(now));
     if (!merged) return "read-only";
+    measure(store);
     if (merged.sessions + merged.daily > 0) refresh();
     return merged;
   }
@@ -670,6 +740,7 @@ export function createEngine(options: EngineOptions): Engine {
     async start() {
       const over = await openHistoryData(options.kv, { ...places, clock: dataClock(clock) });
       data = over;
+      state.set({ accountNames: readNames(await options.kv.get(NAMES_KEY)) });
       if (disposed) return;
       const offer = await offerAtOpen(over);
       if (offer) recovery.set({ offer });
@@ -727,6 +798,15 @@ export function createEngine(options: EngineOptions): Engine {
         const view = scoped(viewAt(store, now), scope);
         return gameDetail({ ...view, now, tzOffsetMin, period }, appId);
       });
+    },
+    accounts() {
+      const store = history;
+      if (!store) return [];
+      return memo("accounts", (now) => accountsOf(viewAt(store, now)));
+    },
+    async chooseScope(scope) {
+      state.set({ scope });
+      await history?.setScope(scopeText(scope));
     },
     historyView() {
       if (!history) return null;
@@ -825,6 +905,9 @@ export function createEngine(options: EngineOptions): Engine {
       await pending;
       if (!(await guard(store, "pre-reset", choice))) return false;
       await store.purge();
+      await options.kv.remove(NAMES_KEY);
+      state.set({ accountNames: {} });
+      measure(store);
       refresh();
       arm();
       return true;
@@ -879,6 +962,8 @@ export interface CaptureSource {
 export interface AccountSource {
   /** The signed-in account's id, or null. */
   current(): string | null;
+  /** The signed-in account's name, where the platform tells it; kept on this device only. */
+  name?(): string | null;
   /** Calls the listener when the account changes; returns the unsubscribe. */
   onChange(listener: (id: string | null) => void): () => void;
 }

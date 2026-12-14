@@ -79,6 +79,24 @@ describe("the engine shared over the lease", () => {
     expect(detail).toHaveBeenCalledWith(42, "month", "signed-in");
   });
 
+  it("lists the holder's accounts and keeps the reader's choice in the holder's history", async () => {
+    const channel = {};
+    let own: Engine | null = null;
+    await edition(channel, "hub", true, (engine) => {
+      own = engine;
+    });
+    const other = await edition(channel, "loader", false);
+    if (!own) throw new Error("the holder has no engine");
+    const accounts = vi.spyOn(own as Engine, "accounts");
+
+    other.engine.accounts();
+    await other.engine.chooseScope("device");
+
+    expect(accounts).toHaveBeenCalled();
+    expect((own as Engine).state.get().scope).toBe("device");
+    expect(other.engine.state.get().scope).toBe("device");
+  });
+
   it("takes over with the holder's export when the holder leaves", async () => {
     const channel = {};
     const holder = await edition(channel, "hub", true);

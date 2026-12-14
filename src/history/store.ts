@@ -303,6 +303,11 @@ export class HistoryStore {
     return this.prefs.paused;
   }
 
+  /** Whose play the statistics showed last, as kept. */
+  get scope(): string | undefined {
+    return this.prefs.scope;
+  }
+
   /** False when the history is of a newer version and must not be overwritten. */
   get writable(): boolean {
     return this.statusValue !== "read-only";
@@ -593,7 +598,13 @@ export class HistoryStore {
 
   /** Stores the pause choice. */
   async setPaused(paused: boolean): Promise<void> {
-    this.prefs = { paused };
+    this.prefs = { ...this.prefs, paused };
+    await this.persist([KEYS.prefs]);
+  }
+
+  /** Stores whose play the statistics show. */
+  async setScope(scope: string): Promise<void> {
+    this.prefs = { ...this.prefs, scope };
     await this.persist([KEYS.prefs]);
   }
 

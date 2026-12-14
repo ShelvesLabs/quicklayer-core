@@ -1,6 +1,6 @@
 import { ShProvider, type ShSettingsPort, type ShSettingValue } from "@shelveslabs/ui";
 import { act, type ReactNode } from "react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createStore, type Engine, type KeyValue, type LeaseState } from "../../src/index";
 import {
   CaptureStatus,
@@ -11,11 +11,15 @@ import {
   displayOptions,
   type HistoryFiles,
   PrivacySection,
+  ReloadCards,
+  createCardsReload,
   SETTINGS_DECLARATION,
+  sizeText,
   StatsRow,
   viewsInEnglish,
 } from "../../src/presentation/index";
 import { flush } from "../helpers";
+import { folderDisk, rowNamed } from "./disk";
 import { startedEngine } from "./kit";
 import { byText, click, mount } from "./render";
 
@@ -52,22 +56,6 @@ function memorySettings(refuse = "") {
 
 const button = (c: HTMLElement, text: string) =>
   [...c.querySelectorAll<HTMLElement>(".sh-btn")].find((b) => b.textContent === text);
-
-function fakeFiles(opened: string | null) {
-  const asked: string[] = [];
-  const files: HistoryFiles = {
-    async saveText(request) {
-      asked.push(`save ${request.suggestedName}`);
-      return { ok: true, name: "my-history.json" };
-    },
-    async openText(request) {
-      asked.push(`open ${request.accept.join()}`);
-      if (opened === null) return { ok: false, reason: "cancelled", message: "Closed." };
-      return { ok: true, text: opened };
-    },
-  };
-  return { files, asked };
-}
 
 /** A place for restore points whose writes all fail, as a full disk. */
 const unwritable: KeyValue = {
@@ -139,6 +127,34 @@ describe("panel pieces", () => {
     await view.unmount();
   });
 
+  it("shows the history's size beside how long it is kept", async () => {
+    const { engine } = await startedEngine("week-of-play");
+    const settings = memorySettings();
+    const display = createDisplay({ declared: displayOptions(settings.values()) });
+    const view = await mount(
+      inProvider(
+        <DeclaredSettings
+          settings={{ declaration: SETTINGS_DECLARATION, port: settings.port, writable: true }}
+          display={display}
+          locale="en-US"
+          t={t}
+          history={engine}
+        />,
+      ),
+    );
+    const size = byText(view.container, "History size")?.closest(".sh-row");
+    expect(size?.previousElementSibling?.getAttribute("data-sh-setting")).toBe("retentionDays");
+    expect(size?.textContent).toMatch(/^History size\d+ kB$/);
+    await view.unmount();
+    await engine.dispose();
+  });
+
+  it("writes a size in kilobytes, then megabytes with one decimal", () => {
+    expect(sizeText(120, "en-US")).toBe("1 kB");
+    expect(sizeText(312_400, "en-US")).toBe("312 kB");
+    expect(sizeText(2_450_000, "pt-BR")).toBe("2,5 MB");
+  });
+
   it("reports a refused mode and draws every field disabled when not writable", async () => {
     const settings = memorySettings("cardMode");
     const refused: string[] = [];
@@ -175,7 +191,6 @@ describe("panel pieces", () => {
     const view = await privacy(engine);
     const c = view.container;
     expect(byText(c, "On this device")).toBeDefined();
-    expect(byText(c, "One history for all")).toBeDefined();
     await click(c.querySelector("[role=switch]"));
     await settle();
     expect(engine.state.get().paused).toBe(true);
@@ -193,15 +208,23 @@ describe("panel pieces", () => {
     const bare = await privacy(engine);
     expect(button(bare.container, "Export history")).toBeUndefined();
     await bare.unmount();
-    const fake = fakeFiles(engine.exportFile()?.text ?? null);
-    const view = await privacy(engine, fake.files);
-    await click(button(view.container, "Export history"));
+    const disk = folderDisk();
+    const view = await privacy(engine, disk.files);
+    const c = view.container;
+    await click(button(c, "Export history"));
     await settle();
-    expect(byText(view.container, "Saved as my-history.json")).toBeDefined();
-    await click(button(view.container, "Import history"));
+    await click(button(c, "Save"));
     await settle();
-    expect(byText(view.container, "Nothing new in this file")).toBeDefined();
-    expect(fake.asked).toEqual(["save quicklayer-history-2026-10-15.json", "open .json"]);
+    expect(byText(c, "Saved as quicklayer-history-2026-10-15.json")).toBeDefined();
+    await click(button(c, "Import history"));
+    await settle();
+    await click(rowNamed(c, "quicklayer-history-2026-10-15.json"));
+    await settle();
+    expect(byText(c, "Nothing new in this file")).toBeDefined();
+    expect(disk.asked).toEqual([
+      "save quicklayer-history-2026-10-15.json in /home/deck/Downloads",
+      "open /home/deck/Downloads/quicklayer-history-2026-10-15.json",
+    ]);
     await view.unmount();
     await engine.dispose();
   });
@@ -210,9 +233,12 @@ describe("panel pieces", () => {
     const { engine } = await startedEngine("week-of-play", undefined, {
       restorePoints: unwritable,
     });
-    const view = await privacy(engine, fakeFiles(engine.exportFile()?.text ?? null).files);
+    const disk = folderDisk({ "mine.json": engine.exportFile()?.text ?? "" });
+    const view = await privacy(engine, disk.files);
     const c = view.container;
     await click(button(c, "Import history"));
+    await settle();
+    await click(rowNamed(c, "mine.json"));
     await settle();
     expect(byText(c, "Could not save a restore point, so nothing was changed")).toBeDefined();
     await click(button(c, "Continue without a restore point"));
@@ -246,11 +272,34 @@ describe("panel pieces", () => {
 
   it("says nothing when the picker is closed", async () => {
     const { engine } = await startedEngine("first-run");
-    const view = await privacy(engine, fakeFiles(null).files);
-    await click(button(view.container, "Import history"));
+    const view = await privacy(engine, folderDisk().files);
+    const c = view.container;
+    await click(button(c, "Import history"));
     await settle();
-    expect(view.container.querySelector(".sh-status-line")).toBeNull();
+    expect(byText(c, "Open a file")).toBeDefined();
+    await click(button(c, "Cancel"));
+    await settle();
+    expect(byText(c, "Open a file")).toBeUndefined();
+    expect(c.querySelector(".sh-status-line")).toBeNull();
     await view.unmount();
     await engine.dispose();
+  });
+
+  it("reloads the cards whenever asked and says so for a moment", async () => {
+    vi.useFakeTimers();
+    const reload = createCardsReload();
+    const view = await mount(inProvider(<ReloadCards reload={reload} t={t} />));
+    const c = view.container;
+    expect(byText(c, "Cards drawn again")).toBeUndefined();
+    await click(button(c, "Reload the cards"));
+    await act(async () => vi.advanceTimersByTime(3000));
+    await click(button(c, "Reload the cards"));
+    expect(reload.state.get().count).toBe(2);
+    await act(async () => vi.advanceTimersByTime(3000));
+    expect(byText(c, "Cards drawn again")).toBeDefined();
+    await act(async () => vi.advanceTimersByTime(1000));
+    expect(byText(c, "Cards drawn again")).toBeUndefined();
+    await view.unmount();
+    vi.useRealTimers();
   });
 });

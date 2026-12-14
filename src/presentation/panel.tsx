@@ -20,7 +20,7 @@ import {
   useShConfirm,
   useShShownSections,
 } from "@shelveslabs/ui";
-import { useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import type {
   CaptureState,
   Engine,
@@ -39,8 +39,10 @@ import {
 } from "./backup";
 import type { PresentationKey } from "./catalogs";
 import { CARD_MODES, type CardMode, type Display } from "./display";
+import { useFileDialog } from "./file-dialog";
 import type { HistoryFiles } from "./files";
 import { useStore } from "./hooks";
+import type { CardsReload } from "./overlay-root";
 
 type Translate = TranslateOf<PresentationKey>;
 
@@ -114,6 +116,30 @@ interface SettingsProps {
   readonly display: PanelDisplay;
   readonly locale: string;
   readonly t: Translate;
+  /** The history whose size is shown beside how long it is kept; left out, no size. */
+  readonly history?: Pick<Engine, "state">;
+}
+
+/** The declared field after which the history's size is shown. */
+const SIZE_AFTER = "retentionDays";
+
+/** A size as people read it: whole kilobytes below a megabyte, megabytes with one decimal from
+ *  there. */
+export function sizeText(bytes: number, locale: string): string {
+  const mega = bytes >= 1_000_000;
+  return new Intl.NumberFormat(locale, {
+    style: "unit",
+    unit: mega ? "megabyte" : "kilobyte",
+    maximumFractionDigits: mega ? 1 : 0,
+  }).format(mega ? bytes / 1_000_000 : Math.max(1, Math.round(bytes / 1_000)));
+}
+
+function HistorySize(props: { history: Pick<Engine, "state">; locale: string; t: Translate }) {
+  const { historyBytes } = useStore(props.history.state);
+  if (historyBytes <= 0) return null;
+  return (
+    <ShValueRow label={props.t("panel.size.label")} value={sizeText(historyBytes, props.locale)} />
+  );
 }
 
 /** One manifest section, with only the fields shown now; the one holding the mode puts the
@@ -131,14 +157,18 @@ function DeclaredSection(props: SettingsProps & { section: ShDeclaredSection }) 
       {section.fields
         .filter((field) => field.id !== MODE_FIELD)
         .map((field) => (
-          <ShDeclaredSetting
-            key={field.id}
-            field={field}
-            port={settings.port}
-            locale={locale}
-            disabled={!settings.writable}
-            onRefused={settings.onRefused}
-          />
+          <Fragment key={field.id}>
+            <ShDeclaredSetting
+              field={field}
+              port={settings.port}
+              locale={locale}
+              disabled={!settings.writable}
+              onRefused={settings.onRefused}
+            />
+            {field.id === SIZE_AFTER && props.history ? (
+              <HistorySize history={props.history} locale={locale} t={props.t} />
+            ) : null}
+          </Fragment>
         ))}
     </ShSection>
   );
@@ -213,8 +243,7 @@ function importText(outcome: Exclude<ImportOutcome, "no-restore-point">, t: Tran
   return lines.join(t("explanation.separator"));
 }
 
-/** Saves the history to a file and reads one back. A picker may open only within a moment of
- *  the user's input, so each request leaves in the press's own turn. */
+/** Saves the history to a file and reads one back, each through the picker. */
 function HistoryFile(props: {
   engine: PanelEngine;
   files: HistoryFiles;
@@ -222,19 +251,14 @@ function HistoryFile(props: {
   t: Translate;
 }) {
   const { engine, files, t } = props;
+  const picker = useFileDialog(files, t);
   const [outcome, setOutcome] = useState<{ ok: boolean; text: string } | null>(null);
   // The file of an import that stopped for want of a restore point, kept for the user's answer.
   const [stopped, setStopped] = useState<string | null>(null);
-  // A closed picker is the user's answer, not a failure.
-  const refused = (answer: { reason: string; message: string }) =>
-    setOutcome(answer.reason === "cancelled" ? null : { ok: false, text: answer.message });
-  const save = () => {
+  const save = async () => {
     const file = engine.exportFile();
-    if (!file) return;
-    void files.saveText({ suggestedName: file.name, text: file.text }).then((answer) => {
-      if (!answer.ok) return refused(answer);
-      setOutcome({ ok: true, text: t("panel.export.saved", { name: answer.name }) });
-    });
+    const line = file ? await picker.save(file, ".json") : null;
+    if (line) setOutcome(line);
   };
   const merge = async (text: string, withoutRestorePoint = false) => {
     const result = await engine.importText(text, { withoutRestorePoint });
@@ -245,19 +269,21 @@ function HistoryFile(props: {
     setStopped(null);
     setOutcome({ ok: typeof result !== "string", text: importText(result, t) });
   };
-  const open = () =>
-    void files.openText({ accept: [".json"] }).then((answer) => {
-      setStopped(null);
-      return answer.ok ? merge(answer.text) : refused(answer);
-    });
+  const open = async () => {
+    const answer = await picker.open(".json");
+    if (!answer) return;
+    setStopped(null);
+    return answer.ok ? merge(answer.text) : setOutcome({ ok: false, text: answer.message });
+  };
   return (
     <>
-      <ShButton shape="wide" disabled={!props.ready} onActivate={save}>
+      <ShButton shape="wide" disabled={!props.ready} onActivate={() => void save()}>
         {t("panel.export.button")}
       </ShButton>
-      <ShButton shape="wide" disabled={!props.ready} onActivate={open}>
+      <ShButton shape="wide" disabled={!props.ready} onActivate={() => void open()}>
         {t("panel.import.button")}
       </ShButton>
+      {picker.inline}
       {stopped === null ? null : (
         <NoRestorePoint t={t} onContinue={() => void merge(stopped, true)} />
       )}
@@ -305,6 +331,33 @@ export function StatsRow(props: { t: Translate; onOpen: () => void }) {
   );
 }
 
+/** How long the panel says the cards were drawn again. */
+const RELOADED_FOR = 4000;
+
+/** Draws the cards anew whenever the user asks, a failed drawing included. */
+export function ReloadCards(props: { reload: CardsReload; t: Translate }) {
+  const { t } = props;
+  // Counts the presses, so each one keeps the line for its own while; 0 hides it.
+  const [said, setSaid] = useState(0);
+  useEffect(() => {
+    if (said === 0) return;
+    const timer = setTimeout(() => setSaid(0), RELOADED_FOR);
+    return () => clearTimeout(timer);
+  }, [said]);
+  const reload = () => {
+    props.reload.reload();
+    setSaid((count) => count + 1);
+  };
+  return (
+    <>
+      <ShButton shape="wide" onActivate={reload}>
+        {t("panel.cards.reload")}
+      </ShButton>
+      {said > 0 ? <ShStatusLine state="ok" label={t("panel.cards.reloaded")} /> : null}
+    </>
+  );
+}
+
 /** What the privacy section draws from. */
 export interface PrivacySectionProps {
   /** The history and its actions. */
@@ -319,8 +372,8 @@ export interface PrivacySectionProps {
   readonly t: Translate;
 }
 
-/** Pause, where the history is kept, the accounts line, the history's file, the full backup, the
- *  restore points and the deletion. */
+/** Pause, where the history is kept, the history's file, the full backup, the restore points and
+ *  the deletion. */
 export function PrivacySection(props: PrivacySectionProps) {
   const { t, locale } = props;
   const engine = useStore(props.engine.state);
@@ -334,7 +387,6 @@ export function PrivacySection(props: PrivacySectionProps) {
         onChange={(paused) => void props.engine.setPaused(paused)}
       />
       <ShValueRow label={t("panel.storage.label")} value={storageText(engine, t)} />
-      <ShValueRow label={t("panel.accounts.label")} value={t("panel.accounts.value")} />
       {props.files ? (
         <>
           <HistoryFile engine={props.engine} files={props.files} ready={engine.ready} t={t} />

@@ -9,6 +9,9 @@ export interface EngineSettings {
   readonly showCurrentSession: boolean;
 }
 
+/** The retention that keeps every session: a century, longer than any device keeps a history. */
+export const KEEP_ALL_DAYS = 36_500;
+
 /** The settings used until the edition gives others: 30 days, 5 minutes, current session shown. */
 export const DEFAULT_ENGINE_SETTINGS: EngineSettings = {
   retentionDays: 30,

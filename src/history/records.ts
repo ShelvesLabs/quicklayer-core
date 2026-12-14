@@ -81,6 +81,8 @@ export interface Correction {
 export interface Prefs {
   /** True while capture is paused. */
   paused: boolean;
+  /** Whose play the statistics showed last: `signed-in`, `device` or an account's id. */
+  scope?: string;
 }
 
 /** `ok`: read and written normally. `read-only`: data from a newer version, never overwritten. `reset`: unreadable data was replaced. */
@@ -151,9 +153,13 @@ export function readMeta(v: unknown, makeDevice: () => string = newDeviceId): Me
   };
 }
 
-/** Reads the stored choices; anything unreadable means not paused. */
+const SCOPE = /^(signed-in|device|[0-9a-f]{32})$/;
+
+/** Reads the stored choices; anything unreadable means not paused and no scope kept. */
 export function readPrefs(v: unknown): Prefs {
-  return { paused: isObject(v) && v.paused === true };
+  if (!isObject(v)) return { paused: false };
+  const scope = typeof v.scope === "string" && SCOPE.test(v.scope) ? v.scope : undefined;
+  return { paused: v.paused === true, ...(scope && { scope }) };
 }
 
 /** Joins two lists of sessions, one entry per id; `b` wins over `a`. */

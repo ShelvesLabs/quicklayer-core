@@ -91,8 +91,7 @@
     "panel.storage.persistent": "On this device",
     "panel.storage.memory": "Until restart (no storage)",
     "panel.storage.read-only": "Read-only (saved by a newer version)",
-    "panel.accounts.label": "Accounts",
-    "panel.accounts.value": "One history for all",
+    "panel.size.label": "History size",
     "panel.export.button": "Export history",
     "panel.export.saved": "Saved as {name}",
     "panel.import.button": "Import history",
@@ -184,9 +183,10 @@
     "stats.device.this": "This device",
     "stats.device.other": "Another device",
     "stats.scope.label": "Accounts",
-    "stats.scope.all": "Every account on this device",
+    "stats.scope.all": "All accounts",
     "stats.account.this": "This account",
     "stats.account.other": "Another account",
+    "stats.account.numbered": "Another account {number}",
     "stats.account.none": "No account",
     "stats.mark.start": "Start not captured",
     "stats.mark.end": "End not captured",
@@ -197,7 +197,25 @@
     "stats.correct.title": "Correct duration",
     "stats.correct.minutes": "Time played",
     "stats.correct.save": "Save",
-    "stats.correct.cancel": "Cancel"
+    "stats.correct.cancel": "Cancel",
+    "files.picker.open": "Open a file",
+    "files.picker.save": "Save to a folder",
+    "files.picker.places": "Places",
+    "files.picker.home": "Home",
+    "files.picker.downloads": "Downloads",
+    "files.picker.up": "Folder above",
+    "files.picker.loading": "Reading the folder…",
+    "files.picker.empty": "Nothing to show here",
+    "files.picker.failed": "This folder could not be read",
+    "files.picker.truncated": "Only the first entries are shown",
+    "files.picker.name": "File name",
+    "files.picker.name-refused": "Use letters, digits, spaces, dots, dashes or underscores, ending in {ending}",
+    "files.picker.choose": "Save",
+    "files.picker.cancel": "Cancel",
+    "files.picker.replace": "Replace {name}?",
+    "files.picker.replace-confirm": "Replace",
+    "panel.cards.reload": "Reload the cards",
+    "panel.cards.reloaded": "Cards drawn again"
   },
   "pt": {
     "explanation.duration.under-minute": "menos de um minuto",
@@ -289,8 +307,7 @@
     "panel.storage.persistent": "Neste dispositivo",
     "panel.storage.memory": "Até reiniciar (sem armazenamento)",
     "panel.storage.read-only": "Somente leitura (salvo por uma versão mais nova)",
-    "panel.accounts.label": "Contas",
-    "panel.accounts.value": "Um histórico para todas",
+    "panel.size.label": "Tamanho do histórico",
     "panel.export.button": "Exportar o histórico",
     "panel.export.saved": "Salvo como {name}",
     "panel.import.button": "Importar um histórico",
@@ -382,9 +399,10 @@
     "stats.device.this": "Este dispositivo",
     "stats.device.other": "Outro dispositivo",
     "stats.scope.label": "Contas",
-    "stats.scope.all": "Todas as contas deste dispositivo",
+    "stats.scope.all": "Todas as contas",
     "stats.account.this": "Esta conta",
     "stats.account.other": "Outra conta",
+    "stats.account.numbered": "Outra conta {number}",
     "stats.account.none": "Sem conta",
     "stats.mark.start": "Início não capturado",
     "stats.mark.end": "Fim não capturado",
@@ -395,7 +413,25 @@
     "stats.correct.title": "Corrigir duração",
     "stats.correct.minutes": "Tempo jogado",
     "stats.correct.save": "Salvar",
-    "stats.correct.cancel": "Cancelar"
+    "stats.correct.cancel": "Cancelar",
+    "files.picker.open": "Abrir um arquivo",
+    "files.picker.save": "Salvar numa pasta",
+    "files.picker.places": "Lugares",
+    "files.picker.home": "Pasta pessoal",
+    "files.picker.downloads": "Downloads",
+    "files.picker.up": "Pasta de cima",
+    "files.picker.loading": "Lendo a pasta…",
+    "files.picker.empty": "Nada para mostrar aqui",
+    "files.picker.failed": "Não foi possível ler esta pasta",
+    "files.picker.truncated": "Só as primeiras entradas aparecem",
+    "files.picker.name": "Nome do arquivo",
+    "files.picker.name-refused": "Use letras, números, espaços, pontos, hífens ou sublinhados, terminando em {ending}",
+    "files.picker.choose": "Salvar",
+    "files.picker.cancel": "Cancelar",
+    "files.picker.replace": "Substituir {name}?",
+    "files.picker.replace-confirm": "Substituir",
+    "panel.cards.reload": "Recarregar os cartões",
+    "panel.cards.reloaded": "Cartões desenhados de novo"
   },
   "settings": {
     "sections": [
@@ -804,6 +840,20 @@
                 "label": {
                   "en-US": "90 days",
                   "pt-BR": "90 dias"
+                }
+              },
+              {
+                "value": 365,
+                "label": {
+                  "en-US": "1 year",
+                  "pt-BR": "1 ano"
+                }
+              },
+              {
+                "value": 36500,
+                "label": {
+                  "en-US": "Everything",
+                  "pt-BR": "Tudo"
                 }
               }
             ]

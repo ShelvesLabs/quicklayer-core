@@ -1,5 +1,5 @@
-// The full backup and the restore points in the privacy section. A picker opens only within a
-// moment of the user's input, so the backup is ready before the press and saved in its turn.
+// The full backup and the restore points in the privacy section. The backup is made before the
+// press, so its button says at once whether there is one to save.
 import { ShButton, ShRow, ShStatusLine, ShToggleRow } from "@shelveslabs/ui";
 import { useEffect, useState } from "react";
 import type {
@@ -12,7 +12,8 @@ import type {
   Translate as TranslateOf,
 } from "../index";
 import type { PresentationKey } from "./catalogs";
-import type { FileRefusal, HistoryFiles } from "./files";
+import { useFileDialog } from "./file-dialog";
+import type { HistoryFiles } from "./files";
 import { useStore } from "./hooks";
 
 type Translate = TranslateOf<PresentationKey>;
@@ -200,29 +201,27 @@ export function BackupActions(props: {
   const file = useBackup(engine);
   const [line, setLine] = useState<Line | null>(null);
   const restore = useRestore(engine, t, setLine);
-  const refused = (answer: FileRefusal) =>
-    setLine(answer.reason === "cancelled" ? null : { ok: false, text: answer.message });
-  const save = () => {
-    if (!file?.ok) return;
-    void files.saveText({ suggestedName: file.name, text: file.text }).then((answer) => {
-      if (!answer.ok) return refused(answer);
-      setLine({ ok: true, text: t("panel.export.saved", { name: answer.name }) });
-    });
+  const picker = useFileDialog(files, t);
+  const save = async () => {
+    const line = file?.ok ? await picker.save(file, ".slvault") : null;
+    if (line) setLine(line);
   };
-  const open = () =>
-    void files
-      .openText({ accept: [".slvault"] })
-      .then((answer) => (answer.ok ? restore.preview(answer.text) : refused(answer)));
+  const open = async () => {
+    const answer = await picker.open(".slvault");
+    if (!answer) return;
+    return answer.ok ? restore.preview(answer.text) : setLine({ ok: false, text: answer.message });
+  };
   const refusal = backupRefusal(file, t);
   return (
     <>
-      <ShButton shape="wide" disabled={!file?.ok} onActivate={save}>
+      <ShButton shape="wide" disabled={!file?.ok} onActivate={() => void save()}>
         {t("panel.backup.button")}
       </ShButton>
       {refusal ? <ShStatusLine state="warning" label={refusal} /> : null}
-      <ShButton shape="wide" disabled={restore.pending !== null} onActivate={open}>
+      <ShButton shape="wide" disabled={restore.pending !== null} onActivate={() => void open()}>
         {t("panel.restore.button")}
       </ShButton>
+      {picker.inline}
       <RestoreQuestion restore={restore} locale={props.locale} t={t} />
       {line ? <ShStatusLine state={line.ok ? "ok" : "warning"} label={line.text} /> : null}
     </>

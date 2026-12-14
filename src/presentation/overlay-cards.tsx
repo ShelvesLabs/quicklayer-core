@@ -1,15 +1,10 @@
 // The cards in the mode's layout, or one quiet note. Presentation only: no timers, input or
 // focus.
 import { ShOverlayCard } from "@shelveslabs/ui";
-import { useState, type CSSProperties } from "react";
-import {
-  type CardType,
-  type ContextCard,
-  explain,
-  type RankResult,
-  type Translate,
-} from "../index";
-import type { GameArt } from "./art";
+import type { CSSProperties } from "react";
+import { type ContextCard, explain, type RankResult, type Translate } from "../index";
+import type { ArtMemory, GameArt } from "./art";
+import { chainKey, useArtChain } from "./art-chain";
 import { type PresentationKey, viewsInEnglish } from "./catalogs";
 import {
   capacity,
@@ -54,6 +49,8 @@ export interface OverlayCardsProps {
   readonly display?: DisplayOptions;
   /** The art known per game. */
   readonly art?: ArtByGame;
+  /** What loaded and what did not, so a card starts from the address that worked. */
+  readonly memory?: ArtMemory;
   /** Forces a layout, for previews. */
   readonly layout?: OverlayLayout;
   /** Why the cards are not live, when they are not. */
@@ -64,32 +61,32 @@ export interface OverlayCardsProps {
   readonly names?: GameNames;
 }
 
-/** The first candidate that loads, the next one when it fails, the type icon when none is left. */
-function ArtIcon(props: { candidates: readonly string[]; kind: IconKind; type: CardType }) {
-  const [index, setIndex] = useState(0);
-  const src = props.candidates[index];
-  if (src === undefined) return <TypeIcon type={props.type} />;
+interface IconProps {
+  readonly card: ContextCard;
+  readonly candidates: readonly string[];
+  readonly kind: IconKind;
+  readonly memory?: ArtMemory;
+}
+
+/** The candidate that loads, the next one when it fails, the type icon when none is left. */
+function ArtIcon(props: IconProps) {
+  const chain = useArtChain(props.memory, props.card.appId, props.kind, props.candidates);
+  if (chain.address === undefined) return <TypeIcon type={props.card.type} />;
   return (
     <img
       className={`ql-icon ql-icon--art ql-icon--${props.kind}`}
-      src={src}
+      src={chain.src}
       alt=""
       draggable={false}
-      onError={() => setIndex(index + 1)}
+      onLoad={chain.onLoad}
+      onError={chain.onError}
     />
   );
 }
 
-function Icon(props: { card: ContextCard; candidates: readonly string[]; kind: IconKind }) {
-  // A new list (the next drawing's read) starts again at its first candidate.
-  return (
-    <ArtIcon
-      key={props.candidates.join("\n")}
-      candidates={props.candidates}
-      kind={props.kind}
-      type={props.card.type}
-    />
-  );
+function Icon(props: IconProps) {
+  // A new list starts its chain again; one whose revisions alone changed keeps its picture.
+  return <ArtIcon key={chainKey(props.candidates)} {...props} />;
 }
 
 function cardClass(card: ContextCard, icons: boolean): string {
@@ -103,6 +100,7 @@ interface CardProps {
   readonly icons: boolean;
   readonly kind: ArtKind;
   readonly art?: GameArt;
+  readonly memory?: ArtMemory;
   readonly t: Translate<PresentationKey>;
   readonly names?: GameNames;
 }
@@ -113,7 +111,9 @@ function Card(props: CardProps) {
   return (
     <ShOverlayCard className={cardClass(card, props.icons)}>
       <span className="ql-card__body">
-        {props.icons ? <Icon card={card} candidates={candidates} kind={kind ?? "type"} /> : null}
+        {props.icons ? (
+          <Icon card={card} candidates={candidates} kind={kind ?? "type"} memory={props.memory} />
+        ) : null}
         <span className="ql-card__text">
           <span className="sh-overlay-card__title ql-card__title">
             {card.kind === "current" ? t("overlay.card.current") : t("overlay.card.recent")}
@@ -155,13 +155,15 @@ export function shownCards(result: RankResult, display: DisplayOptions): readonl
   return result.cards.slice(0, capacity(display));
 }
 
-/** The container's data attributes. The grid's columns follow the number of cards, not its size. */
+/** The container's data attributes. The grid's rows and columns follow the number of cards, not
+ *  its size. */
 function modeAttributes(display: DisplayOptions, count: number) {
   const grid: Partial<ReturnType<typeof gridAttributes>> =
     display.mode === "grid" ? gridAttributes(display, count) : {};
   return {
     "data-ql-mode": display.mode,
     "data-ql-grid": grid.size,
+    "data-ql-rows": grid.rows,
     "data-ql-text": grid.text,
     "data-ql-icons": display.icons ? "on" : "off",
     "data-ql-appearance": display.appearance,
@@ -171,10 +173,12 @@ function modeAttributes(display: DisplayOptions, count: number) {
 }
 
 function gridAttributes(display: DisplayOptions, count: number) {
+  const { rows, columns } = gridShape(count);
   return {
     size: display.gridSize,
+    rows: count > 0 ? rows : undefined,
     text: display.gridText,
-    style: count > 0 ? ({ "--ql-cols": gridShape(count).columns } as CSSProperties) : undefined,
+    style: count > 0 ? ({ "--ql-cols": columns, "--ql-rows": rows } as CSSProperties) : undefined,
   };
 }
 
@@ -211,6 +215,7 @@ export function OverlayCards(props: OverlayCardsProps) {
               icons={display.icons}
               kind={kind}
               art={art[card.appId]}
+              memory={props.memory}
               t={t}
               names={props.names}
             />

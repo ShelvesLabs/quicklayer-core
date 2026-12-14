@@ -1,5 +1,5 @@
 // Zero is `one` in Portuguese, so the texts that read oddly with it carry an exact `=0` form.
-import messages from "../../texts/reasons/pt-BR.json";
+import messages from "../../i18n/reasons/pt-BR.json";
 import { type CompleteCatalog, intlRules } from "../i18n/translate";
 import type { ReasonKey } from "./en-us";
 
