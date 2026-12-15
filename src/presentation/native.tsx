@@ -1,7 +1,7 @@
 // The native integrations in the panel: the master, each tab area the edition offers and, under
 // it, why its section is not in the tab. An area turns on only after the user accepts what it
 // shows on the client's surfaces. The notices' text lives here too, for the editions that show
-// them and the notifications tab's section.
+// them.
 import {
   pickLocalizedText,
   ShConfirm,
@@ -69,7 +69,6 @@ const field = (id: string) => FIELDS.get(id) as ShDeclaredField;
 
 const AREA_TEXT: Readonly<Record<NativeArea, PresentationKey>> = {
   performance: "panel.native.area.performance",
-  notifications: "panel.native.area.notifications",
   "quick-settings": "panel.native.area.quick-settings",
 };
 

@@ -1,6 +1,12 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { OVERLAY_CSS, PLAYING_CSS, QUICKLAYER_ID, STATS_CSS } from "../../src/presentation/index";
+import {
+  OVERLAY_CSS,
+  PLAYING_CSS,
+  QUICKLAYER_ID,
+  STATS_CSS,
+  TITLE_CSS,
+} from "../../src/presentation/index";
 
 const SCOPE = `:where([data-sh-plugin="${QUICKLAYER_ID}"])`;
 
@@ -30,6 +36,7 @@ describe.each([
   ["the layer", OVERLAY_CSS],
   ["the statistics page", STATS_CSS],
   ["the running game's card", PLAYING_CSS],
+  ["the panel's title", TITLE_CSS],
 ])("the stylesheet of %s", (_, css) => {
   const { tokens, rules, rest } = parts(css);
 

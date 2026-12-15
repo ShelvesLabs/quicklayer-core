@@ -162,17 +162,16 @@ describe("the native integrations section", () => {
 
   it("asks for every tab area the master turns on, each named in the consent", async () => {
     const { settings, writes } = nativeSettings();
-    const view = await section(settings, ["performance", "notifications", "quick-settings"]);
+    const view = await section(settings, ["performance", "quick-settings"]);
     await click(row(view.container, "Native integrations"));
     const asked = view.container.textContent ?? "";
     expect(asked).toContain("Performance tab: the game running now");
-    expect(asked).toContain("Notifications tab: the last session");
+    expect(asked).not.toContain("Notifications tab");
     expect(asked).toContain("Quick Settings tab: pausing and resuming the capture");
     await click(button(view.container, "Turn on"));
     expect(writes).toEqual([
-      "nativeConsent=performance,notifications,quick-settings",
+      "nativeConsent=performance,quick-settings",
       "nativePerformance=true",
-      "nativeNotifications=true",
       "nativeQuickSettings=true",
       "nativeIntegrations=true",
     ]);
@@ -183,16 +182,16 @@ describe("the native integrations section", () => {
     const { settings } = nativeSettings({
       nativeIntegrations: true,
       nativePerformance: true,
-      nativeNotifications: true,
-      nativeConsent: "performance,notifications",
+      nativeQuickSettings: true,
+      nativeConsent: "performance,quick-settings",
     });
-    const { tabs, set } = tabStates({ performance: "idle", notifications: "waiting" });
-    const view = await section(settings, ["performance", "notifications"], { tabs });
+    const { tabs, set } = tabStates({ performance: "idle", "quick-settings": "waiting" });
+    const view = await section(settings, ["performance", "quick-settings"], { tabs });
     const c = view.container;
     expect([...c.querySelectorAll(".sh-status")].map((line) => line.textContent)).toEqual([
       "Waiting for the tab",
     ]);
-    await set({ performance: "live", notifications: "failed" });
+    await set({ performance: "live", "quick-settings": "failed" });
     expect(byText(c, "It could not be shown; turn it off and on to try again")).toBeDefined();
     await set({ performance: "deciding" });
     expect(byText(c, "Waiting to know which QuickLayer records play here")).toBeDefined();
@@ -212,7 +211,6 @@ describe("the native integrations section", () => {
       nativeIntegrations: false,
       nativeNotices: false,
       nativePerformance: false,
-      nativeNotifications: false,
       nativeQuickSettings: false,
       nativeConsent: "",
     });

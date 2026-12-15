@@ -1,18 +1,13 @@
-/** The places QuickLayer can show something on the client's own surfaces: a section in three of
+/** The places QuickLayer can show something on the client's own surfaces: a section in two of
  *  its Quick Access tabs. */
-export type NativeArea = "performance" | "notifications" | "quick-settings";
+export type NativeArea = "performance" | "quick-settings";
 
 /** The areas of the client the user can allow, in the panel's order. */
-export const NATIVE_AREAS: readonly NativeArea[] = [
-  "performance",
-  "notifications",
-  "quick-settings",
-];
+export const NATIVE_AREAS: readonly NativeArea[] = ["performance", "quick-settings"];
 
 /** Each area's own switch among the declared settings. */
 export const AREA_SWITCH: Readonly<Record<NativeArea, string>> = {
   performance: "nativePerformance",
-  notifications: "nativeNotifications",
   "quick-settings": "nativeQuickSettings",
 };
 

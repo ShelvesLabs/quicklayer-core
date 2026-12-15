@@ -47,7 +47,6 @@
   "panel.native.consent-title": "Turn on native integrations?",
   "panel.native.consent-body": "QuickLayer will show what you turn on on the client's own surfaces:",
   "panel.native.area.performance": "Performance tab: the game running now, its session and today's time",
-  "panel.native.area.notifications": "Notifications tab: the last session, the way to the statistics and the notifications' switches",
   "panel.native.area.quick-settings": "Quick Settings tab: pausing and resuming the capture",
   "panel.native.consent-keep": "This tab keeps every control.",
   "panel.native.consent-restore": "Turning native integrations off takes them all back.",
@@ -200,6 +199,5 @@
   "stats.correct.title": "Correct duration",
   "stats.correct.minutes": "Time played",
   "stats.correct.save": "Save",
-  "stats.correct.cancel": "Cancel",
-  "tab.last.none": "No session yet"
+  "stats.correct.cancel": "Cancel"
 }

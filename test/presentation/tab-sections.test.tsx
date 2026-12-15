@@ -13,9 +13,8 @@ function onSettings(): ShSettingsPort {
   let values: Record<string, ShSettingValue> = {
     nativeIntegrations: true,
     nativePerformance: true,
-    nativeNotifications: true,
     nativeQuickSettings: true,
-    nativeConsent: "performance,notifications,quick-settings",
+    nativeConsent: "performance,quick-settings",
   };
   const listeners = new Set<(snapshot: typeof values) => void>();
   return {
@@ -74,63 +73,8 @@ describe("what the sections show in the client's tabs", () => {
     await engine.dispose();
   });
 
-  it("shows the last session and the way to the statistics under the notifications", async () => {
+  it("puts nothing in the notifications tab", async () => {
     const { engine } = await startedEngine("week-of-play");
-    const { port, shown } = everyPlace();
-    const opened: number[] = [];
-    const tabs = nativeTabSections({
-      port,
-      settings: onSettings(),
-      engine,
-      i18n: languages().i18n,
-      name: "QuickLayer",
-      pluginId: "quicklayer",
-      openStats: () => opened.push(1),
-    });
-    const view = await draw(shown, "notifications");
-    expect(view.container.textContent).toMatch(/Played .+ this week/);
-    await click(byText(view.container, "Statistics")?.closest(".sh-row"));
-    expect(opened).toEqual([1]);
-    await view.unmount();
-    tabs.stop();
-    await engine.dispose();
-  });
-
-  it("switches the notifications from their tab, each kind under the one switch, without their values", async () => {
-    const { engine } = await startedEngine("week-of-play");
-    const { port, shown } = everyPlace();
-    const settings = onSettings();
-    const tabs = nativeTabSections({
-      port,
-      settings,
-      engine,
-      i18n: languages().i18n,
-      name: "QuickLayer",
-      pluginId: "quicklayer",
-    });
-    const view = await draw(shown, "notifications");
-    const c = view.container;
-    const row = (label: string) => byText(c, label)?.closest(".sh-row");
-    expect(row("When a session ends")).toBeUndefined();
-    await click(row("Notifications"));
-    expect(settings.get().showNotices).toBe(true);
-    await click(row("When a session ends"));
-    expect(settings.get().noticeSummary).toBe(true);
-    for (const label of [
-      "When a session reaches a length",
-      "When the battery runs low in a game",
-      "When a session cannot be saved",
-    ])
-      expect(row(label)).toBeDefined();
-    expect(byText(c, "Session length (minutes)")).toBeUndefined();
-    expect(byText(c, "Battery level (%)")).toBeUndefined();
-    await view.unmount();
-    tabs.stop();
-    await engine.dispose();
-  });
-
-  it("says there is no session yet before the first one", async () => {
-    const { engine } = await startedEngine("first-run");
     const { port, shown } = everyPlace();
     const tabs = nativeTabSections({
       port,
@@ -140,10 +84,10 @@ describe("what the sections show in the client's tabs", () => {
       name: "QuickLayer",
       pluginId: "quicklayer",
     });
-    const view = await draw(shown, "notifications");
-    expect(byText(view.container, "No session yet")).toBeDefined();
-    expect(byText(view.container, "Statistics")).toBeUndefined();
-    await view.unmount();
+    expect([...shown.values()].map((section) => section.tab)).toEqual([
+      "performance",
+      "quick-settings",
+    ]);
     tabs.stop();
     await engine.dispose();
   });

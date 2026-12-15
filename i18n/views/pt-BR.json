@@ -48,7 +48,6 @@
   "panel.native.consent-title": "Ligar as integrações nativas?",
   "panel.native.consent-body": "O QuickLayer vai mostrar o que você ligar nas superfícies do próprio cliente:",
   "panel.native.area.performance": "Aba de desempenho: o jogo aberto agora, a sessão e o tempo de hoje",
-  "panel.native.area.notifications": "Aba de notificações: a última sessão, o caminho para as estatísticas e os interruptores das notificações",
   "panel.native.area.quick-settings": "Aba de configurações rápidas: pausar e retomar a captura",
   "panel.native.consent-keep": "Esta aba mantém todos os controles.",
   "panel.native.consent-restore": "Desligar as integrações nativas devolve tudo.",
@@ -201,6 +200,5 @@
   "stats.correct.title": "Corrigir duração",
   "stats.correct.minutes": "Tempo jogado",
   "stats.correct.save": "Salvar",
-  "stats.correct.cancel": "Cancelar",
-  "tab.last.none": "Nenhuma sessão ainda"
+  "stats.correct.cancel": "Cancelar"
 }

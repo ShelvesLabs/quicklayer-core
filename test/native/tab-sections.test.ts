@@ -62,9 +62,8 @@ function tabs(offered: Partial<Record<QamTab, QamSectionAnchor[]>> = {}) {
 const ALL_ON: Values = {
   nativeIntegrations: true,
   nativePerformance: true,
-  nativeNotifications: true,
   nativeQuickSettings: true,
-  nativeConsent: "performance,notifications,quick-settings",
+  nativeConsent: "performance,quick-settings",
 };
 
 function settings(initial: Values = ALL_ON) {
@@ -130,16 +129,16 @@ describe("the sections in the client's tabs", () => {
     const client = tabs(EVERY_TAB);
     const values = settings({ ...ALL_ON, nativeConsent: "performance" });
     const s = sections({ port: client.port, settings: values });
-    expect(states(s)).toEqual(["live", "off", "off"]);
+    expect(states(s)).toEqual(["live", "off"]);
     values.set({ nativeConsent: ALL_ON.nativeConsent });
-    expect(states(s)).toEqual(["live", "live", "live"]);
+    expect(states(s)).toEqual(["live", "live"]);
     values.set({ nativeIntegrations: false });
-    expect(states(s)).toEqual(["off", "off", "off"]);
+    expect(states(s)).toEqual(["off", "off"]);
     expect(client.shown.size).toBe(0);
     s.stop();
   });
 
-  it("go each to its place, the notifications and Quick Settings ones after those at the default order", () => {
+  it("go each to its place, the Quick Settings one after those at the default order", () => {
     const client = tabs(EVERY_TAB);
     const s = sections({ port: client.port });
     const placed = [...client.shown.values()].map(({ id, tab, anchor, order, label }) => ({
@@ -157,7 +156,6 @@ describe("the sections in the client's tabs", () => {
         order: undefined,
         label: "QuickLayer",
       },
-      { id: "notifications", tab: "notifications", anchor: "end", order: 10, label: "QuickLayer" },
       {
         id: "quick-settings",
         tab: "quick-settings",
@@ -168,6 +166,19 @@ describe("the sections in the client's tabs", () => {
     ]);
     const content = client.shown.get("quick-settings")?.content as () => string;
     expect(content()).toBe("quick-settings");
+    s.stop();
+  });
+
+  it("put nothing in the notifications tab, whatever an earlier version stored", () => {
+    const client = tabs(EVERY_TAB);
+    const stored = {
+      ...ALL_ON,
+      nativeNotifications: true,
+      nativeConsent: "performance,notifications",
+    };
+    const s = sections({ port: client.port, settings: settings(stored) });
+    expect(NATIVE_AREAS).toEqual(["performance", "quick-settings"]);
+    expect([...client.shown.values()].map((section) => section.tab)).toEqual(["performance"]);
     s.stop();
   });
 
@@ -188,12 +199,12 @@ describe("the sections in the client's tabs", () => {
     const client = tabs(EVERY_TAB);
     const lease = createStore<{ state: LeaseState | null }>({ state: null });
     const s = sections({ port: client.port, lease });
-    expect(states(s)).toEqual(["deciding", "deciding", "deciding"]);
+    expect(states(s)).toEqual(["deciding", "deciding"]);
     expect(client.shown.size).toBe(0);
     lease.set({ state: { held: true } });
-    expect(states(s)).toEqual(["live", "live", "live"]);
+    expect(states(s)).toEqual(["live", "live"]);
     lease.set({ state: { held: false, holder: "hub" } });
-    expect(states(s)).toEqual(["standing-by", "standing-by", "standing-by"]);
+    expect(states(s)).toEqual(["standing-by", "standing-by"]);
     expect(client.shown.size).toBe(0);
     s.stop();
   });
@@ -204,17 +215,13 @@ describe("the sections in the client's tabs", () => {
     const told: string[] = [];
     const s = sections({ port: client.port, settings: values });
     s.subscribe(() => told.push(states(s).join()));
-    expect(states(s)).toEqual(["unavailable", "unavailable", "unavailable"]);
-    client.offer("notifications", ["top"], { end: "pending" });
+    expect(states(s)).toEqual(["unavailable", "unavailable"]);
+    client.offer("performance", ["top"], { "after-overlay-level": "pending" });
     client.offer("quick-settings", [], { top: "unsupported" });
-    expect(states(s)).toEqual(["unavailable", "waiting", "unsupported"]);
-    client.offer("notifications", ["top", "end"]);
-    expect(s.state("notifications")).toBe("live");
-    expect(told).toEqual([
-      "unavailable,waiting,unavailable",
-      "unavailable,waiting,unsupported",
-      "unavailable,live,unsupported",
-    ]);
+    expect(states(s)).toEqual(["waiting", "unsupported"]);
+    client.offer("performance", ["top", "after-overlay-level"]);
+    expect(s.state("performance")).toBe("live");
+    expect(told).toEqual(["waiting,unavailable", "waiting,unsupported", "live,unsupported"]);
     expect(client.listening()).toBe(1);
     values.set({ nativeIntegrations: false });
     expect(client.listening()).toBe(0);
@@ -225,15 +232,15 @@ describe("the sections in the client's tabs", () => {
     const client = tabs(EVERY_TAB);
     const values = settings();
     const s = sections({ port: client.port, settings: values });
-    client.end("notifications", { kind: "failed", failure: "thrown", detail: "boom" });
+    client.end("performance", { kind: "failed", failure: "thrown", detail: "boom" });
     client.end("quick-settings", { kind: "unavailable" });
-    expect(s.state("notifications")).toBe("failed");
+    expect(s.state("performance")).toBe("failed");
     expect(s.state("quick-settings")).toBe("live");
-    client.offer("notifications", ["top", "end"]);
-    expect(s.state("notifications")).toBe("failed");
-    values.set({ nativeNotifications: false });
-    values.set({ nativeNotifications: true });
-    expect(s.state("notifications")).toBe("live");
+    client.offer("performance", EVERY_TAB.performance);
+    expect(s.state("performance")).toBe("failed");
+    values.set({ nativePerformance: false });
+    values.set({ nativePerformance: true });
+    expect(s.state("performance")).toBe("live");
     s.stop();
   });
 
@@ -247,8 +254,8 @@ describe("the sections in the client's tabs", () => {
       },
     };
     const s = sections({ port, onError: (where, error) => errors.push(`${where} ${error}`) });
-    expect(states(s)).toEqual(["unavailable", "unavailable", "unavailable"]);
-    expect(errors).toHaveLength(3);
+    expect(states(s)).toEqual(["unavailable", "unavailable"]);
+    expect(errors).toHaveLength(2);
     expect(errors[0]).toBe("tab section Error: refused");
     s.stop();
   });

@@ -147,7 +147,8 @@ open; Notifications, History, Additional features and Native integrations closed
 one row draws that row alone. `panelSections` keeps which are open on a key-value of the device,
 outside the history, its exports and its backups, as the UI library's section memory under
 `panel-sections`. `ReloadCards` draws the cards anew through the `createCardsReload` the edition
-also hands to `OverlayCardRoot`.
+also hands to `OverlayCardRoot`; the cards leave for a moment and come back. `PanelTitle` is the
+product's name for the place above the panel in a tab of QuickLayer's own.
 
 `OverlayCardRoot` draws the cards on the UI library's card layer, filling the root the edition gives
 them. With `actions`, each card is a focus stop: A opens the game's detail, the options button
@@ -155,19 +156,19 @@ offers the detail, the game's page, playing or going back to it, and hiding it f
 and Right from a card on the arrangement's right edge, call `onLeave`, and the other directions stay
 among the cards. The game's page and play are optional, and the menu leaves out the ones the edition
 does not bind. The edition calls `focusCards()` to bring the focus over. The game's name and the
-reason take one line each, and move to show the rest while the card has the focus. `StatsPage` opens
+reason take one line each, and move to show the rest while the card has the focus; in a grid block
+a recent game's card has no heading, and its name and reason take up to two lines each. `StatsPage` opens
 on one game's detail with `game`, and back from it leaves the page. The hidden games are a declared
 setting (`hideGame`), listed in Cards with the way to show each again.
 
-The native integrations are a section in three of the client's tabs: the running game in the
-performance tab, the last session with the notices' switches under the notifications and the
-capture's pause in Quick Settings. Each has its own switch and its own consent, and shows only in
+The native integrations are a section in two of the client's tabs: the running game in the
+performance tab and the capture's pause in Quick Settings. Each has its own switch and its own consent, and shows only in
 the copy that records play.
 
 ## Theming
 
-The core's stylesheets, for the cards beside the Quick Access menu, the statistics page and the
-running game's card in the panel, draw every colour and size through a `--ql-*` token. The tokens
+The core's stylesheets, for the cards beside the Quick Access menu, the statistics page, the
+running game's card in the panel and the panel's title, draw every colour and size through a `--ql-*` token. The tokens
 are set under `:where(:root)`, with no specificity, so a theme that sets one on `:root` wins; the
 first group follows the UI library's `--sh-*` tokens. The cards are the UI library's card layer
 (`@shelveslabs/ui/card-layer`), and `.ql-layer` sets the layer's `--sh-layer-*` tokens from its
@@ -234,7 +235,8 @@ carry, so a theme can reach each part by its class.
 | `--ql-list-divider` | the line between list rows |
 | `--ql-block-max` | a grid block's largest size |
 | `--ql-lead-accent` | the running game's title |
-| `--ql-lead-bg` | the running game's row in the list |
+| `--ql-lead-bg` | the running game's ring in the stack and the grid |
+| `--ql-lead-bg-list` | the running game's row in the list: none, the list's own |
 | `--ql-lead-icon` | the running game's art size |
 | `--ql-lead-icon-grid` | the running game's art size in the grid |
 | `--ql-lead-width` | the running game's card width in the stack |
@@ -248,6 +250,9 @@ carry, so a theme can reach each part by its class.
 | `--ql-game-art-bg` | the box behind that picture |
 | `--ql-playing-pad` | the running game's card padding in the panel |
 | `--ql-playing-fill` | the box behind that card's art |
+| `--ql-title-pad` | the panel title's padding |
+| `--ql-title-size` | the panel title's text size |
+| `--ql-title-weight` | the panel title's weight |
 
 The widths are the card layer's: in `em`, so they follow the interface's scale, and never pass the
 space the edition gives the cards. The grid's columns, rows and block are worked out by the layer
@@ -270,6 +275,8 @@ from the number of cards and that space; a theme changes the block through `--ql
 | `.ql-icon--capsule` | the tall cover art |
 | `.ql-icon--header` | the wide header art |
 | `.ql-playing` | the running game's card in the panel |
+| `.ql-title-row` | the panel's title, from `PanelTitle` |
+| `.ql-title-row__name` | the product's name in it |
 | `.ql-level` | a level of the statistics page below the first, a game's sessions or a correction |
 | `.ql-game-art` | a game's picture beside its name in the statistics, or its empty box |
 | `.ql-game-art--icon` | that picture as the game's icon |

@@ -1,7 +1,9 @@
 // The cards are the UI library's card layer, which lays out the stack, the list and the grid and
 // sizes them by the space the edition gives. QuickLayer sets the layer's tokens from its own, so a
 // theme reaches the cards through --ql-*, and adds what is its own: the clean look, the type icon,
-// the art's shapes and the quiet note, whose text may take more than one line.
+// the art's shapes and the quiet note, whose text may take more than one line. In a grid block the
+// name and the reason take up to two lines each, as wide as the block, and the list draws the
+// running game's row on the list's own background.
 import { IN, tokens } from "./theme";
 
 const TOKENS = tokens(`
@@ -39,6 +41,7 @@ const TOKENS = tokens(`
 --ql-block-max:var(--sh-layer-block-max);
 --ql-lead-accent:var(--sh-layer-accent);
 --ql-lead-bg:var(--sh-layer-featured-bg);
+--ql-lead-bg-list:transparent;
 --ql-lead-icon:var(--sh-layer-media-featured);
 --ql-lead-icon-grid:var(--sh-layer-media-featured-grid);
 --ql-lead-width:var(--sh-layer-featured-width);
@@ -67,6 +70,9 @@ ${IN} .sh-layer-card__media>.ql-icon--type{display:flex;align-items:center;justi
 ${IN} .ql-icon--type svg{display:block;width:100%;height:100%}
 ${IN} .sh-layer-card__media>.ql-icon--capsule{height:calc(var(--sh-layer-media) * 1.5)}
 ${IN} .sh-layer-card__media>.ql-icon--header{width:calc(var(--sh-layer-media) * 2.14);max-width:100%}
+${IN} .ql-slot[data-sh-arrange="list"]{--sh-layer-featured-bg:var(--ql-lead-bg-list)}
+${IN} .ql-slot[data-sh-arrange="grid"] .sh-layer-card__text{align-self:stretch}
+${IN} .ql-slot[data-sh-arrange="grid"] :is(.sh-layer-card__name,.sh-layer-card__detail){display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal;overflow-wrap:anywhere}
 ${IN} .ql-quiet{opacity:var(--ql-quiet-opacity)}
 ${IN} .ql-quiet .sh-layer-card__name{white-space:normal;font-size:var(--ql-quiet-why-size);font-weight:normal;color:var(--ql-why-color)}
 ${IN} .ql-layer[data-ql-state="quiet"] :is([data-sh-arrange="list"],[data-sh-arrange="grid"]) .ql-quiet{width:var(--ql-quiet-width);max-width:100%}

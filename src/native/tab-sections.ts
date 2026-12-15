@@ -87,11 +87,10 @@ export interface TabPlace {
   readonly order?: number;
 }
 
-/** Each area's place. The notifications and Quick Settings sections come after those left at
- *  the default order in the same place. */
+/** Each area's place. The Quick Settings section comes after those left at the default order in
+ *  the same place. */
 export const TAB_PLACES: Readonly<Record<NativeArea, TabPlace>> = {
   performance: { tab: "performance", anchor: "after-overlay-level" },
-  notifications: { tab: "notifications", anchor: "end", order: 10 },
   "quick-settings": { tab: "quick-settings", anchor: "top", order: 10 },
 };
 

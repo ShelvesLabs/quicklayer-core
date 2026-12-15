@@ -215,6 +215,28 @@ describe("overlay cards", () => {
     expect(await denseOf("grid", 6)).toBe(false);
   });
 
+  it("leaves the heading off a recent game's grid block, and keeps it elsewhere", async () => {
+    const titlesIn = async (display: DisplayOptions) => {
+      const view = await mount(<OverlayCards result={ranked(3)} display={display} />);
+      const titles = [...view.container.querySelectorAll(".ql-card")].map(
+        (card) => card.querySelector(".sh-layer-card__title")?.textContent ?? null,
+      );
+      await view.unmount();
+      return titles;
+    };
+    expect(await titlesIn(options({ mode: "grid", gridSize: 4 }))).toEqual([
+      "Current session",
+      null,
+      null,
+    ]);
+    for (const mode of ["stack", "list"] as const)
+      expect(await titlesIn(options({ mode }))).toEqual([
+        "Current session",
+        "Recently",
+        "Recently",
+      ]);
+  });
+
   it("hides a crowded card's title but the running game's", async () => {
     const view = await mount(<OverlayCards result={ranked(5)} />);
     const titles = [...view.container.querySelectorAll(".ql-card")].map(
@@ -238,6 +260,25 @@ describe("overlay cards", () => {
       const token = lines(OVERLAY_CSS).find((line) => line.startsWith(`--ql-${name}:`));
       expect(token).toMatch(/^--ql-[\w-]+:var\(--sh-layer-[\w-]+\);$/);
     }
+  });
+
+  it("fits a grid block's name and reason in two lines each, as wide as the block", () => {
+    const grid = `${SCOPE} .ql-slot[data-sh-arrange="grid"]`;
+    expect(lines(OVERLAY_CSS)).toContain(`${grid} .sh-layer-card__text{align-self:stretch}`);
+    const clamp = lines(OVERLAY_CSS).find((line) =>
+      line.startsWith(`${grid} :is(.sh-layer-card__name,.sh-layer-card__detail){`),
+    );
+    expect(clamp).toContain("-webkit-line-clamp:2");
+    expect(clamp).toContain("white-space:normal");
+    expect(OVERLAY_CSS.match(/-webkit-line-clamp/g)).toHaveLength(1);
+  });
+
+  it("draws the running game's row in the list on the list's own background", () => {
+    expect(lines(OVERLAY_CSS)).toContain("--ql-lead-bg-list:transparent;");
+    expect(lines(OVERLAY_CSS)).toContain(
+      `${SCOPE} .ql-slot[data-sh-arrange="list"]{--sh-layer-featured-bg:var(--ql-lead-bg-list)}`,
+    );
+    expect(lines(OVERLAY_CSS)).toContain("--ql-lead-bg:var(--sh-layer-featured-bg);");
   });
 
   it("draws the clean look flat but for the running game's card", () => {
@@ -503,7 +544,7 @@ describe("the cards root", () => {
     await engine.dispose();
   });
 
-  it("draws the cards again on a reload, also after they were left out", async () => {
+  it("leaves the cards out for a moment on a reload, also after a failure", async () => {
     const { engine, art, display } = await rootOver("week-of-play");
     let failing = true;
     const flaky = {
@@ -529,11 +570,20 @@ describe("the cards root", () => {
     await act(flush);
     expect(view.container.querySelector(".ql-slot")).toBeNull();
     failing = false;
+    vi.useFakeTimers();
     await act(async () => reload.reload());
+    expect(view.container.querySelector(".ql-layer")).toBeNull();
+    await act(async () => vi.advanceTimersByTime(300));
     expect(view.container.querySelectorAll(".ql-card").length).toBeGreaterThan(0);
     const first = view.container.querySelector(".ql-slot");
     await act(async () => reload.reload());
+    expect(view.container.querySelector(".ql-layer")).toBeNull();
+    await act(async () => vi.advanceTimersByTime(299));
+    expect(view.container.querySelector(".ql-layer")).toBeNull();
+    await act(async () => vi.advanceTimersByTime(1));
+    expect(view.container.querySelector(".ql-slot")).not.toBeNull();
     expect(view.container.querySelector(".ql-slot")).not.toBe(first);
+    vi.useRealTimers();
     quiet.mockRestore();
     await view.unmount();
     await engine.dispose();

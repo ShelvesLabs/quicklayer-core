@@ -524,20 +524,6 @@ export const NATIVE_SECTION: ShDeclaredSection = {
       default: false,
     },
     {
-      id: "nativeNotifications",
-      type: "toggle",
-      label: {
-        "en-US": "Notifications tab",
-        "pt-BR": "Aba de notificações",
-      },
-      description: {
-        "en-US": "The last session, the way to the statistics and the notifications' switches",
-        "pt-BR":
-          "A última sessão, o caminho para as estatísticas e os interruptores das notificações",
-      },
-      default: false,
-    },
-    {
       id: "nativeQuickSettings",
       type: "toggle",
       label: {

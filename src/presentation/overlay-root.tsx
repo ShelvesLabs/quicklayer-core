@@ -1,7 +1,7 @@
 // Ranks when the cards are drawn and on every change; asks for the art of the shown games once
 // per drawing.
 import { type HostUiPort, ShProvider } from "@shelveslabs/ui";
-import { Component, useEffect } from "react";
+import { Component, useEffect, useState } from "react";
 import { createStore, type Engine, type I18nView, type Store } from "../index";
 import type { Art, ArtMemory } from "./art";
 import type { CardActions, CardsFocus } from "./card-actions";
@@ -116,12 +116,28 @@ function useOverlayResult(engine: OverlayEngine) {
   return { result: state.paused ? { ...result, cards: [] } : result, degraded: degradedOf(state) };
 }
 
+/** How long a reload leaves the cards out before drawing them again. */
+const RELOAD_GAP_MS = 300;
+
+// A drawing anew looks the same as the one before, so the cards leave for a moment and come
+// back: the user sees the reload happened.
+function useReloadGap(count: number): boolean {
+  const [drawn, setDrawn] = useState(count);
+  useEffect(() => {
+    if (drawn === count) return;
+    const timer = setTimeout(() => setDrawn(count), RELOAD_GAP_MS);
+    return () => clearTimeout(timer);
+  }, [count, drawn]);
+  return drawn === count;
+}
+
 /**
  * The cards wired to the engine, the display options and the art: draws again as any of them changes.
  */
 export function OverlayCardRoot(props: OverlayCardRootProps) {
   const { count } = useStore((props.reload ?? NO_RELOADS).state);
-  return <CardsBoundary cards={props} reloads={count} />;
+  const shown = useReloadGap(count);
+  return shown ? <CardsBoundary cards={props} reloads={count} /> : null;
 }
 
 function LiveCards(props: OverlayCardRootProps) {

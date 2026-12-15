@@ -100,6 +100,8 @@ function cardClass(card: ContextCard, icons: boolean): string {
 interface CardProps {
   readonly card: ContextCard;
   readonly icons: boolean;
+  /** In a grid block a recent game's card has no heading, to leave its room to the text. */
+  readonly grid: boolean;
   readonly kind: ArtKind;
   readonly art?: GameArt;
   readonly memory?: ArtMemory;
@@ -127,13 +129,19 @@ function mediaOf(props: CardProps) {
   return <Icon card={card} candidates={candidates} kind={kind ?? "type"} memory={props.memory} />;
 }
 
+function titleOf(props: CardProps): string | undefined {
+  const { card, t } = props;
+  if (card.kind === "current") return t("overlay.card.current");
+  return props.grid ? undefined : t("overlay.card.recent");
+}
+
 function Card(props: CardProps) {
   const { card, t } = props;
   const name = gameName(card, t, props.names);
   return (
     <ShLayerCard
       className={cardClass(card, props.icons)}
-      title={card.kind === "current" ? t("overlay.card.current") : t("overlay.card.recent")}
+      title={titleOf(props)}
       name={name}
       detail={explain(card.evidence, card.place, t)}
       media={mediaOf(props)}
@@ -190,13 +198,15 @@ const BACK = ["right"] as const;
 // The arrangement places its children, so the cards are its children themselves.
 function cardsOf(props: OverlayCardsProps & { cards: readonly ContextCard[] }) {
   const { display = DEFAULT_DISPLAY, art = NO_ART, t = viewsInEnglish } = props;
-  const kind = ART_OF[display.mode === "grid" ? display.gridPicture : display.picture];
+  const grid = display.mode === "grid";
+  const kind = ART_OF[grid ? display.gridPicture : display.picture];
   return props.cards.map((card) => (
     <Card
       key={card.appId}
       card={card}
       actions={props.actions}
       icons={display.icons}
+      grid={grid}
       kind={kind}
       art={art[card.appId]}
       memory={props.memory}

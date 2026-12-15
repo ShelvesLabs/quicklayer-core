@@ -13,10 +13,12 @@ import {
   displayOptions,
   PanelContent,
   type PanelContentEngine,
+  PanelTitle,
   type PanelContentProps,
   panelSections,
   SECTIONS_KEY,
   SETTINGS_DECLARATION,
+  TITLE_CSS,
   viewsInEnglish,
 } from "../../src/presentation/index";
 import { flush, T0 } from "../helpers";
@@ -392,5 +394,25 @@ describe("the panel", () => {
     expect(byText(c, "Pause capture")).toBeDefined();
     await view.unmount();
     await engine.dispose();
+  });
+});
+
+describe("the panel's title", () => {
+  it("names the product on one line, in the client's tab title size", async () => {
+    const view = await mount(
+      <ShProvider pluginId="panel" surface="qam">
+        <PanelTitle name="QuickLayer" />
+      </ShProvider>,
+    );
+    const row = view.container.querySelector(".ql-title-row");
+    expect(row?.querySelector(".ql-title-row__name")?.textContent).toBe("QuickLayer");
+    expect(row?.querySelector("style")?.textContent).toBe(TITLE_CSS);
+    for (const token of [
+      "--ql-title-pad:4px 16px;",
+      "--ql-title-size:18px;",
+      "--ql-title-weight:700;",
+    ])
+      expect(TITLE_CSS).toContain(token);
+    await view.unmount();
   });
 });
