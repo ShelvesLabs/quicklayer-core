@@ -163,12 +163,13 @@ setting (`hideGame`), listed in Cards with the way to show each again.
 
 The native integrations are a section in two of the client's tabs: the running game in the
 performance tab and the capture's pause in Quick Settings. Each has its own switch and its own consent, and shows only in
-the copy that records play.
+the copy that records play. Given the panel's `art`, the running game's row carries its icon.
 
 ## Theming
 
 The core's stylesheets, for the cards beside the Quick Access menu, the statistics page, the
-running game's card in the panel and the panel's title, draw every colour and size through a `--ql-*` token. The tokens
+running game's card in the panel, the panel's title and the running game's icon in the performance tab,
+draw every colour and size through a `--ql-*` token. The tokens
 are set under `:where(:root)`, with no specificity, so a theme that sets one on `:root` wins; the
 first group follows the UI library's `--sh-*` tokens. The cards are the UI library's card layer
 (`@shelveslabs/ui/card-layer`), and `.ql-layer` sets the layer's `--sh-layer-*` tokens from its
@@ -253,6 +254,7 @@ carry, so a theme can reach each part by its class.
 | `--ql-title-pad` | the panel title's padding |
 | `--ql-title-size` | the panel title's text size |
 | `--ql-title-weight` | the panel title's weight |
+| `--ql-tab-icon-fit` | how the running game's icon fills its square in the performance tab |
 
 The widths are the card layer's: in `em`, so they follow the interface's scale, and never pass the
 space the edition gives the cards. The grid's columns, rows and block are worked out by the layer
@@ -277,6 +279,7 @@ from the number of cards and that space; a theme changes the block through `--ql
 | `.ql-playing` | the running game's card in the panel |
 | `.ql-title-row` | the panel's title, from `PanelTitle` |
 | `.ql-title-row__name` | the product's name in it |
+| `.ql-tab-icon` | the running game's icon in the performance tab |
 | `.ql-level` | a level of the statistics page below the first, a game's sessions or a correction |
 | `.ql-game-art` | a game's picture beside its name in the statistics, or its empty box |
 | `.ql-game-art--icon` | that picture as the game's icon |

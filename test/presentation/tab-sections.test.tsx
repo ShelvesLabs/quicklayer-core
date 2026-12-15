@@ -2,7 +2,7 @@ import type { ShSettingsPort, ShSettingValue } from "@shelveslabs/ui";
 import { act, type ReactElement } from "react";
 import { describe, expect, it } from "vitest";
 import type { QamSection, TabSectionsPort } from "../../src/index";
-import { nativeTabSections } from "../../src/presentation/index";
+import { createArt, type GameArt, nativeTabSections } from "../../src/presentation/index";
 import { flush } from "../helpers";
 import { languages, startedEngine } from "./kit";
 import { byText, click, mount } from "./render";
@@ -45,6 +45,41 @@ function everyPlace() {
   return { port, shown };
 }
 
+/** The performance tab's section over an art reader that answers `found` for every game. */
+async function withArt(found: GameArt) {
+  const { engine } = await startedEngine("week-of-play");
+  const { port, shown } = everyPlace();
+  const asked: number[] = [];
+  const art = createArt({
+    source: {
+      read: async (appId) => {
+        asked.push(appId);
+        return found;
+      },
+    },
+  });
+  const tabs = nativeTabSections({
+    port,
+    settings: onSettings(),
+    engine,
+    i18n: languages().i18n,
+    name: "QuickLayer",
+    pluginId: "quicklayer",
+    art,
+  });
+  const view = await draw(shown, "performance");
+  await settle();
+  const end = async () => {
+    await view.unmount();
+    tabs.stop();
+    await engine.dispose();
+  };
+  return { engine, asked, c: view.container, end };
+}
+
+const icons = (c: HTMLElement) =>
+  [...c.querySelectorAll(".sh-row__icon .sh-icon-tile img")].map((img) => img.getAttribute("src"));
+
 async function draw(shown: Map<string, QamSection>, id: string) {
   const content = shown.get(id)?.content as () => ReactElement;
   return mount(content());
@@ -68,6 +103,48 @@ describe("what the sections show in the client's tabs", () => {
     expect(text).toContain(engine.current()?.name ?? "?");
     expect(text).toMatch(/so far/);
     expect(byText(view.container, "Today")).toBeDefined();
+    await view.unmount();
+    tabs.stop();
+    await engine.dispose();
+  });
+
+  it("draws the running game's icon on its name's row, through the panel's art", async () => {
+    const { engine, asked, c, end } = await withArt({
+      icon: ["/icon/a.png", "/icon/b.png"],
+      capsule: [],
+    });
+    expect(asked).toEqual([engine.current()?.appId]);
+    const rows = c.querySelectorAll(".sh-row");
+    expect(rows[0]?.querySelector(".sh-icon-tile")).not.toBeNull();
+    expect(rows[1]?.querySelector(".sh-icon-tile")).toBeNull();
+    expect(icons(c)).toEqual(["/icon/a.png"]);
+    await act(async () => {
+      c.querySelector(".ql-tab-icon")?.dispatchEvent(new Event("error"));
+    });
+    expect(icons(c)).toEqual(["/icon/b.png"]);
+    await end();
+  });
+
+  it("keeps the icon's square empty when the game has no icon, never its cover", async () => {
+    const { c, end } = await withArt({ icon: [], capsule: ["/cover/a.jpg"] });
+    expect(c.querySelector(".sh-icon-tile")).not.toBeNull();
+    expect(icons(c)).toEqual([]);
+    await end();
+  });
+
+  it("draws the running game's row with no icon without an art reader", async () => {
+    const { engine } = await startedEngine("week-of-play");
+    const { port, shown } = everyPlace();
+    const tabs = nativeTabSections({
+      port,
+      settings: onSettings(),
+      engine,
+      i18n: languages().i18n,
+      name: "QuickLayer",
+      pluginId: "quicklayer",
+    });
+    const view = await draw(shown, "performance");
+    expect(view.container.querySelector(".sh-row__icon")).toBeNull();
     await view.unmount();
     tabs.stop();
     await engine.dispose();

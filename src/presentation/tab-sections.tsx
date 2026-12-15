@@ -1,7 +1,13 @@
 // What QuickLayer's sections show inside the client's own tabs: the running game in the
 // performance tab and the capture's pause in Quick Settings, each drawn with the panel's own
 // pieces and texts.
-import { type HostUiPort, ShProvider, type ShSettingsPort, ShValueRow } from "@shelveslabs/ui";
+import {
+  type HostUiPort,
+  ShIconTile,
+  ShProvider,
+  type ShSettingsPort,
+  ShValueRow,
+} from "@shelveslabs/ui";
 import type { ComponentType } from "react";
 import {
   type Engine,
@@ -15,11 +21,14 @@ import {
   tabSections,
   type Translate as TranslateOf,
 } from "../index";
+import { chainKey, useArtChain } from "./art-chain";
 import type { PresentationKey } from "./catalogs";
+import { type PageArt, useGamesArt } from "./game-art";
 import { useStore, useTranslator } from "./hooks";
 import { type GameNames, gameName } from "./names";
 import { PauseRow } from "./panel";
 import { runningText } from "./playing-now";
+import { IN, tokens } from "./theme";
 
 type Translate = TranslateOf<PresentationKey>;
 
@@ -45,12 +54,54 @@ export interface NativeTabSectionsOptions {
   readonly css?: string;
   /** The client's name for a game whose sessions have none. */
   readonly names?: GameNames;
+  /** The games' art, the reader the panel uses; without it the running game's row has no icon. */
+  readonly art?: PageArt;
   readonly onError?: (where: string, error: unknown) => void;
 }
 
 interface RowsProps {
   readonly o: NativeTabSectionsOptions;
   readonly t: Translate;
+}
+
+/** The fit of the running game's icon in its square. */
+export const TAB_CSS = `${tokens(`
+--ql-tab-icon-fit:cover;
+`)}
+${IN} .ql-tab-icon{width:100%;height:100%;border-radius:inherit;object-fit:var(--ql-tab-icon-fit)}
+`;
+
+interface IconProps {
+  readonly art: PageArt;
+  readonly appId: number;
+}
+
+function GameIcon(props: IconProps & { readonly candidates: readonly string[] }) {
+  const chain = useArtChain(props.art, props.appId, "icon", props.candidates);
+  if (chain.src === undefined) return null;
+  return (
+    <img
+      className="ql-tab-icon"
+      src={chain.src}
+      alt=""
+      draggable={false}
+      onLoad={chain.onLoad}
+      onError={chain.onError}
+    />
+  );
+}
+
+// The square stays empty while the icon is unknown or none loads, as the panel's pictures do.
+function RunningIcon(props: IconProps) {
+  const candidates = useGamesArt(props.art, [props.appId])[props.appId]?.icon ?? [];
+  return (
+    <>
+      <style>{TAB_CSS}</style>
+      <ShIconTile
+        icon={<GameIcon key={chainKey(candidates)} {...props} candidates={candidates} />}
+      />
+    </>
+  );
 }
 
 function RunningGame({ o, t }: RowsProps) {
@@ -60,7 +111,11 @@ function RunningGame({ o, t }: RowsProps) {
   const today = o.engine.summary("today").games.find((game) => game.appId === current.appId);
   return (
     <>
-      <ShValueRow label={gameName(current, t, o.names)} value={runningText(current, t)} />
+      <ShValueRow
+        icon={o.art ? <RunningIcon art={o.art} appId={current.appId} /> : undefined}
+        label={gameName(current, t, o.names)}
+        value={runningText(current, t)}
+      />
       <ShValueRow
         label={t("stats.period.today")}
         value={formatDuration(today?.activeMs ?? current.activeMs, t)}
