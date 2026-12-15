@@ -163,7 +163,9 @@ setting (`hideGame`), listed in Cards with the way to show each again.
 
 The native integrations are a section in two of the client's tabs: the running game in the
 performance tab and the capture's pause in Quick Settings. Each has its own switch and its own consent, and shows only in
-the copy that records play. Given the panel's `art`, the running game's row carries its icon.
+the copy that records play. Given the panel's `art`, the running game's row carries its icon. In the performance tab
+the section's title and rows line up with the client's own rows; in Quick Settings the next block starts a little after
+the section's last row.
 
 ## Theming
 
@@ -254,6 +256,8 @@ carry, so a theme can reach each part by its class.
 | `--ql-title-pad` | the panel title's padding |
 | `--ql-title-size` | the panel title's text size |
 | `--ql-title-weight` | the panel title's weight |
+| `--ql-tab-reach` | how far the performance tab's section reaches out on each side to line up with the client's rows |
+| `--ql-tab-end-space` | the space after the Quick Settings section, before the client's next block |
 | `--ql-tab-icon-fit` | how the running game's icon fills its square in the performance tab |
 
 The widths are the card layer's: in `em`, so they follow the interface's scale, and never pass the
@@ -279,6 +283,8 @@ from the number of cards and that space; a theme changes the block through `--ql
 | `.ql-playing` | the running game's card in the panel |
 | `.ql-title-row` | the panel's title, from `PanelTitle` |
 | `.ql-title-row__name` | the product's name in it |
+| `.ql-tab-performance` | the performance tab's section |
+| `.ql-tab-quick-settings` | the Quick Settings section |
 | `.ql-tab-icon` | the running game's icon in the performance tab |
 | `.ql-level` | a level of the statistics page below the first, a game's sessions or a correction |
 | `.ql-game-art` | a game's picture beside its name in the statistics, or its empty box |

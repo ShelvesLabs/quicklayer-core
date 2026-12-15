@@ -64,10 +64,18 @@ interface RowsProps {
   readonly t: Translate;
 }
 
-/** The fit of the running game's icon in its square. */
+// The performance tab places the section that far inside the client's own rows, so its title and
+// its rows reach out to line up with theirs.
+/** The sections' fit in the client's tabs: the performance one's reach to the client's rows and
+ *  the running game's icon, the Quick Settings one's space before the next block. */
 export const TAB_CSS = `${tokens(`
+--ql-tab-reach:var(--sh-pad-x);
 --ql-tab-icon-fit:cover;
+--ql-tab-end-space:8px;
 `)}
+${IN}.ql-tab-performance{margin-inline:calc(-1 * var(--ql-tab-reach))}
+${IN} .sh-section:has(.ql-tab-performance) > .sh-section__header{margin-inline:calc(-1 * var(--ql-tab-reach))}
+${IN}.ql-tab-quick-settings{padding-bottom:var(--ql-tab-end-space)}
 ${IN} .ql-tab-icon{width:100%;height:100%;border-radius:inherit;object-fit:var(--ql-tab-icon-fit)}
 `;
 
@@ -95,12 +103,7 @@ function GameIcon(props: IconProps & { readonly candidates: readonly string[] })
 function RunningIcon(props: IconProps) {
   const candidates = useGamesArt(props.art, [props.appId])[props.appId]?.icon ?? [];
   return (
-    <>
-      <style>{TAB_CSS}</style>
-      <ShIconTile
-        icon={<GameIcon key={chainKey(candidates)} {...props} candidates={candidates} />}
-      />
-    </>
+    <ShIconTile icon={<GameIcon key={chainKey(candidates)} {...props} candidates={candidates} />} />
   );
 }
 
@@ -133,12 +136,24 @@ const ROWS: Readonly<Record<NativeArea, ComponentType<RowsProps>>> = {
   "quick-settings": Pause,
 };
 
+const AREA_CLASS: Readonly<Partial<Record<NativeArea, string>>> = {
+  performance: "ql-tab-performance",
+  "quick-settings": "ql-tab-quick-settings",
+};
+
 function TabBody(props: { area: NativeArea; o: NativeTabSectionsOptions }) {
   const { o } = props;
   const t = useTranslator(o.i18n);
   const Rows = ROWS[props.area];
   return (
-    <ShProvider pluginId={o.pluginId} ui={o.ui} surface="qam" css={o.css}>
+    <ShProvider
+      pluginId={o.pluginId}
+      ui={o.ui}
+      surface="qam"
+      css={o.css}
+      className={AREA_CLASS[props.area]}
+    >
+      <style>{TAB_CSS}</style>
       <Rows o={o} t={t} />
     </ShProvider>
   );

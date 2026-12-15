@@ -150,6 +150,35 @@ describe("what the sections show in the client's tabs", () => {
     await engine.dispose();
   });
 
+  it("fits the performance and Quick Settings sections among the client's rows", async () => {
+    const { engine } = await startedEngine("week-of-play");
+    const { port, shown } = everyPlace();
+    const tabs = nativeTabSections({
+      port,
+      settings: onSettings(),
+      engine,
+      i18n: languages().i18n,
+      name: "QuickLayer",
+      pluginId: "quicklayer",
+    });
+    const performance = await draw(shown, "performance");
+    const settings = await draw(shown, "quick-settings");
+    const root = (c: HTMLElement) => c.querySelector(".sh-root");
+    expect(root(performance.container)?.classList.contains("ql-tab-performance")).toBe(true);
+    expect(performance.container.querySelector("style")?.textContent).toContain(
+      ".ql-tab-performance",
+    );
+    expect(root(settings.container)?.classList.contains("ql-tab-performance")).toBe(false);
+    expect(root(settings.container)?.classList.contains("ql-tab-quick-settings")).toBe(true);
+    expect(settings.container.querySelector("style")?.textContent).toContain(
+      ".ql-tab-quick-settings{padding-bottom:var(--ql-tab-end-space)}",
+    );
+    await performance.unmount();
+    await settings.unmount();
+    tabs.stop();
+    await engine.dispose();
+  });
+
   it("puts nothing in the notifications tab", async () => {
     const { engine } = await startedEngine("week-of-play");
     const { port, shown } = everyPlace();
