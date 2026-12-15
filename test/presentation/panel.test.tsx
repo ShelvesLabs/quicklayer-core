@@ -1,6 +1,6 @@
 import { ShProvider, type ShSettingsPort, type ShSettingValue } from "@shelveslabs/ui";
 import { act, type ReactNode } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { createStore, type Engine, type KeyValue, type LeaseState } from "../../src/index";
 import {
   CaptureStatus,
@@ -368,21 +368,16 @@ describe("panel pieces", () => {
     await engine.dispose();
   });
 
-  it("reloads the cards whenever asked and says so for a moment", async () => {
-    vi.useFakeTimers();
+  it("reloads the cards at each press, its icon before the text and no line after", async () => {
     const reload = createCardsReload();
     const view = await mount(inProvider(<ReloadCards reload={reload} t={t} />));
     const c = view.container;
-    expect(byText(c, "Cards drawn again")).toBeUndefined();
-    await click(button(c, "Reload the cards"));
-    await act(async () => vi.advanceTimersByTime(3000));
-    await click(button(c, "Reload the cards"));
+    const reloadButton = button(c, "Reload the cards");
+    expect(reloadButton?.firstElementChild?.tagName).toBe("svg");
+    await click(reloadButton);
+    await click(reloadButton);
     expect(reload.state.get().count).toBe(2);
-    await act(async () => vi.advanceTimersByTime(3000));
-    expect(byText(c, "Cards drawn again")).toBeDefined();
-    await act(async () => vi.advanceTimersByTime(1000));
-    expect(byText(c, "Cards drawn again")).toBeUndefined();
+    expect(c.querySelector(".sh-status")).toBeNull();
     await view.unmount();
-    vi.useRealTimers();
   });
 });

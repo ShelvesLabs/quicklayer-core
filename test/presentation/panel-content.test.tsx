@@ -1,7 +1,7 @@
 import { ShProvider, type ShSettingsPort, type ShSettingValue } from "@shelveslabs/ui";
 import { act } from "react";
 import { describe, expect, it } from "vitest";
-import { createStore, memoryKeyValue, type RecoveryState } from "../../src/index";
+import { createStore, type LeaseState, memoryKeyValue, type RecoveryState } from "../../src/index";
 import {
   createCardsReload,
   type OwnTabPort,
@@ -187,9 +187,12 @@ describe("the panel", () => {
       "The history could not be read",
       "Statistics",
       "Accounts",
-      "Reload the cards",
     ])
       expect(outside(text)).toBe(true);
+    const reload = [...c.querySelectorAll(".sh-btn")].find(
+      (b) => b.textContent === "Reload the cards",
+    );
+    expect(reload?.closest(".sh-collapsible")).toBeNull();
     const order = [
       ...c.textContent.matchAll(
         /Capture on|The edition's line|could not be read|Statistics|Accounts|Reload the cards/g,
@@ -203,6 +206,21 @@ describe("the panel", () => {
       "Accounts",
       "Reload the cards",
     ]);
+    await view.unmount();
+    await engine.dispose();
+  });
+
+  it("insets the capture and the edition's lines like the rows below them", async () => {
+    const { engine } = await startedEngine("first-run");
+    const lease = createStore<{ readonly state: LeaseState | null }>({
+      state: { held: false, holder: "hub" },
+    });
+    const view = await panel(engine, { lease, status: <span>The edition's line</span> });
+    const block = view.container.querySelector<HTMLElement>(".sh-status")?.parentElement;
+    expect(block?.style.padding).toBe("10px var(--sh-pad-x) 6px");
+    expect(block?.textContent).toMatch(
+      /^Capture on.*Recorded by another QuickLayer.*The edition's line$/,
+    );
     await view.unmount();
     await engine.dispose();
   });

@@ -179,7 +179,7 @@ describe("the native integrations section", () => {
     await view.unmount();
   });
 
-  it("says under a tab's switch why its section is not in the tab", async () => {
+  it("says why a tab's section is not in its tab, and nothing without a game", async () => {
     const { settings } = nativeSettings({
       nativeIntegrations: true,
       nativePerformance: true,
@@ -189,10 +189,10 @@ describe("the native integrations section", () => {
     const { tabs, set } = tabStates({ performance: "idle", notifications: "waiting" });
     const view = await section(settings, ["performance", "notifications"], { tabs });
     const c = view.container;
-    expect(byText(c, "Shows while a game runs")).toBeDefined();
-    expect(byText(c, "Waiting for the tab")).toBeDefined();
+    expect([...c.querySelectorAll(".sh-status")].map((line) => line.textContent)).toEqual([
+      "Waiting for the tab",
+    ]);
     await set({ performance: "live", notifications: "failed" });
-    expect(byText(c, "Shows while a game runs")).toBeUndefined();
     expect(byText(c, "It could not be shown; turn it off and on to try again")).toBeDefined();
     await set({ performance: "deciding" });
     expect(byText(c, "Waiting to know which QuickLayer records play here")).toBeDefined();

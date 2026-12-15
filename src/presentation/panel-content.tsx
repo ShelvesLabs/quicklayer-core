@@ -41,6 +41,14 @@ type Translate = TranslateOf<PresentationKey>;
 /** The declared section the history's data joins. */
 const HISTORY = "history";
 
+// Status lines have no inset of their own; these line up with the rows below them.
+const LINES = {
+  display: "flex",
+  flexDirection: "column",
+  gap: "10px",
+  padding: "10px var(--sh-pad-x) 6px",
+} as const;
+
 /** What the whole panel reads and changes. */
 export type PanelContentEngine = PanelEngine & PlayingEngine & AccountChoiceEngine;
 
@@ -94,9 +102,11 @@ function PanelTop(props: PanelContentProps) {
         clientPlaytime={props.clientPlaytime}
         onOpen={props.openStats}
       />
-      <CaptureStatus engine={engine} t={t} />
-      {props.lease ? <LeaseStatus lease={props.lease} t={t} /> : null}
-      {props.status}
+      <div style={LINES}>
+        <CaptureStatus engine={engine} t={t} />
+        {props.lease ? <LeaseStatus lease={props.lease} t={t} /> : null}
+        {props.status}
+      </div>
       <RecoveryOffer engine={engine} locale={props.locale} t={t} />
       {props.updates ? <UpdateNotice updates={props.updates} t={t} /> : null}
       {props.openStats ? <StatsRow t={t} onOpen={props.openStats} /> : null}

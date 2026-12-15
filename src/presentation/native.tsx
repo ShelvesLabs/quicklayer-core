@@ -73,12 +73,11 @@ const AREA_TEXT: Readonly<Record<NativeArea, PresentationKey>> = {
   "quick-settings": "panel.native.area.quick-settings",
 };
 
-/** What the panel says of a tab's section that is not in its tab; nothing while it is, or while
- *  its switch is off. */
+/** What the panel says of a tab's section that is not in its tab; nothing while it is, while no
+ *  game is open, or while its switch is off. */
 const STATE_TEXT: Readonly<Partial<Record<TabSectionState, PresentationKey>>> = {
   deciding: "panel.native.state.deciding",
   "standing-by": "panel.native.state.standing-by",
-  idle: "panel.native.state.idle",
   waiting: "panel.native.state.waiting",
   unsupported: "panel.native.state.unsupported",
   unavailable: "panel.native.state.unavailable",

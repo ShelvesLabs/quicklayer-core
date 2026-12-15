@@ -9,6 +9,7 @@ import {
   ShConfirm,
   type ShDeclaredSection,
   ShDeclaredSetting,
+  ShIcon,
   ShNavRow,
   ShRow,
   ShSection,
@@ -22,7 +23,7 @@ import {
   ShValueRow,
   useShConfirm,
 } from "@shelveslabs/ui";
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useState } from "react";
 import {
   type CaptureState,
   type Engine,
@@ -368,30 +369,16 @@ export function StatsRow(props: { t: Translate; onOpen: () => void }) {
   );
 }
 
-/** How long the panel says the cards were drawn again. */
-const RELOADED_FOR = 4000;
-
 /** Draws the cards anew whenever the user asks, a failed drawing included. */
 export function ReloadCards(props: { reload: CardsReload; t: Translate }) {
-  const { t } = props;
-  // Counts the presses, so each one keeps the line for its own while; 0 hides it.
-  const [said, setSaid] = useState(0);
-  useEffect(() => {
-    if (said === 0) return;
-    const timer = setTimeout(() => setSaid(0), RELOADED_FOR);
-    return () => clearTimeout(timer);
-  }, [said]);
-  const reload = () => {
-    props.reload.reload();
-    setSaid((count) => count + 1);
-  };
   return (
-    <>
-      <ShButton shape="wide" onActivate={reload}>
-        {t("panel.cards.reload")}
-      </ShButton>
-      {said > 0 ? <ShStatusLine state="ok" label={t("panel.cards.reloaded")} /> : null}
-    </>
+    <ShButton
+      shape="wide"
+      icon={<ShIcon name="refresh" />}
+      onActivate={() => props.reload.reload()}
+    >
+      {props.t("panel.cards.reload")}
+    </ShButton>
   );
 }
 

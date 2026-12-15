@@ -102,7 +102,6 @@
     "panel.native.consent-cancel": "Cancel",
     "panel.native.state.deciding": "Waiting to know which QuickLayer records play here",
     "panel.native.state.standing-by": "Shown by the other QuickLayer, which records play here",
-    "panel.native.state.idle": "Shows while a game runs",
     "panel.native.state.waiting": "Waiting for the tab",
     "panel.native.state.unsupported": "This client's tab has no place for it",
     "panel.native.state.unavailable": "The tab cannot show it now",
@@ -249,8 +248,7 @@
     "files.picker.cancel": "Cancel",
     "files.picker.replace": "Replace {name}?",
     "files.picker.replace-confirm": "Replace",
-    "panel.cards.reload": "Reload the cards",
-    "panel.cards.reloaded": "Cards drawn again"
+    "panel.cards.reload": "Reload the cards"
   },
   "pt": {
     "explanation.duration.under-minute": "menos de um minuto",
@@ -353,7 +351,6 @@
     "panel.native.consent-cancel": "Cancelar",
     "panel.native.state.deciding": "Aguardando saber qual QuickLayer grava aqui",
     "panel.native.state.standing-by": "Mostrada pelo outro QuickLayer, que grava aqui",
-    "panel.native.state.idle": "Aparece enquanto um jogo roda",
     "panel.native.state.waiting": "Esperando a aba",
     "panel.native.state.unsupported": "A aba deste cliente não tem lugar para ela",
     "panel.native.state.unavailable": "A aba não pode mostrá-la agora",
@@ -500,8 +497,7 @@
     "files.picker.cancel": "Cancelar",
     "files.picker.replace": "Substituir {name}?",
     "files.picker.replace-confirm": "Substituir",
-    "panel.cards.reload": "Recarregar os cartões",
-    "panel.cards.reloaded": "Cartões desenhados de novo"
+    "panel.cards.reload": "Recarregar os cartões"
   },
   "settings": {
     "sections": [
