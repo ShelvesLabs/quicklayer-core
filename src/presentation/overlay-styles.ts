@@ -1,15 +1,14 @@
 // The cards are the UI library's card layer, which lays out the stack, the list and the grid and
 // sizes them by the space the edition gives. QuickLayer sets the layer's tokens from its own, so a
 // theme reaches the cards through --ql-*, and adds what is its own: the clean look, the type icon,
-// the art's shapes and the quiet note, whose text may take more than one line. Its widths are in
-// text units, as the client's own cards: they follow the interface's scale and never pass the space.
+// the art's shapes and the quiet note, whose text may take more than one line.
 import { IN, tokens } from "./theme";
 
 const TOKENS = tokens(`
 --ql-gap:var(--sh-layer-gap);
 --ql-items-gap:var(--sh-layer-cards-gap);
---ql-stack-width:min(100cqi,17.5em);
---ql-list-width:min(100cqi,32.5em);
+--ql-stack-width:var(--sh-layer-stack-width);
+--ql-list-width:var(--sh-layer-list-width);
 --ql-quiet-width:20em;
 --ql-compact-width:13.75em;
 --ql-wide-width:21.25em;
@@ -37,14 +36,14 @@ const TOKENS = tokens(`
 --ql-type-color:var(--ql-accent);
 --ql-list-text-shadow:0 1px 3px rgba(0,0,0,.7);
 --ql-list-divider:var(--sh-layer-list-divider);
---ql-block-max:min(100cqi,13.75em);
+--ql-block-max:var(--sh-layer-block-max);
 --ql-lead-accent:var(--sh-layer-accent);
 --ql-lead-bg:var(--sh-layer-featured-bg);
 --ql-lead-icon:var(--sh-layer-media-featured);
 --ql-lead-icon-grid:var(--sh-layer-media-featured-grid);
---ql-lead-width:min(100cqi,21.25em);
+--ql-lead-width:var(--sh-layer-featured-width);
 --ql-lead-height:var(--sh-layer-featured-row);
---ql-lead-grid-min:min(100cqi,22.5em);
+--ql-lead-grid-min:var(--sh-layer-featured-min);
 --ql-quiet-opacity:.72;
 --ql-quiet-why-size:var(--ql-fs-xs);
 `);

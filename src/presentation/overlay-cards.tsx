@@ -2,9 +2,9 @@
 // game's card leads the others: wider in the stack, a row of its own above the grid, a larger first
 // line in the list. Without actions they are inert, as in a preview; with them each card is a focus
 // stop, and Right or B take the focus back.
-import type { ShColumnArea, ShColumnSpace } from "@shelveslabs/ui";
+import { elementSpace, type ShColumnSpace } from "@shelveslabs/ui";
 import { ShCardArrangement, ShCardLayer, ShLayerCard } from "@shelveslabs/ui/card-layer";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useState } from "react";
 import { type ContextCard, explain, type RankResult, type Translate } from "../index";
 import type { ArtMemory, GameArt } from "./art";
 import { chainKey, useArtChain } from "./art-chain";
@@ -174,42 +174,13 @@ export function shownCards(result: RankResult, display: DisplayOptions): readonl
   return result.cards.slice(0, capacity(display));
 }
 
-// The layer fills the element the cards are drawn in. That element holds the layer's fixed box (its
-// rule contains layout), so the box needs only the element's size.
-function rootSpace() {
-  let area: ShColumnArea | null = null;
-  const listeners = new Set<() => void>();
-  const measure = (root: HTMLElement) => {
-    area = {
-      document: root.ownerDocument,
-      left: 0,
-      width: root.clientWidth,
-      height: root.clientHeight,
-    };
-    for (const listener of listeners) listener();
-  };
-  const space: ShColumnSpace = {
-    area: () => area,
-    subscribe(listener) {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
-  };
-  const follow = (root: HTMLElement | null) => {
-    if (!root) return undefined;
-    measure(root);
-    const Sizes = root.ownerDocument.defaultView?.ResizeObserver;
-    const sizes = Sizes && new Sizes(() => measure(root));
-    sizes?.observe(root);
-    return () => sizes?.disconnect();
-  };
-  return { space, follow };
-}
-
+// The layer fills the element the cards are drawn in, which holds the layer's fixed box (its rule
+// contains layout).
 function useRootSpace() {
-  const root = useRef<HTMLDivElement>(null);
-  const [{ space, follow }] = useState(rootSpace);
-  useLayoutEffect(() => follow(root.current), [follow]);
+  const [space, setSpace] = useState<ShColumnSpace | null>(null);
+  const root = useCallback((element: HTMLDivElement | null) => {
+    setSpace(element && elementSpace(element));
+  }, []);
   return { root, space };
 }
 
@@ -267,15 +238,17 @@ export function OverlayCards(props: OverlayCardsProps) {
       data-ql-layout={props.layout}
       inert={!actions}
     >
-      <ShCardLayer
-        space={space}
-        label={t("overlay.quiet.title")}
-        back={BACK}
-        onBack={actions && (() => actions.onLeave())}
-        entry={props.focus}
-      >
-        <Arrangement {...props} cards={cards} quiet={quiet} />
-      </ShCardLayer>
+      {space && (
+        <ShCardLayer
+          space={space}
+          label={t("overlay.quiet.title")}
+          back={BACK}
+          onBack={actions && (() => actions.onLeave())}
+          entry={props.focus}
+        >
+          <Arrangement {...props} cards={cards} quiet={quiet} />
+        </ShCardLayer>
+      )}
     </div>
   );
 }

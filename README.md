@@ -249,9 +249,10 @@ carry, so a theme can reach each part by its class.
 | `--ql-playing-pad` | the running game's card padding in the panel |
 | `--ql-playing-fill` | the box behind that card's art |
 
-The widths are in `em`, so they follow the interface's scale, and never pass the space the edition
-gives the cards. The grid's columns, rows and block are worked out by the layer from the number of cards and
-that space; a theme changes the block through `--ql-block-max` and `--ql-gap`.
+The widths are the card layer's: in `em`, so they follow the interface's scale, and never pass the
+space the edition gives the cards. The grid's columns, rows and block are worked out by the layer
+from the number of cards and that space; a theme changes the block through `--ql-block-max` and
+`--ql-gap`.
 
 | Class | Is |
 |---|---|

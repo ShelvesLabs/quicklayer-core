@@ -232,11 +232,11 @@ describe("overlay cards", () => {
     expect(set.filter((pair) => !/^--sh-layer-[\w-]+:var\(--ql-[\w-]+[,)]/.test(pair))).toEqual([]);
   });
 
-  it("sizes the cards in text units, never past their space", () => {
+  it("takes the cards' widths from the library's card layer", () => {
     const widths = ["stack-width", "list-width", "lead-width", "block-max", "lead-grid-min"];
     for (const name of widths) {
       const token = lines(OVERLAY_CSS).find((line) => line.startsWith(`--ql-${name}:`));
-      expect(token).toMatch(/^--ql-[\w-]+:min\(100cqi,[\d.]+em\);$/);
+      expect(token).toMatch(/^--ql-[\w-]+:var\(--sh-layer-[\w-]+\);$/);
     }
   });
 
