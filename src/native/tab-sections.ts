@@ -15,9 +15,9 @@ export type QamTab =
   | "soundtrack"
   | "help";
 
-/** A place among a tab's rows: under what the tab keeps in place, after the performance
- *  overlay's level, or after the last row. */
-export type QamSectionAnchor = "top" | "after-overlay-level" | "end";
+/** A place among a tab's rows: under what the tab keeps in place, right before or right after the
+ *  performance overlay's level, or after the last row. */
+export type QamSectionAnchor = "top" | "before-overlay-level" | "after-overlay-level" | "end";
 
 /** Why a place is not offered now. */
 export type QamAnchorReason =
@@ -90,7 +90,7 @@ export interface TabPlace {
 /** Each area's place. The Quick Settings section comes after those left at the default order in
  *  the same place. */
 export const TAB_PLACES: Readonly<Record<NativeArea, TabPlace>> = {
-  performance: { tab: "performance", anchor: "after-overlay-level" },
+  performance: { tab: "performance", anchor: "before-overlay-level" },
   "quick-settings": { tab: "quick-settings", anchor: "top", order: 10 },
 };
 

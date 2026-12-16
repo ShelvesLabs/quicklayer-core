@@ -107,7 +107,7 @@ function game(running: CurrentSession | null = null) {
 }
 
 const EVERY_TAB = {
-  performance: ["top", "after-overlay-level", "end"],
+  performance: ["top", "before-overlay-level", "after-overlay-level", "end"],
   notifications: ["top", "end"],
   "quick-settings": ["top", "end"],
 } satisfies Partial<Record<QamTab, QamSectionAnchor[]>>;
@@ -152,7 +152,7 @@ describe("the sections in the client's tabs", () => {
       {
         id: "performance",
         tab: "performance",
-        anchor: "after-overlay-level",
+        anchor: "before-overlay-level",
         order: undefined,
         label: "QuickLayer",
       },
@@ -216,10 +216,10 @@ describe("the sections in the client's tabs", () => {
     const s = sections({ port: client.port, settings: values });
     s.subscribe(() => told.push(states(s).join()));
     expect(states(s)).toEqual(["unavailable", "unavailable"]);
-    client.offer("performance", ["top"], { "after-overlay-level": "pending" });
+    client.offer("performance", ["top"], { "before-overlay-level": "pending" });
     client.offer("quick-settings", [], { top: "unsupported" });
     expect(states(s)).toEqual(["waiting", "unsupported"]);
-    client.offer("performance", ["top", "after-overlay-level"]);
+    client.offer("performance", ["top", "before-overlay-level"]);
     expect(s.state("performance")).toBe("live");
     expect(told).toEqual(["waiting,unavailable", "waiting,unsupported", "live,unsupported"]);
     expect(client.listening()).toBe(1);

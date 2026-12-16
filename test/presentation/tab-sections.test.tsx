@@ -40,7 +40,10 @@ function onSettings(): ShSettingsPort {
 function everyPlace() {
   const shown = new Map<string, QamSection>();
   const port: TabSectionsPort = {
-    anchors: () => ({ anchors: ["top", "after-overlay-level", "end"], reasons: {} }),
+    anchors: () => ({
+      anchors: ["top", "before-overlay-level", "after-overlay-level", "end"],
+      reasons: {},
+    }),
     onChange: () => () => undefined,
     add(section) {
       shown.set(section.id, section);
