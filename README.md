@@ -163,7 +163,8 @@ setting (`hideGame`), listed in Cards with the way to show each again.
 
 The native integrations are a section in two of the client's tabs: the running game in the
 performance tab and the capture's pause in Quick Settings. Each has its own switch and its own consent, and shows only in
-the copy that records play. Given the panel's `art`, the running game's row carries its icon. In the performance tab
+the copy that records play. Given the panel's `art`, the running game's row carries its icon; given its `openStats`,
+the row opens what the panel's card opens and is the section's one focus stop. In the performance tab
 the section's title and rows line up with the client's own rows; in Quick Settings the next block starts a little after
 the section's last row.
 

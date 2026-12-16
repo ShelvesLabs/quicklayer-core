@@ -3,6 +3,7 @@
 // pieces and texts.
 import {
   type HostUiPort,
+  ShContextBridge,
   ShIconTile,
   ShProvider,
   ShRow,
@@ -10,8 +11,9 @@ import {
   ShValueRow,
   useSh,
 } from "@shelveslabs/ui";
-import { type ComponentType, useMemo } from "react";
+import { type ComponentType, type ReactNode, useMemo } from "react";
 import {
+  type CurrentSession,
   type Engine,
   formatDuration,
   type I18nView,
@@ -58,12 +60,16 @@ export interface NativeTabSectionsOptions {
   readonly names?: GameNames;
   /** The games' art, the reader the panel uses; without it the running game's row has no icon. */
   readonly art?: PageArt;
+  /** A on the running game's row, the same `openStats` as the panel's card; without it, no stop. */
+  readonly openStats?: () => void;
   readonly onError?: (where: string, error: unknown) => void;
 }
 
 interface RowsProps {
   readonly o: NativeTabSectionsOptions;
   readonly t: Translate;
+  /** The port with its focus targets, for the one row that acts. */
+  readonly whole: HostUiPort;
 }
 
 // The performance tab places the section that far inside the client's own rows, so its title and
@@ -109,18 +115,34 @@ function RunningIcon(props: IconProps) {
   );
 }
 
-function RunningGame({ o, t }: RowsProps) {
+// The running game's row is the performance section's one stop: it alone gets the focus back.
+function WithFocus(props: { readonly ui: HostUiPort; readonly children: ReactNode }) {
+  const sh = useSh();
+  const value = useMemo(() => ({ ...sh, ui: props.ui }), [sh, props.ui]);
+  return <ShContextBridge value={value}>{props.children}</ShContextBridge>;
+}
+
+function GameRow({ o, t, whole, current }: RowsProps & { readonly current: CurrentSession }) {
+  const row = (
+    <ShRow
+      icon={o.art ? <RunningIcon art={o.art} appId={current.appId} /> : undefined}
+      label={gameName(current, t, o.names)}
+      description={runningText(current, t)}
+      onActivate={o.openStats}
+    />
+  );
+  return o.openStats ? <WithFocus ui={whole}>{row}</WithFocus> : row;
+}
+
+function RunningGame(props: RowsProps) {
+  const { o, t } = props;
   useStore(o.engine.state);
   const current = o.engine.current();
   if (!current) return null;
   const today = o.engine.summary("today").games.find((game) => game.appId === current.appId);
   return (
     <>
-      <ShRow
-        icon={o.art ? <RunningIcon art={o.art} appId={current.appId} /> : undefined}
-        label={gameName(current, t, o.names)}
-        description={runningText(current, t)}
-      />
+      <GameRow {...props} current={current} />
       <ShValueRow
         label={t("stats.period.today")}
         value={formatDuration(today?.activeMs ?? current.activeMs, t)}
@@ -143,36 +165,38 @@ const AREA_CLASS: Readonly<Partial<Record<NativeArea, string>>> = {
   "quick-settings": "ql-tab-quick-settings",
 };
 
-// Nothing in the performance section acts, so it holds no focus stop, as the client's battery
-// block: without the host's focus targets its rows are plain text, which navigation goes past.
+// The performance section's read-only rows are plain text, as the client's battery block: without
+// the host's focus targets, navigation goes past them.
 function withoutFocus(ui: HostUiPort): HostUiPort {
   const { focus: _, ...rest } = ui;
   return rest;
 }
 
-function useTabPort(area: NativeArea, ui: HostUiPort | undefined): HostUiPort | undefined {
+function useTabPort(area: NativeArea, ui: HostUiPort | undefined) {
   const inherited = useSh().ui;
-  return useMemo(
-    () => (area === "performance" ? withoutFocus(ui ?? inherited) : ui),
-    [area, ui, inherited],
+  const whole = ui ?? inherited;
+  const shown = useMemo(
+    () => (area === "performance" ? withoutFocus(whole) : ui),
+    [area, ui, whole],
   );
+  return { whole, shown };
 }
 
 function TabBody(props: { area: NativeArea; o: NativeTabSectionsOptions }) {
   const { o } = props;
   const t = useTranslator(o.i18n);
-  const ui = useTabPort(props.area, o.ui);
+  const { whole, shown } = useTabPort(props.area, o.ui);
   const Rows = ROWS[props.area];
   return (
     <ShProvider
       pluginId={o.pluginId}
-      ui={ui}
+      ui={shown}
       surface="qam"
       css={o.css}
       className={AREA_CLASS[props.area]}
     >
       <style>{TAB_CSS}</style>
-      <Rows o={o} t={t} />
+      <Rows o={o} t={t} whole={whole} />
     </ShProvider>
   );
 }

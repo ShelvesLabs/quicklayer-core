@@ -7,7 +7,15 @@ import {
 import { act, createElement, type ReactElement, type ReactNode } from "react";
 import { describe, expect, it } from "vitest";
 import type { QamSection, TabSectionsPort } from "../../src/index";
-import { createArt, type GameArt, nativeTabSections } from "../../src/presentation/index";
+import {
+  createArt,
+  createDisplay,
+  displayOptions,
+  type GameArt,
+  nativeTabSections,
+  PanelContent,
+  viewsInEnglish,
+} from "../../src/presentation/index";
 import { flush } from "../helpers";
 import { languages, startedEngine } from "./kit";
 import { byText, click, mount } from "./render";
@@ -88,11 +96,16 @@ async function withArt(found: GameArt) {
 const icons = (c: HTMLElement) =>
   [...c.querySelectorAll(".sh-row__icon .sh-icon-tile img")].map((img) => img.getAttribute("src"));
 
-// The client's focus target, marked so a test can count the stops.
+// The client's focus target, marked so a test can count the stops; a click is its A.
 function Target(props: Record<string, unknown>) {
   return createElement(
     "div",
-    { className: props.className, "data-stop": "", role: props.role },
+    {
+      className: props.className,
+      "data-stop": "",
+      role: props.role,
+      onClick: props.onActivate as (() => void) | undefined,
+    },
     props.children as ReactNode,
   );
 }
@@ -251,6 +264,71 @@ describe("what the sections show in the client's tabs", () => {
     );
     expect(view.container.querySelectorAll(".sh-row")).toHaveLength(2);
     expect(view.container.querySelector("[data-stop]")).toBeNull();
+    await view.unmount();
+    tabs.stop();
+    await engine.dispose();
+  });
+
+  it("opens from the running game's row what the panel's card opens", async () => {
+    const { engine } = await startedEngine("week-of-play");
+    const { port, shown } = everyPlace();
+    const opened: string[] = [];
+    const openStats = () => void opened.push("stats");
+    const tabs = nativeTabSections({
+      port,
+      settings: onSettings(),
+      engine,
+      i18n: languages().i18n,
+      name: "QuickLayer",
+      pluginId: "quicklayer",
+      ui: CLIENT,
+      openStats,
+    });
+    const tab = await draw(shown, "performance");
+    const rows = tab.container.querySelectorAll(".sh-row");
+    const stops = tab.container.querySelectorAll("[data-stop]");
+    expect(stops).toHaveLength(1);
+    expect(stops[0]).toBe(rows[0]);
+    await click(stops[0]);
+    const panel = await mount(
+      <PanelContent
+        engine={engine}
+        display={createDisplay({ declared: displayOptions({}) })}
+        name="QuickLayer"
+        locale="en-US"
+        t={viewsInEnglish}
+        openStats={openStats}
+      />,
+    );
+    await click(panel.container.querySelector(".sh-media-card"));
+    expect(opened).toEqual(["stats", "stats"]);
+    await panel.unmount();
+    await tab.unmount();
+    tabs.stop();
+    await engine.dispose();
+  });
+
+  it("keeps the running game's row a stop through a port it inherits", async () => {
+    const { engine } = await startedEngine("week-of-play");
+    const { port, shown } = everyPlace();
+    const tabs = nativeTabSections({
+      port,
+      settings: onSettings(),
+      engine,
+      i18n: languages().i18n,
+      name: "QuickLayer",
+      pluginId: "quicklayer",
+      openStats: () => undefined,
+    });
+    const content = shown.get("performance")?.content as () => ReactElement;
+    const view = await mount(
+      <ShProvider pluginId="edition" ui={CLIENT}>
+        {content()}
+      </ShProvider>,
+    );
+    const stops = view.container.querySelectorAll("[data-stop]");
+    expect(stops).toHaveLength(1);
+    expect(stops[0]?.querySelector(".sh-row__label")?.textContent).toBe(engine.current()?.name);
     await view.unmount();
     tabs.stop();
     await engine.dispose();
