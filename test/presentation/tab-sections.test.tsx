@@ -1,5 +1,10 @@
-import type { ShSettingsPort, ShSettingValue } from "@shelveslabs/ui";
-import { act, type ReactElement } from "react";
+import {
+  type HostUiPort,
+  ShProvider,
+  type ShSettingsPort,
+  type ShSettingValue,
+} from "@shelveslabs/ui";
+import { act, createElement, type ReactElement, type ReactNode } from "react";
 import { describe, expect, it } from "vitest";
 import type { QamSection, TabSectionsPort } from "../../src/index";
 import { createArt, type GameArt, nativeTabSections } from "../../src/presentation/index";
@@ -79,6 +84,17 @@ async function withArt(found: GameArt) {
 
 const icons = (c: HTMLElement) =>
   [...c.querySelectorAll(".sh-row__icon .sh-icon-tile img")].map((img) => img.getAttribute("src"));
+
+// The client's focus target, marked so a test can count the stops.
+function Target(props: Record<string, unknown>) {
+  return createElement(
+    "div",
+    { className: props.className, "data-stop": "", role: props.role },
+    props.children as ReactNode,
+  );
+}
+
+const CLIENT = { focus: { FocusTarget: Target } } as HostUiPort;
 
 async function draw(shown: Map<string, QamSection>, id: string) {
   const content = shown.get(id)?.content as () => ReactElement;
@@ -175,6 +191,64 @@ describe("what the sections show in the client's tabs", () => {
     );
     await performance.unmount();
     await settings.unmount();
+    tabs.stop();
+    await engine.dispose();
+  });
+
+  it("stacks the game's name and session time on one row, with today's time under it", async () => {
+    const { engine, c, end } = await withArt({ icon: ["/icon/a.png"], capsule: [] });
+    const rows = [...c.querySelectorAll(".sh-row")];
+    expect(rows).toHaveLength(2);
+    expect(rows[0]?.querySelector(".sh-row__label")?.textContent).toBe(engine.current()?.name);
+    expect(rows[0]?.querySelector(".sh-row__desc")?.textContent).toMatch(/so far/);
+    expect(rows[0]?.querySelector(".sh-row__icon + .sh-row__text")).not.toBeNull();
+    expect(rows[1]?.querySelector(".sh-row__label")?.textContent).toBe("Today");
+    await end();
+  });
+
+  it("holds no focus stop in the performance tab, and keeps Quick Settings' switch", async () => {
+    const { engine } = await startedEngine("week-of-play");
+    const { port, shown } = everyPlace();
+    const tabs = nativeTabSections({
+      port,
+      settings: onSettings(),
+      engine,
+      i18n: languages().i18n,
+      name: "QuickLayer",
+      pluginId: "quicklayer",
+      ui: CLIENT,
+    });
+    const performance = await draw(shown, "performance");
+    const settings = await draw(shown, "quick-settings");
+    expect(performance.container.querySelectorAll(".sh-row")).toHaveLength(2);
+    expect(performance.container.querySelector("[data-stop], [tabindex]")).toBeNull();
+    expect(settings.container.querySelector("[data-stop][role=switch]")).not.toBeNull();
+    await performance.unmount();
+    await settings.unmount();
+    tabs.stop();
+    await engine.dispose();
+  });
+
+  it("leaves out the focus stops of a port it inherits from the edition", async () => {
+    const { engine } = await startedEngine("week-of-play");
+    const { port, shown } = everyPlace();
+    const tabs = nativeTabSections({
+      port,
+      settings: onSettings(),
+      engine,
+      i18n: languages().i18n,
+      name: "QuickLayer",
+      pluginId: "quicklayer",
+    });
+    const content = shown.get("performance")?.content as () => ReactElement;
+    const view = await mount(
+      <ShProvider pluginId="edition" ui={CLIENT}>
+        {content()}
+      </ShProvider>,
+    );
+    expect(view.container.querySelectorAll(".sh-row")).toHaveLength(2);
+    expect(view.container.querySelector("[data-stop]")).toBeNull();
+    await view.unmount();
     tabs.stop();
     await engine.dispose();
   });

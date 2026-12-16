@@ -5,10 +5,12 @@ import {
   type HostUiPort,
   ShIconTile,
   ShProvider,
+  ShRow,
   type ShSettingsPort,
   ShValueRow,
+  useSh,
 } from "@shelveslabs/ui";
-import type { ComponentType } from "react";
+import { type ComponentType, useMemo } from "react";
 import {
   type Engine,
   formatDuration,
@@ -114,10 +116,10 @@ function RunningGame({ o, t }: RowsProps) {
   const today = o.engine.summary("today").games.find((game) => game.appId === current.appId);
   return (
     <>
-      <ShValueRow
+      <ShRow
         icon={o.art ? <RunningIcon art={o.art} appId={current.appId} /> : undefined}
         label={gameName(current, t, o.names)}
-        value={runningText(current, t)}
+        description={runningText(current, t)}
       />
       <ShValueRow
         label={t("stats.period.today")}
@@ -141,14 +143,30 @@ const AREA_CLASS: Readonly<Partial<Record<NativeArea, string>>> = {
   "quick-settings": "ql-tab-quick-settings",
 };
 
+// Nothing in the performance section acts, so it holds no focus stop, as the client's battery
+// block: without the host's focus targets its rows are plain text, which navigation goes past.
+function withoutFocus(ui: HostUiPort): HostUiPort {
+  const { focus: _, ...rest } = ui;
+  return rest;
+}
+
+function useTabPort(area: NativeArea, ui: HostUiPort | undefined): HostUiPort | undefined {
+  const inherited = useSh().ui;
+  return useMemo(
+    () => (area === "performance" ? withoutFocus(ui ?? inherited) : ui),
+    [area, ui, inherited],
+  );
+}
+
 function TabBody(props: { area: NativeArea; o: NativeTabSectionsOptions }) {
   const { o } = props;
   const t = useTranslator(o.i18n);
+  const ui = useTabPort(props.area, o.ui);
   const Rows = ROWS[props.area];
   return (
     <ShProvider
       pluginId={o.pluginId}
-      ui={o.ui}
+      ui={ui}
       surface="qam"
       css={o.css}
       className={AREA_CLASS[props.area]}
