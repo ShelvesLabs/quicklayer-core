@@ -92,10 +92,10 @@
     "provenance": true
   },
   "dependencies": {
-    "@shelveslabs/data": "link:../data"
+    "@shelveslabs/data": "^0.1.0"
   },
   "peerDependencies": {
-    "@deck-shelves/api": "^5.0.0",
+    "@deck-shelves/api": "^5.0.0-rc.1",
     "@shelveslabs/ui": "*",
     "react": ">=18"
   },

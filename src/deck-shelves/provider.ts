@@ -16,8 +16,8 @@ import { historyProvider } from "./history";
 import { revisionChanges } from "./revision";
 
 const PROVIDER = "quicklayer";
-/** The contract versions the provider works with. */
-export const API_RANGE = ">=5.0.0 <6.0.0";
+/** The contract versions the provider works with; the `-0` takes in the contract's pre-releases too. */
+export const API_RANGE = ">=5.0.0-0 <6.0.0";
 
 type Read = (habits: GameHabits) => number | null;
 
