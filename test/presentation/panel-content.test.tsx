@@ -129,6 +129,9 @@ describe("the panel", () => {
     expect(headers(c)[0]).toEqual({ title: "Cards", open: false });
     expect(c.querySelector("[data-sh-setting=showCards]")).toBeNull();
     expect(c.querySelector(".sh-collapsible__after [data-sh-setting=cardMode]")).not.toBeNull();
+    expect(c.querySelector("[data-sh-setting=cardMode] style")?.textContent).toContain(
+      "flex-wrap:wrap",
+    );
     await view.unmount();
     await engine.dispose();
   });
@@ -332,6 +335,55 @@ describe("the panel", () => {
     await click(toggle(c, "Additional features"));
     await press(c, "checkUpdates");
     expect(byText(c, "Beta channel")).toBeUndefined();
+    await view.unmount();
+    await engine.dispose();
+  });
+
+  it("counts on each closed section the switches away from their default, and only while closed", async () => {
+    const { engine } = await startedEngine("first-run");
+    const view = await panel(
+      engine,
+      {
+        nativeAreas: ["performance", "quick-settings"],
+        updates: updatesPort(),
+        ownTab: ownTab(true),
+      },
+      {
+        showCurrentSession: false,
+        cardMode: "grid",
+        showNotices: true,
+        noticeBattery: true,
+        noticeDurationMinutes: 90,
+        betaChannel: true,
+        nativeIntegrations: true,
+        nativePerformance: true,
+      },
+    );
+    const c = view.container;
+    const count = (title: string) => toggle(c, title)?.querySelector(".sh-count")?.textContent;
+    expect(count("Cards")).toBeUndefined();
+    await click(toggle(c, "Cards"));
+    expect(
+      ["Cards", "Notifications", "History", "Additional features", "Native integrations"].map(
+        count,
+      ),
+    ).toEqual(["1", "2", "30 d", "1", "2"]);
+    await click(toggle(c, "Notifications"));
+    expect(count("Notifications")).toBeUndefined();
+    await press(c, "noticeSummary");
+    await click(toggle(c, "Notifications"));
+    expect(count("Notifications")).toBe("3");
+    await view.unmount();
+    await engine.dispose();
+  });
+
+  it("counts none of the switches a section hides", async () => {
+    const { engine } = await startedEngine("first-run");
+    const view = await panel(engine, {}, { noticeBattery: true, noticeSummary: true });
+    const c = view.container;
+    expect(toggle(c, "Notifications")).toBeUndefined();
+    expect(c.querySelector("[data-sh-setting=showNotices]")).not.toBeNull();
+    expect(c.querySelector("[data-sh-setting=noticeBattery]")).toBeNull();
     await view.unmount();
     await engine.dispose();
   });

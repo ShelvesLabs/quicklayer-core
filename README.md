@@ -49,10 +49,10 @@ pnpm add @shelveslabs/quicklayer-core
 # with the views:
 pnpm add @shelveslabs/quicklayer-core @shelveslabs/ui@next react
 # with the Deck Shelves binding:
-pnpm add @shelveslabs/quicklayer-core @deck-shelves/api@next
+pnpm add @shelveslabs/quicklayer-core @deck-shelves/api
 ```
 
-The UI library and the API are still pre-releases, on the `next` tag.
+The UI library is still a pre-release, on the `next` tag.
 
 ESM and CJS builds, each with its type declarations. The history is kept through
 `@shelveslabs/data`, the one dependency. React and the UI library are optional peer dependencies,
@@ -145,9 +145,10 @@ in the press's own turn and draw no picker.
 
 `PanelContent` is the whole panel: the running game's card, the capture, a newer version, the
 statistics with the account choice and the cards' reload at the top, then sections that fold (Cards
-open; Notifications, History, Additional features and Native integrations closed). A section down to
-one row draws that row alone. `panelSections` keeps which are open on a key-value of the device,
-outside the history, its exports and its backups, as the UI library's section memory under
+open; Notifications, History, Additional features and Native integrations closed). Closed, a section
+counts its switches away from their default, and History says how long it keeps sessions. A section
+down to one row draws that row alone. `panelSections` keeps which are open on a key-value of the
+device, outside the history, its exports and its backups, as the UI library's section memory under
 `panel-sections`. `ReloadCards` draws the cards anew through the `createCardsReload` the edition
 also hands to `OverlayCardRoot`; the cards leave for a moment and come back. `PanelTitle` is the
 product's name for the place above the panel in a tab of QuickLayer's own.

@@ -30,7 +30,7 @@ import type { PresentationKey } from "./catalogs";
 import { useSettingsValues } from "./hooks";
 import { type GameNames, gameName } from "./names";
 import type { PanelSettings } from "./panel";
-import { Section } from "./sections";
+import { changedSwitches, Section } from "./sections";
 import { NATIVE_SECTION } from "./settings";
 
 type Translate = TranslateOf<PresentationKey>;
@@ -173,7 +173,8 @@ function SwitchRow(props: {
 }
 
 /** The master and every offered area, with each tab section's state under its area, in a
- *  section that starts closed; the master alone while it is off. */
+ *  section that starts closed and counts, while closed, the switches on; the master alone while
+ *  it is off. */
 export function NativeSection(props: NativeSectionProps) {
   const { settings, areas, locale, t, tabs } = props;
   const values = useSettingsValues(settings.port);
@@ -219,6 +220,10 @@ export function NativeSection(props: NativeSectionProps) {
       id={NATIVE_SECTION.id}
       title={pickLocalizedText(NATIVE_SECTION.label, locale)}
       sections={props.sections}
+      summary={changedSwitches(
+        [field(NATIVE_MASTER), ...areas.map((area) => field(AREA_SWITCH[area]))],
+        values,
+      )}
     >
       {master}
       {dialog}

@@ -1,6 +1,12 @@
 // Which of the panel's sections are open, kept per device: a choice of how the panel reads here,
 // so it stays out of the history, its exports, the backups and any sync.
-import { createShSectionMemory, ShKeptSection, type ShSectionMemory } from "@shelveslabs/ui";
+import {
+  createShSectionMemory,
+  type ShDeclaredField,
+  ShKeptSection,
+  type ShSectionMemory,
+  type ShSettingsSnapshot,
+} from "@shelveslabs/ui";
 import type { ReactNode } from "react";
 import type { KeyValue } from "../index";
 
@@ -17,6 +23,18 @@ export const SECTIONS_KEY = "panel-sections";
  */
 export function panelSections(kv?: KeyValue, onError?: (error: unknown) => void): ShSectionMemory {
   return createShSectionMemory(kv, { key: SECTIONS_KEY, onError });
+}
+
+/** How many of these switches are away from their default, as a closed section's header counts
+ *  them; nothing while none is. */
+export function changedSwitches(
+  fields: readonly ShDeclaredField[],
+  values: ShSettingsSnapshot,
+): string | undefined {
+  const count = fields.filter(
+    (field) => field.type === "toggle" && field.id in values && values[field.id] !== field.default,
+  ).length;
+  return count > 0 ? String(count) : undefined;
 }
 
 /** A section of the panel that folds: its header is one stop that A opens and closes, and B is

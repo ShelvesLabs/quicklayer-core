@@ -96,7 +96,7 @@
   },
   "peerDependencies": {
     "@deck-shelves/api": "^5.0.0-rc.1",
-    "@shelveslabs/ui": "*",
+    "@shelveslabs/ui": ">=1.0.0-0 <2.0.0",
     "react": ">=18"
   },
   "peerDependenciesMeta": {
