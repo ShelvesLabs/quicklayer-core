@@ -165,7 +165,7 @@ const metadata = (id: string): DataProviderDescriptor => ({
 export function consumerOnTheGlobal(): void {
   const integration: DeckShelvesIntegration = {
     name: "reference-a",
-    apiRange: ">=5.0.0 <6.0.0",
+    apiRange: ">=5.0.0-0 <6.0.0",
     onMount: (api) => void api.registerDataProvider(metadata("refalen")),
   };
   const now = scope.deckShelves;
