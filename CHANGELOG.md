@@ -1,1 +1,13 @@
 # Changelog
+
+## 0.1.0 - 2026-12-17
+
+- The QuickLayer core
+- Add the capture lease, habits, card looks and a deck-shelves entry
+- Keep history in the data library and add notices
+- Count full charge as power and hold history writes
+- Name games, a collapsible panel, selectable cards and tab sections
+- Keep fractions to 12 digits in the equivalence fixtures ([#6](https://github.com/ShelvesLabs/quicklayer-core/pull/6))
+- Name the repository as github does
+- Accept the api release candidate
+- Count changed switches on closed sections and take the ui beta
