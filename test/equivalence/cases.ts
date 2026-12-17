@@ -270,7 +270,11 @@ function checksOfLocales(api: Api) {
       api.selectForm({ other: "o", one: "1" }, 1, "one"),
       api.selectForm({ other: "o" }, 1, "one"),
     ],
-    settings: SETTINGS.map((s) => api.engineSettings(s)),
+    // The hidden games came after the recording; their own test reads them.
+    settings: SETTINGS.map((s) => {
+      const { hiddenGames: _hidden, ...recorded } = api.engineSettings(s);
+      return recorded;
+    }),
   };
 }
 

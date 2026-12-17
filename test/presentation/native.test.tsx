@@ -1,16 +1,23 @@
-import { ShProvider, type ShSettingsPort, type ShSettingValue } from "@shelveslabs/ui";
+import {
+  ShProvider,
+  type ShSectionMemory,
+  type ShSettingsPort,
+  type ShSettingValue,
+} from "@shelveslabs/ui";
 import { describe, expect, it } from "vitest";
-import type { NativeArea, Notice } from "../../src/index";
+import type { NativeArea, Notice, TabSectionState, TabSections } from "../../src/index";
 import {
   backupSettings,
   NATIVE_SECTION,
   NativeSection,
   noticeText,
   type PanelSettings,
+  panelSections,
   SETTINGS_DECLARATION,
   viewsInEnglish,
 } from "../../src/presentation/index";
 import { byText, click, mount } from "./render";
+import { act } from "react";
 
 const t = viewsInEnglish;
 
@@ -41,12 +48,50 @@ const row = (c: HTMLElement, label: string) =>
 const button = (c: HTMLElement, text: string) =>
   [...c.querySelectorAll<HTMLElement>(".sh-btn")].find((b) => b.textContent === text);
 
-async function section(settings: PanelSettings, areas: readonly NativeArea[] = ["notices"]) {
+/** The section open, as the user left it. */
+function opened(): ShSectionMemory {
+  const sections = panelSections();
+  sections.keep("native", true);
+  return sections;
+}
+
+async function section(
+  settings: PanelSettings,
+  areas: readonly NativeArea[] = ["performance"],
+  more: { sections?: ShSectionMemory; tabs?: TabSections } = {},
+) {
   return mount(
     <ShProvider pluginId="panel" surface="qam">
-      <NativeSection settings={settings} areas={areas} locale="en-US" t={t} />
+      <NativeSection
+        settings={settings}
+        areas={areas}
+        sections={more.sections ?? opened()}
+        tabs={more.tabs}
+        locale="en-US"
+        t={t}
+      />
     </ShProvider>,
   );
+}
+
+/** Sections in the client's tabs, at the states the test sets. */
+function tabStates(initial: Partial<Record<NativeArea, TabSectionState>>) {
+  let now = { ...initial };
+  const listeners = new Set<() => void>();
+  const tabs: TabSections = {
+    state: (area) => now[area] ?? "live",
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => void listeners.delete(listener);
+    },
+    stop: () => undefined,
+  };
+  const set = (next: Partial<Record<NativeArea, TabSectionState>>) =>
+    act(() => {
+      now = { ...now, ...next };
+      for (const listener of [...listeners]) listener();
+    });
+  return { tabs, set };
 }
 
 describe("the native integrations section", () => {
@@ -67,30 +112,30 @@ describe("the native integrations section", () => {
     await view.unmount();
   });
 
-  it("writes the consent, the area and the master on accept, then draws the notices", async () => {
+  it("writes the consent, the area and the master on accept, then draws the area's switch", async () => {
     const { settings, writes } = nativeSettings();
     const view = await section(settings);
     await click(row(view.container, "Native integrations"));
     await click(button(view.container, "Turn on"));
     expect(writes).toEqual([
-      "nativeConsent=notices",
-      "nativeNotices=true",
+      "nativeConsent=performance",
+      "nativePerformance=true",
       "nativeIntegrations=true",
     ]);
-    expect(row(view.container, "When a session reaches a length")).toBeDefined();
-    expect(byText(view.container, "Session length (minutes)")).toBeUndefined();
-    await click(row(view.container, "When a session reaches a length"));
-    expect(byText(view.container, "Session length (minutes)")).toBeDefined();
+    expect(row(view.container, "Performance tab")).toBeDefined();
     await view.unmount();
   });
 
   it("brings the switches back without asking once the areas are accepted", async () => {
-    const { settings, writes } = nativeSettings({ nativeConsent: "notices", nativeNotices: false });
+    const { settings, writes } = nativeSettings({
+      nativeConsent: "performance",
+      nativePerformance: false,
+    });
     const view = await section(settings);
     await click(row(view.container, "Native integrations"));
     expect(writes).toEqual(["nativeIntegrations=true"]);
-    await click(row(view.container, "Notifications"));
-    expect(writes).toEqual(["nativeIntegrations=true", "nativeNotices=true"]);
+    await click(row(view.container, "Performance tab"));
+    expect(writes).toEqual(["nativeIntegrations=true", "nativePerformance=true"]);
     await view.unmount();
   });
 
@@ -103,26 +148,74 @@ describe("the native integrations section", () => {
     await view.unmount();
   });
 
+  it("is the master's row alone while it is off, and a section that starts closed once on", async () => {
+    const { settings } = nativeSettings({ nativeConsent: "performance" });
+    const view = await section(settings, ["performance"], { sections: panelSections() });
+    const c = view.container;
+    expect(c.querySelector(".sh-collapsible")).toBeNull();
+    expect(row(c, "Native integrations")).toBeDefined();
+    await click(row(c, "Native integrations"));
+    expect(c.querySelector(".sh-collapsible")?.getAttribute("data-sh-open")).toBe("false");
+    expect(row(c, "Performance tab")).toBeUndefined();
+    await view.unmount();
+  });
+
+  it("asks for every tab area the master turns on, each named in the consent", async () => {
+    const { settings, writes } = nativeSettings();
+    const view = await section(settings, ["performance", "quick-settings"]);
+    await click(row(view.container, "Native integrations"));
+    const asked = view.container.textContent ?? "";
+    expect(asked).toContain("Performance tab: the game running now");
+    expect(asked).not.toContain("Notifications tab");
+    expect(asked).toContain("Quick Settings tab: pausing and resuming the capture");
+    await click(button(view.container, "Turn on"));
+    expect(writes).toEqual([
+      "nativeConsent=performance,quick-settings",
+      "nativePerformance=true",
+      "nativeQuickSettings=true",
+      "nativeIntegrations=true",
+    ]);
+    await view.unmount();
+  });
+
+  it("says why a tab's section is not in its tab, and nothing without a game", async () => {
+    const { settings } = nativeSettings({
+      nativeIntegrations: true,
+      nativePerformance: true,
+      nativeQuickSettings: true,
+      nativeConsent: "performance,quick-settings",
+    });
+    const { tabs, set } = tabStates({ performance: "idle", "quick-settings": "waiting" });
+    const view = await section(settings, ["performance", "quick-settings"], { tabs });
+    const c = view.container;
+    expect([...c.querySelectorAll(".sh-status")].map((line) => line.textContent)).toEqual([
+      "Waiting for the tab",
+    ]);
+    await set({ performance: "live", "quick-settings": "failed" });
+    expect(byText(c, "It could not be shown; turn it off and on to try again")).toBeDefined();
+    await set({ performance: "deciding" });
+    expect(byText(c, "Waiting to know which QuickLayer records play here")).toBeDefined();
+    await view.unmount();
+  });
+
   it("stays out of a full backup", () => {
     const { settings, writes } = nativeSettings();
-    backupSettings(settings.port).set({ nativeIntegrations: true, nativeConsent: "notices" });
+    backupSettings(settings.port).set({ nativeIntegrations: true, nativeConsent: "performance" });
     expect(writes).toEqual([]);
   });
 
-  it("is declared apart, every field off or at its value by default", () => {
+  it("is declared apart, every field off or at its value by default, the notices not among them", () => {
     expect(SETTINGS_DECLARATION.sections.some((s) => s.id === NATIVE_SECTION.id)).toBe(false);
     const defaults = Object.fromEntries(NATIVE_SECTION.fields.map((f) => [f.id, f.default]));
     expect(defaults).toEqual({
       nativeIntegrations: false,
       nativeNotices: false,
+      nativePerformance: false,
+      nativeQuickSettings: false,
       nativeConsent: "",
-      noticeDuration: false,
-      noticeDurationMinutes: 60,
-      noticeBattery: false,
-      noticeBatteryLevel: 20,
-      noticeSummary: false,
-      noticeSaveFailed: false,
     });
+    const kept = NATIVE_SECTION.fields.find((f) => f.id === "nativeNotices");
+    expect(kept?.shownWhen).toEqual({ field: "nativeNotices", is: [] });
   });
 });
 

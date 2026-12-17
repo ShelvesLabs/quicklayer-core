@@ -7,8 +7,10 @@ import { REASONS_PT_BR } from "./pt-br";
 /** The reasons in every shipped language, the catalog of record first. */
 export const REASON_CATALOGS = [REASONS_EN_US, REASONS_PT_BR] as const;
 
+/** Translates reason keys into English; the default of the functions here. */
 export const english: Translate<ReasonKey> = /* @__PURE__ */ translator(REASONS_EN_US);
 
+/** One fact behind a card, in numbers. `explain` and `describe` turn it into a sentence. */
 export type Evidence =
   | { readonly kind: "sessions-week"; readonly count: number }
   | { readonly kind: "days-week"; readonly count: number }
@@ -29,6 +31,11 @@ export function formatDuration(ms: number, t: Translate<ReasonKey> = english): s
     : t("explanation.duration.half-hours", { count: (halves - 1) / 2 });
 }
 
+/**
+ * One piece of evidence as a sentence.
+ * @example
+ * describe({ kind: "sessions-week", count: 2 }); // "Played twice this week"
+ */
 export function describe(e: Evidence, t: Translate<ReasonKey> = english): string {
   switch (e.kind) {
     case "sessions-week":
@@ -52,6 +59,10 @@ export function describe(e: Evidence, t: Translate<ReasonKey> = english): string
 /**
  * A card's text from its evidence. `weekSession` is the current session's place in the week
  * (sessions of the game this week plus one); from the second on, it ends the text.
+ *
+ * @example
+ * explain([{ kind: "sessions-week", count: 2 }, { kind: "time-week", ms: 5_400_000 }]);
+ * // "Played twice this week · about 1.5 h in total"
  */
 export function explain(
   evidence: readonly Evidence[],

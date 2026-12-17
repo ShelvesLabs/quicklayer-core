@@ -11,6 +11,9 @@ import { DATASETS, datasetOf, type KeyValue, PRODUCT, SETTINGS_DATASET } from ".
 /** The most a host's file member takes as text. */
 export const BACKUP_LIMIT_BYTES = 8 * 1024 * 1024;
 
+/**
+ * The backup as a file to save, or why there is none: `too-large` past the host's text limit, or the data library's error code.
+ */
 export type BackupFile =
   | { readonly ok: true; readonly name: string; readonly text: string; readonly bytes: number }
   | { readonly ok: false; readonly reason: "too-large"; readonly bytes: number }
@@ -38,6 +41,9 @@ export interface BackupContents {
   readonly settings?: Readonly<Record<string, unknown>>;
 }
 
+/**
+ * Why a backup's text is not used: `unreadable`, or `wrong-product` for another product's file.
+ */
 export type BackupRefusal = "unreadable" | "wrong-product";
 
 async function scratch(): Promise<Data> {

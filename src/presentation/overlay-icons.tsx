@@ -40,6 +40,7 @@ const PATHS: Readonly<Record<CardType, ReactNode>> = {
   ),
 };
 
+/** The icon of a card's type, drawn when a game has no art. */
 export function TypeIcon(props: { type: CardType }) {
   return (
     <span className="ql-icon ql-icon--type" data-ql-type={props.type}>

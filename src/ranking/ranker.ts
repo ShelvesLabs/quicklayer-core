@@ -4,13 +4,19 @@ import { continues, type DailyAggregate } from "../history/records";
 import type { Session } from "../sessions/sessions";
 import { clamp, DAY, dayIndex, HOUR, MINUTE } from "../shared/time";
 
+/** How much each part of the score counts. Only the proportions matter: they are normalized. */
 export interface RankerWeights {
+  /** How lately the game was played. */
   readonly recency: number;
+  /** How many different days it was played. */
   readonly repeatDays: number;
+  /** How long it was played this week. */
   readonly duration: number;
+  /** How often it was picked up again. */
   readonly continuity: number;
 }
 
+/** The weights used by default: recency 0.4, repeated days 0.3, time 0.2, continuity 0.1. */
 export const DEFAULT_WEIGHTS: RankerWeights = {
   recency: 0.4,
   repeatDays: 0.3,
@@ -18,29 +24,45 @@ export const DEFAULT_WEIGHTS: RankerWeights = {
   continuity: 0.1,
 };
 
+/** What shapes the ranking. */
 export interface RankerOptions {
+  /** The score's weights. */
   readonly weights: RankerWeights;
+  /** Most cards returned. */
   readonly maxCards: number;
+  /** Whether the running game's card comes first. */
   readonly showCurrent: boolean;
+  /** Games never given a card, by app id. */
+  readonly hidden: readonly number[];
+  /** The lowest score, from 0 to 1, a card needs. */
   readonly minScore: number;
   /** Evidence needed in 30 days: this many sessions and this much active time... */
   readonly minSessions: number;
+  /** Active time needed in 30 days, in ms. */
   readonly minActiveMs: number;
+  /** One session this long is evidence enough alone, in ms. */
   readonly singleSessionMs: number;
+  /** The most one day adds to a game's time, in ms. */
   readonly dailyCapMs: number;
+  /** The time after which a game's recency halves, in ms. */
   readonly recencyHalfLifeMs: number;
   /** Coming back within this gap after the previous session counts as continuity. */
   readonly continuityGapMs: number;
+  /** Most games ranked; the ones played longest ago are left out. */
   readonly maxGames: number;
   /** The user's time zone offset in minutes (the client's meaning), for calendar days. */
   readonly tzOffsetMin: number;
 }
 
+/**
+ * The options used when none are given: up to six cards, a 0.3 minimum score, at least two sessions and 30 minutes in 30 days.
+ */
 export const DEFAULT_RANKER_OPTIONS: RankerOptions = {
   weights: DEFAULT_WEIGHTS,
   // The largest capacity of the card layouts (the grid of six); smaller ones show a prefix.
   maxCards: 6,
   showCurrent: true,
+  hidden: [],
   minScore: 0.3,
   minSessions: 2,
   minActiveMs: 30 * MINUTE,
@@ -52,59 +74,96 @@ export const DEFAULT_RANKER_OPTIONS: RankerOptions = {
   tzOffsetMin: 0,
 };
 
+/** One game's play in the last 7 and 30 days, as the score reads it. */
 export interface GameAggregate {
+  /** The game's app id. */
   readonly appId: number;
+  /** The game's name, when known. */
   readonly name?: string;
+  /** When it was last played, in ms since the epoch. */
   readonly lastSeen: number;
+  /** Sessions in the last 7 days. */
   readonly sessions7: number;
+  /** Sessions in the last 30 days. */
   readonly sessions30: number;
+  /** Days played in the last 7. */
   readonly days7: number;
+  /** Days played in the last 30. */
   readonly days30: number;
+  /** Active time in the last 7 days, in ms. */
   readonly activeMs7: number;
+  /** Active time in the last 30 days, in ms. */
   readonly activeMs30: number;
+  /** The longest session in the last 30 days, in ms. */
   readonly longestMs30: number;
   /** Sessions in 7 days that continued the game (after a sleep, or soon after the previous one). */
   readonly resumes7: number;
 }
 
+/** The four parts of a score, each from 0 to 1. */
 export interface ScoreParts {
+  /** How lately it was played. */
   readonly recency: number;
+  /** How many days it was played. */
   readonly repeatDays: number;
+  /** How long it was played this week. */
   readonly duration: number;
+  /** How often it was picked up again. */
   readonly continuity: number;
 }
 
 /** A card's kind for its icon. `achievement` is reserved for a later kind of card: never produced. */
 export type CardType = "current" | "recent" | "streak" | "resume" | "achievement";
 
+/** A game offered as context, with why. */
 export interface ContextCard {
+  /** `current` for the running game; `context` for the others. */
   readonly kind: "current" | "context";
+  /** The icon's kind. */
   readonly type: CardType;
+  /** The game's app id. */
   readonly appId: number;
+  /** The game's name, when known. */
   readonly name?: string;
+  /** From 0 to 1; the cards come sorted by it. */
   readonly score: number;
+  /** The score's parts; absent on the current card. */
   readonly parts?: ScoreParts;
+  /** `high` when the evidence is plentiful, `medium` otherwise. */
   readonly confidence: "high" | "medium";
+  /** The facts the card's reason is written from. */
   readonly evidence: readonly Evidence[];
   /** The current session's place among the game's sessions this week (current card only). The
    *  reason text comes from `evidence` and `place`, through `explain` in the active language. */
   readonly place?: number;
 }
 
+/**
+ * Why there are no cards: `no-data` for an empty history, `thin-evidence` for play too little to say anything.
+ */
 export type EmptyReason = "no-data" | "thin-evidence";
 
+/** The cards, or why there are none. */
 export interface RankResult {
+  /** At most `maxCards`, best first. */
   readonly cards: ContextCard[];
+  /** Set only when `cards` is empty. */
   readonly empty?: EmptyReason;
+  /** Games looked at. */
   readonly considered: number;
+  /** Games left out for too little evidence or a low score. */
   readonly suppressed: number;
 }
 
+/** The history the ranking reads. */
 export interface RankInput {
+  /** Finished sessions. */
   readonly sessions: readonly Session[];
   /** Older sessions folded into one record per game and day (storage quota). */
   readonly daily?: readonly DailyAggregate[];
+  /** Sessions running now. */
   readonly open: readonly Session[];
+  /** The time to rank at, in ms since the epoch. */
   readonly now: number;
 }
 
@@ -255,6 +314,7 @@ function normalizedWeights(w: RankerWeights): RankerWeights {
   };
 }
 
+/** A game's four score parts at `now`. */
 export function scoreParts(g: GameAggregate, now: number, o: RankerOptions): ScoreParts {
   const age = Math.max(0, now - g.lastSeen);
   return {
@@ -265,6 +325,7 @@ export function scoreParts(g: GameAggregate, now: number, o: RankerOptions): Sco
   };
 }
 
+/** The weighted score of the parts, from 0 to 1. */
 export function score(parts: ScoreParts, weights: RankerWeights): number {
   const w = normalizedWeights(weights);
   return clamp(
@@ -297,6 +358,7 @@ export function cardType(kind: ContextCard["kind"], evidence: readonly Evidence[
   return "recent";
 }
 
+/** The one or two facts a context card's reason is built from. */
 export function evidenceFor(g: GameAggregate, now: number, o: RankerOptions): Evidence[] {
   const first: Evidence =
     g.sessions7 >= 2
@@ -406,16 +468,21 @@ function claimName(key: string | null, names: Set<string>): boolean {
   return true;
 }
 
+/** The running game's card, unless it is turned off or the game is hidden. */
+function leading(input: RankInput, aggregates: readonly GameAggregate[], o: RankerOptions) {
+  const current = o.showCurrent && o.maxCards > 0 ? currentCard(input.open, aggregates) : null;
+  return current && !o.hidden.includes(current.appId) ? [current] : [];
+}
+
 /** Ranks the history into at most `maxCards` cards, or an empty state when evidence is thin. */
 export function rank(input: RankInput, options: Partial<RankerOptions> = {}): RankResult {
   const o = { ...DEFAULT_RANKER_OPTIONS, ...options };
   const aggregates = aggregate(input.sessions, input.now, o, input.daily);
-  const cards: ContextCard[] = [];
-  const current = o.showCurrent ? currentCard(input.open, aggregates) : null;
-  if (current && o.maxCards > 0) cards.push(current);
+  const cards = leading(input, aggregates, o);
+  const hidden = new Set(o.hidden);
   const suppressed = fill(
     cards,
-    candidates(aggregates, new Set(cards.map((c) => c.appId)), input.now, o),
+    candidates(aggregates, new Set([...hidden, ...cards.map((c) => c.appId)]), input.now, o),
     input.now,
     o,
   );

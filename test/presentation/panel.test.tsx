@@ -6,16 +6,23 @@ import {
   CaptureStatus,
   createDisplay,
   DEFAULT_SETTINGS,
-  DeclaredSettings,
   LeaseStatus,
   displayOptions,
   type HistoryFiles,
-  PrivacySection,
+  HistorySection,
+  PanelContent,
+  type PanelContentEngine,
+  panelSections,
+  ReloadCards,
+  createCardsReload,
+  retentionText,
   SETTINGS_DECLARATION,
+  sizeText,
   StatsRow,
   viewsInEnglish,
 } from "../../src/presentation/index";
 import { flush } from "../helpers";
+import { folderDisk, hostDisk, rowNamed } from "./disk";
 import { startedEngine } from "./kit";
 import { byText, click, mount } from "./render";
 
@@ -51,22 +58,60 @@ function memorySettings(refuse = "") {
 }
 
 const button = (c: HTMLElement, text: string) =>
-  [...c.querySelectorAll<HTMLElement>(".sh-btn")].find((b) => b.textContent === text);
+  [...c.querySelectorAll<HTMLElement>(".sh-btn")].find(
+    (b) => b.textContent === text || b.getAttribute("aria-label") === text,
+  );
 
-function fakeFiles(opened: string | null) {
-  const asked: string[] = [];
-  const files: HistoryFiles = {
-    async saveText(request) {
-      asked.push(`save ${request.suggestedName}`);
-      return { ok: true, name: "my-history.json" };
-    },
-    async openText(request) {
-      asked.push(`open ${request.accept.join()}`);
-      if (opened === null) return { ok: false, reason: "cancelled", message: "Closed." };
-      return { ok: true, text: opened };
-    },
-  };
-  return { files, asked };
+/** The header of the section with this title. */
+const header = (c: HTMLElement, title: string) =>
+  [...c.querySelectorAll<HTMLElement>(".sh-collapsible__title")]
+    .find((el) => el.textContent?.startsWith(title))
+    ?.closest<HTMLElement>("[aria-expanded]");
+
+const openSection = (c: HTMLElement, title: string) => click(header(c, title));
+
+/** The notices' own rows, drawn only while the notices are on, and the hidden games' list, drawn
+ *  as rows of its own. */
+const NOT_DRAWN = [
+  "hiddenGames",
+  "noticeDuration",
+  "noticeDurationMinutes",
+  "noticeBattery",
+  "noticeBatteryLevel",
+  "noticeSummary",
+  "noticeSaveFailed",
+];
+
+/** Every declared field drawn now, by id. */
+const marked = (c: HTMLElement) =>
+  [...c.querySelectorAll("[data-sh-setting]")]
+    .map((el) => el.getAttribute("data-sh-setting"))
+    .sort();
+
+/** The whole panel over the edition's settings in memory. */
+async function wholePanel(engine: PanelContentEngine, refuse = "", writable = true) {
+  const settings = memorySettings(refuse);
+  const refused: string[] = [];
+  const display = createDisplay({ declared: displayOptions(settings.values()) });
+  const view = await mount(
+    inProvider(
+      <PanelContent
+        engine={engine}
+        display={display}
+        settings={{
+          declaration: SETTINGS_DECLARATION,
+          port: settings.port,
+          writable,
+          onRefused: (id, reason) => refused.push(`${id} ${reason}`),
+        }}
+        sections={panelSections()}
+        name="QuickLayer"
+        locale="en-US"
+        t={t}
+      />,
+    ),
+  );
+  return { view, settings, refused };
 }
 
 /** A place for restore points whose writes all fail, as a full disk. */
@@ -78,9 +123,21 @@ const unwritable: KeyValue = {
   remove: async () => undefined,
 };
 
-async function privacy(engine: Engine, files?: HistoryFiles) {
+/** The History section alone, open, without declared rules. */
+async function history(engine: Engine, files?: HistoryFiles) {
+  const sections = panelSections();
+  sections.keep("history", true);
   return mount(
-    inProvider(<PrivacySection engine={engine} name="QuickLayer" files={files} t={t} />),
+    inProvider(
+      <HistorySection
+        engine={engine}
+        name="QuickLayer"
+        sections={sections}
+        files={files}
+        locale="en-US"
+        t={t}
+      />,
+    ),
   );
 }
 
@@ -104,66 +161,87 @@ describe("panel pieces", () => {
     await view.unmount();
   });
 
-  it("draws every declared setting once, the mode as a choice on the Cards title", async () => {
-    const settings = memorySettings();
-    const display = createDisplay({ declared: displayOptions(settings.values()) });
-    const view = await mount(
-      inProvider(
-        <DeclaredSettings
-          settings={{ declaration: SETTINGS_DECLARATION, port: settings.port, writable: true }}
-          display={display}
-          locale="en-US"
-          t={t}
-        />,
-      ),
-    );
-    const marked = [...view.container.querySelectorAll("[data-sh-setting]")].map((el) =>
-      el.getAttribute("data-sh-setting"),
-    );
-    expect(marked.sort()).toEqual(Object.keys(DEFAULT_SETTINGS).sort());
-    const titles = [...view.container.querySelectorAll(".sh-section__title")];
-    expect(titles.map((el) => el.textContent)).toEqual(["Cards", "Look", "History"]);
-    await click(byText(view.container, "Grid")?.closest("button"));
+  it("draws each declared setting once, the mode on the Cards header, each only while it means something", async () => {
+    const { engine } = await startedEngine("week-of-play");
+    const { view, settings } = await wholePanel(engine);
+    const c = view.container;
+    const titles = () =>
+      [...c.querySelectorAll(".sh-collapsible__title")].map((el) => el.textContent);
+    const all = Object.keys(DEFAULT_SETTINGS);
+    const without = (...ids: string[]) =>
+      all.filter((id) => !ids.includes(id) && !NOT_DRAWN.includes(id)).sort();
+    const set = (id: string, value: ShSettingValue) => act(() => void settings.port.set(id, value));
+    await openSection(c, "History");
+    expect(marked(c)).toEqual(without("gridSize", "gridText", "gridPicture"));
+    expect(titles()).toEqual(["Cards", "History"]);
+    await click(byText(c, "Grid")?.closest("button"));
     expect(settings.values().cardMode).toBe("grid");
+    expect(marked(c)).toEqual(without("cardPicture"));
+    await set("showIcons", false);
+    expect(marked(c)).toEqual(without("cardPicture", "gridPicture"));
+    await set("showCards", false);
+    expect(marked(c)).toEqual(["minSessionMinutes", "retentionDays", "showCards", "showNotices"]);
     await view.unmount();
+    await engine.dispose();
+  });
+
+  it("puts the cards' look last in Cards", async () => {
+    const { engine } = await startedEngine("week-of-play");
+    const { view } = await wholePanel(engine);
+    const cards = header(view.container, "Cards")?.closest(".sh-collapsible");
+    const fields = [...(cards?.querySelectorAll("[data-sh-setting]") ?? [])];
+    expect(fields.at(-1)?.getAttribute("data-sh-setting")).toBe("appearance");
+    await view.unmount();
+    await engine.dispose();
+  });
+
+  it("shows the history's size beside how long it is kept", async () => {
+    const { engine } = await startedEngine("week-of-play");
+    const { view } = await wholePanel(engine);
+    await openSection(view.container, "History");
+    const size = byText(view.container, "History size")?.closest(".sh-row");
+    expect(size?.previousElementSibling?.getAttribute("data-sh-setting")).toBe("retentionDays");
+    expect(size?.nextElementSibling?.getAttribute("data-sh-setting")).toBe("minSessionMinutes");
+    expect(size?.textContent).toMatch(/^History size\d+ kB$/);
+    await view.unmount();
+    await engine.dispose();
+  });
+
+  it("writes a size in kilobytes, then megabytes with one decimal", () => {
+    expect(sizeText(120, "en-US")).toBe("1 kB");
+    expect(sizeText(312_400, "en-US")).toBe("312 kB");
+    expect(sizeText(2_450_000, "pt-BR")).toBe("2,5 MB");
+  });
+
+  it("writes how long the history is kept in days, in whole years or as everything", () => {
+    expect(retentionText(30, t)).toBe("30 d");
+    expect(retentionText(365, t)).toBe("1 yr");
+    expect(retentionText(36_500, t)).toBe("All");
   });
 
   it("reports a refused mode and draws every field disabled when not writable", async () => {
-    const settings = memorySettings("cardMode");
-    const refused: string[] = [];
-    const display = createDisplay({ declared: displayOptions({}) });
-    const draw = (writable: boolean) => (
-      <DeclaredSettings
-        settings={{
-          declaration: SETTINGS_DECLARATION,
-          port: settings.port,
-          writable,
-          onRefused: (id, reason) => refused.push(`${id} ${reason}`),
-        }}
-        display={display}
-        locale="pt-BR"
-        t={t}
-      />
-    );
-    const view = await mount(inProvider(draw(true)));
-    expect(byText(view.container, "Cartões")).toBeDefined();
-    await click(byText(view.container, "List")?.closest("button"));
-    expect(refused).toEqual(["cardMode locked"]);
-    await view.unmount();
-    const locked = await mount(inProvider(draw(false)));
-    const fields = [...locked.container.querySelectorAll("[data-sh-setting]")];
-    expect(fields).toHaveLength(Object.keys(DEFAULT_SETTINGS).length);
+    const { engine } = await startedEngine("week-of-play");
+    const open = await wholePanel(engine, "cardMode");
+    await click(byText(open.view.container, "List")?.closest("button"));
+    expect(open.refused).toEqual(["cardMode locked"]);
+    await open.view.unmount();
+    const locked = await wholePanel(engine, "", false);
+    await openSection(locked.view.container, "History");
+    const fields = [...locked.view.container.querySelectorAll("[data-sh-setting]")];
+    // The grid's own settings are left out in the stacked mode, the notices' while they are off,
+    // and the hidden games are not a field.
+    expect(fields).toHaveLength(Object.keys(DEFAULT_SETTINGS).length - 3 - NOT_DRAWN.length);
     const enabled = fields.filter((f) => !f.querySelector('[aria-disabled="true"], :disabled'));
     expect(enabled).toEqual([]);
-    await locked.unmount();
+    await locked.view.unmount();
+    await engine.dispose();
   });
 
   it("pauses capture and deletes the history after a confirmation", async () => {
     const { engine } = await startedEngine("week-of-play");
-    const view = await privacy(engine);
+    const view = await history(engine);
     const c = view.container;
     expect(byText(c, "On this device")).toBeDefined();
-    expect(byText(c, "One history for all")).toBeDefined();
     await click(c.querySelector("[role=switch]"));
     await settle();
     expect(engine.state.get().paused).toBe(true);
@@ -178,18 +256,58 @@ describe("panel pieces", () => {
 
   it("offers the history's file only with files, saves it and imports one", async () => {
     const { engine } = await startedEngine("week-of-play");
-    const bare = await privacy(engine);
+    const bare = await history(engine);
     expect(button(bare.container, "Export history")).toBeUndefined();
     await bare.unmount();
-    const fake = fakeFiles(engine.exportFile()?.text ?? null);
-    const view = await privacy(engine, fake.files);
-    await click(button(view.container, "Export history"));
+    const disk = folderDisk();
+    const view = await history(engine, disk.files);
+    const c = view.container;
+    await click(button(c, "Export history"));
     await settle();
-    expect(byText(view.container, "Saved as my-history.json")).toBeDefined();
-    await click(button(view.container, "Import history"));
+    await click(button(c, "Save"));
     await settle();
-    expect(byText(view.container, "Nothing new in this file")).toBeDefined();
-    expect(fake.asked).toEqual(["save quicklayer-history-2026-10-15.json", "open .json"]);
+    expect(byText(c, "Saved as quicklayer-history-2026-10-15.json")).toBeDefined();
+    await click(button(c, "Import history"));
+    await settle();
+    await click(rowNamed(c, "quicklayer-history-2026-10-15.json"));
+    await settle();
+    expect(byText(c, "Nothing new in this file")).toBeDefined();
+    expect(disk.asked).toEqual([
+      "save quicklayer-history-2026-10-15.json in /home/deck/Downloads",
+      "open /home/deck/Downloads/quicklayer-history-2026-10-15.json",
+    ]);
+    await view.unmount();
+    await engine.dispose();
+  });
+
+  it("saves the history and reads one back through the host's own picker", async () => {
+    const { engine } = await startedEngine("week-of-play");
+    const disk = hostDisk("quicklayer-history-2026-10-15.json");
+    const view = await history(engine, disk.files);
+    const c = view.container;
+    await click(button(c, "Export history"));
+    await settle();
+    expect(byText(c, "Saved as quicklayer-history-2026-10-15.json")).toBeDefined();
+    await click(button(c, "Import history"));
+    await settle();
+    expect(byText(c, "Nothing new in this file")).toBeDefined();
+    expect(disk.asked).toEqual(["save quicklayer-history-2026-10-15.json", "open .json"]);
+    expect(c.querySelector(".sh-file-picker")).toBeNull();
+    await view.unmount();
+    await engine.dispose();
+  });
+
+  it("puts saving and opening each file on one row, and the deletion last", async () => {
+    const { engine } = await startedEngine("week-of-play");
+    const view = await history(engine, folderDisk().files);
+    const c = view.container;
+    const rowOf = (label: string) => button(c, label)?.closest(".sh-row");
+    expect(rowOf("Export history")).toBe(rowOf("Import history"));
+    expect(rowOf("Export history")?.textContent).toContain("History file");
+    expect(rowOf("Back up everything")).toBe(rowOf("Restore a backup"));
+    expect(rowOf("Back up everything")?.textContent).toContain("Full backup");
+    const buttons = [...c.querySelectorAll(".sh-btn")];
+    expect(buttons.at(-1)?.textContent).toBe("Delete history");
     await view.unmount();
     await engine.dispose();
   });
@@ -198,9 +316,12 @@ describe("panel pieces", () => {
     const { engine } = await startedEngine("week-of-play", undefined, {
       restorePoints: unwritable,
     });
-    const view = await privacy(engine, fakeFiles(engine.exportFile()?.text ?? null).files);
+    const disk = folderDisk({ "mine.json": engine.exportFile()?.text ?? "" });
+    const view = await history(engine, disk.files);
     const c = view.container;
     await click(button(c, "Import history"));
+    await settle();
+    await click(rowNamed(c, "mine.json"));
     await settle();
     expect(byText(c, "Could not save a restore point, so nothing was changed")).toBeDefined();
     await click(button(c, "Continue without a restore point"));
@@ -234,11 +355,29 @@ describe("panel pieces", () => {
 
   it("says nothing when the picker is closed", async () => {
     const { engine } = await startedEngine("first-run");
-    const view = await privacy(engine, fakeFiles(null).files);
-    await click(button(view.container, "Import history"));
+    const view = await history(engine, folderDisk().files);
+    const c = view.container;
+    await click(button(c, "Import history"));
     await settle();
-    expect(view.container.querySelector(".sh-status-line")).toBeNull();
+    expect(byText(c, "Open a file")).toBeDefined();
+    await click(button(c, "Cancel"));
+    await settle();
+    expect(byText(c, "Open a file")).toBeUndefined();
+    expect(c.querySelector(".sh-status-line")).toBeNull();
     await view.unmount();
     await engine.dispose();
+  });
+
+  it("reloads the cards at each press, its icon before the text and no line after", async () => {
+    const reload = createCardsReload();
+    const view = await mount(inProvider(<ReloadCards reload={reload} t={t} />));
+    const c = view.container;
+    const reloadButton = button(c, "Reload the cards");
+    expect(reloadButton?.firstElementChild?.tagName).toBe("svg");
+    await click(reloadButton);
+    await click(reloadButton);
+    expect(reload.state.get().count).toBe(2);
+    expect(c.querySelector(".sh-status")).toBeNull();
+    await view.unmount();
   });
 });

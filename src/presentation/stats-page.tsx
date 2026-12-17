@@ -10,11 +10,11 @@ import {
   ShPillTabs,
   ShProvider,
   ShSection,
-  ShSegmented,
   ShSliderRow,
   ShValueRow,
   type HostUiPort,
   type ShPillTab,
+  type ShPress,
 } from "@shelveslabs/ui";
 import { type ReactNode, useState } from "react";
 import {
@@ -33,32 +33,66 @@ import {
   type SummarySpan,
   type Translate as TranslateOf,
 } from "../index";
+import { AccountChoice, useShownScope } from "./account-choice";
+import { batteryPercent } from "./battery";
 import type { PresentationKey } from "./catalogs";
+import { GamePicture, type PageArt, useGamesArt } from "./game-art";
 import { type ClientPlaytime, CorrectView, dayLabel, GameDetailView } from "./game-detail";
 import { useStore, useTranslator } from "./hooks";
+import { type GameNames, gameName } from "./names";
 import { PeriodIcon } from "./stats-icons";
+import { IN, QUICKLAYER_ID, tokens } from "./theme";
 
 type Translate = TranslateOf<PresentationKey>;
+
+/** The page's own rules, beside the UI library's stylesheet: a level below the first keeps the
+ *  page's full height, and each game's picture its box. */
+export const STATS_CSS = `${tokens(`
+--ql-game-art-size:32px;
+--ql-game-art-capsule-height:48px;
+--ql-game-art-radius:var(--ql-radius-sm);
+--ql-game-art-bg:var(--ql-surface-raised);
+`)}
+${IN} .ql-level{height:100%}
+${IN} .ql-game-art{display:block;flex:0 0 auto;width:var(--ql-game-art-size);height:var(--ql-game-art-size);border-radius:var(--ql-game-art-radius);object-fit:cover;background:var(--ql-game-art-bg)}
+${IN} .ql-game-art--capsule{height:var(--ql-game-art-capsule-height)}
+`;
 
 /** What the page needs from the engine: the read model, its cached reads and the correction. */
 export type StatsEngine = Pick<
   Engine,
-  "state" | "current" | "summary" | "detail" | "correct" | "today"
+  "state" | "current" | "summary" | "detail" | "correct" | "today" | "accounts" | "chooseScope"
 >;
 
+/** What the statistics page draws from. */
 export interface StatsPageProps {
+  /** Reads and the correction. */
   readonly engine: StatsEngine;
   /** The active catalog's text; the page re-renders when the language changes. */
   readonly i18n: I18nView<PresentationKey>;
-  readonly pluginId: string;
+  /** The root's plugin id; the page's rules and a theme's selectors expect `QUICKLAYER_ID`, the
+   *  default. */
+  readonly pluginId?: string;
+  /** The product's name, for the page's title. */
   readonly name: string;
+  /** The host's UI port; the page draws with the UI library's defaults without it. */
   readonly ui?: HostUiPort;
   /** The UI library's stylesheet text, as the edition loads it. */
   readonly css?: string;
+  /** Called when the user leaves the page. */
   readonly goBack: () => void;
   /** The client's own playtime per game, from the platform's library; shown apart, never summed. */
   readonly clientPlaytime?: ClientPlaytime;
+  /** The client's name for a game whose sessions have none. */
+  readonly names?: GameNames;
+  /** The games' art beside their names; empty boxes without it. */
+  readonly art?: PageArt;
+  /** The game whose detail the page opens on, read when it opens; back from it leaves the page. */
+  readonly game?: number;
 }
+
+/** A game's name as the page writes it. */
+type Named = (game: { readonly appId: number; readonly name?: string }) => string;
 
 type Tab = StatsPeriod | "range";
 
@@ -70,24 +104,20 @@ const PERIOD: Record<Tab, PresentationKey> = {
   range: "stats.period.range",
 };
 
-function gameName(game: { name?: string; appId: number }, t: Translate): string {
-  return game.name ?? t("overlay.card.unknown-app", { id: game.appId });
-}
-
 function currentText(current: CurrentSession, t: Translate): string {
   if (current.startUncertain) return t("explanation.current.unknown");
   const key = current.uncertainMs > 0 ? "explanation.current.about" : "explanation.current.exact";
   return t(key, { duration: formatDuration(current.activeMs, t) });
 }
 
-function Now(props: { current: CurrentSession | null; t: Translate }) {
+function Now(props: { current: CurrentSession | null; named: Named; t: Translate }) {
   const { current, t } = props;
   return (
     <ShSection>
       <ShValueRow
         label={t("stats.now.label")}
         description={current ? currentText(current, t) : undefined}
-        value={current ? gameName(current, t) : t("stats.now.none")}
+        value={current ? props.named(current) : t("stats.now.none")}
         focusable
       />
     </ShSection>
@@ -138,7 +168,7 @@ function Totals(props: {
           focusable
           label={t("stats.totals.battery")}
           value={t("stats.totals.battery-used", {
-            percent: battery.percent,
+            percent: batteryPercent(battery.percent),
             duration: formatDuration(battery.playedMs, t),
           })}
         />
@@ -149,10 +179,16 @@ function Totals(props: {
 
 function Games(props: {
   games: readonly GameSummary[];
+  named: Named;
+  art?: PageArt;
   t: Translate;
   onOpen: (appId: number) => void;
 }) {
   const { games, t } = props;
+  const art = useGamesArt(
+    props.art,
+    games.map((game) => game.appId),
+  );
   return (
     <ShSection title={t("stats.games.title")}>
       {games.length === 0 ? (
@@ -163,7 +199,8 @@ function Games(props: {
         games.map((game) => (
           <ShNavRow
             key={game.appId}
-            label={gameName(game, t)}
+            icon={<GamePicture appId={game.appId} art={art[game.appId]} memory={props.art} />}
+            label={props.named(game)}
             description={t("stats.games.sessions", { count: game.sessions })}
             meta={formatDuration(game.activeMs, t)}
             onActivate={() => props.onOpen(game.appId)}
@@ -174,32 +211,20 @@ function Games(props: {
   );
 }
 
-// Without a known account, every account's play is all there is to show, and nothing to choose.
-function useScope(account: string | null) {
-  const [chosen, setScope] = useState<AccountScope>("signed-in");
-  return { scope: account === null ? ("device" as const) : chosen, setScope };
-}
-
-function ScopeSwitch(props: {
-  account: string | null;
-  scope: AccountScope;
-  t: Translate;
-  onChange: (scope: AccountScope) => void;
-}) {
-  const { t } = props;
-  if (props.account === null) return null;
+// B on a game or on a correction goes back one level, not out of the page: the press is taken
+// before the client goes back on its own. Both ways only set the level, so either may run.
+function Level(props: { nested: boolean; onBack: () => void; children: ReactNode }) {
+  const { onBack } = props;
+  if (!props.nested) return props.children;
+  const onPress = (press: ShPress) => {
+    if (press.button !== "CANCEL") return false;
+    onBack();
+    return true;
+  };
   return (
-    <ShSection>
-      <ShSegmented
-        ariaLabel={t("stats.scope.label")}
-        value={props.scope}
-        onChange={props.onChange}
-        options={[
-          { value: "signed-in", label: t("stats.account.this") },
-          { value: "device", label: t("stats.scope.all") },
-        ]}
-      />
-    </ShSection>
+    <ShFocusable className="ql-level" onCancel={onBack} onPress={onPress}>
+      {props.children}
+    </ShFocusable>
   );
 }
 
@@ -239,22 +264,34 @@ function asOf(at: number, tag: string): string {
   return new Intl.DateTimeFormat(tag, { hour: "numeric", minute: "2-digit" }).format(at);
 }
 
+/** The game whose detail is shown; back from it goes to the list, or out of the page when the
+ *  page opened on it. */
+function useShownGame(start: number | undefined, goBack: () => void) {
+  const [game, openGame] = useState<number | null>(start ?? null);
+  const leaveGame = start === undefined ? () => openGame(null) : goBack;
+  return { game, openGame, leaveGame };
+}
+
+/**
+ * The statistics page: a period's totals and games, each game's detail and the correction of a session.
+ */
 export function StatsPage(props: StatsPageProps) {
   const { engine } = props;
   // Re-renders on every engine change; the reads are cached per change and per minute.
   const { retentionDays, historyDays, account } = useStore(engine.state);
   const t = useTranslator(props.i18n);
+  const named: Named = (game) => gameName(game, t, props.names);
   const { tag } = useStore(props.i18n.state);
   const [period, setPeriod] = useState<Tab>("today");
   const [range, setRange] = useState<DayRange>(() => {
     const today = engine.today();
     return { from: today - 6, to: today };
   });
-  const { scope, setScope } = useScope(account);
-  const [game, setGame] = useState<number | null>(null);
+  const scope = useShownScope(engine);
+  const { game, openGame, leaveGame } = useShownGame(props.game, props.goBack);
   const [correcting, setCorrecting] = useState<Session | null>(null);
   const tabIds: Tab[] = [
-    ...STATS_PERIODS.filter((id) => id !== "quarter" || retentionDays === 90),
+    ...STATS_PERIODS.filter((id) => id !== "quarter" || retentionDays >= 90),
     "range",
   ];
   const tabs: ShPillTab<Tab>[] = tabIds.map((id) => ({
@@ -271,8 +308,8 @@ export function StatsPage(props: StatsPageProps) {
   const span = period === "range" ? range : period;
   const summary = engine.summary(span, scope);
   const today = engine.today();
-  const shell = (title: string, onBack: () => void, body: ReactNode, withTabs: boolean) => (
-    <ShProvider pluginId={props.pluginId} ui={props.ui} surface="page" css={props.css}>
+  const shell = (title: string, onBack: () => void, body: ReactNode, withTabs: boolean) => {
+    const page = (
       <ShPageShell
         title={title}
         onBack={onBack}
@@ -291,12 +328,25 @@ export function StatsPage(props: StatsPageProps) {
       >
         {body}
       </ShPageShell>
-    </ShProvider>
-  );
+    );
+    return (
+      <ShProvider
+        pluginId={props.pluginId ?? QUICKLAYER_ID}
+        ui={props.ui}
+        surface="page"
+        css={props.css}
+      >
+        <style>{STATS_CSS}</style>
+        <Level nested={!withTabs} onBack={onBack}>
+          {page}
+        </Level>
+      </ShProvider>
+    );
+  };
 
   if (game !== null) {
     const detail = engine.detail(game, span, scope);
-    const title = gameName({ appId: game, name: detail.name }, t);
+    const title = named({ appId: game, name: detail.name });
     if (correcting) {
       const close = () => setCorrecting(null);
       const save = (activeMs: number) => void engine.correct(correcting.id, activeMs).then(close);
@@ -309,8 +359,9 @@ export function StatsPage(props: StatsPageProps) {
     }
     return shell(
       title,
-      () => setGame(null),
+      leaveGame,
       <GameDetailView
+        accounts={<AccountChoice engine={engine} t={t} />}
         detail={detail}
         account={account}
         clientPlaytime={props.clientPlaytime}
@@ -326,8 +377,8 @@ export function StatsPage(props: StatsPageProps) {
     props.name,
     props.goBack,
     <>
-      <Now current={engine.current()} t={t} />
-      <ScopeSwitch account={account} scope={scope} t={t} onChange={setScope} />
+      <Now current={engine.current()} named={named} t={t} />
+      <AccountChoice engine={engine} t={t} />
       {period === "range" ? (
         <RangePicker
           range={range}
@@ -339,7 +390,7 @@ export function StatsPage(props: StatsPageProps) {
         />
       ) : null}
       <Totals engine={engine} summary={summary} span={span} scope={scope} t={t} />
-      <Games games={summary.games} t={t} onOpen={setGame} />
+      <Games games={summary.games} named={named} art={props.art} t={t} onOpen={openGame} />
       <ShFocusable className="sh-focusable" focusable>
         <ShSection note={t("stats.asof", { time: asOf(summary.asOf, tag) })} />
       </ShFocusable>

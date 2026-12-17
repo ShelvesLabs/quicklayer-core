@@ -66,15 +66,18 @@ describe("QuickLayer beside the reference consumers", () => {
       const cancel = await load(order, ds);
       expect(ids(ds)).toEqual(ALL);
       expect(ds.mounts.get("QuickLayer")).toBe(1);
+      expect([...ds.sources.keys()]).toEqual(["quicklayer.played"]);
 
       ds.teardown();
       expect(ids(ds)).toEqual([]);
+      expect(ds.sources.size).toBe(0);
       ds.start();
       expect(ids(ds)).toEqual(ALL);
       expect(ds.mounts.get("QuickLayer")).toBe(2);
 
       cancel();
       expect(ids(ds)).toEqual(["refalen", "refbmeta"]);
+      expect(ds.sources.size).toBe(0);
       ds.teardown();
       ds.start();
       expect(ids(ds)).toEqual(["refalen", "refbmeta"]);

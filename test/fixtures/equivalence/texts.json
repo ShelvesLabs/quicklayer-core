@@ -49,6 +49,12 @@
     "overlay.card.current": "Current session",
     "overlay.card.recent": "Recently",
     "overlay.card.unknown-app": "App {id}",
+    "overlay.card.options": "Options",
+    "overlay.menu.detail": "See in QuickLayer",
+    "overlay.menu.game": "Game page",
+    "overlay.menu.play": "Play",
+    "overlay.menu.resume": "Back to the game",
+    "overlay.menu.hide": "Hide from the cards",
     "overlay.quiet.title": "QuickLayer",
     "overlay.quiet.paused": "Capture is paused. Nothing new is being remembered.",
     "overlay.quiet.capture-unavailable": "Play tracking is not available on this system yet.",
@@ -70,19 +76,35 @@
     "panel.display.list": "List",
     "panel.display.grid": "Grid",
     "panel.privacy.title": "Privacy",
-    "panel.privacy.note": "Everything stays on this device. Nothing is sent anywhere.",
+    "panel.privacy.note": "Everything stays on this device. Nothing about you or your play is sent anywhere.",
+    "panel.history.title": "History",
+    "panel.history.days": "{count} d",
+    "panel.history.years": {
+      "cardinal": {
+        "one": "{count} yr",
+        "other": "{count} yr"
+      }
+    },
+    "panel.history.all": "All",
     "panel.pause.label": "Pause capture",
     "panel.pause.description": "Stop remembering new sessions",
     "panel.lease.other": "Recorded by another QuickLayer",
     "panel.lease.other-detail": "It records play here; this one shows its history and takes over when it stops",
     "panel.native.consent-title": "Turn on native integrations?",
     "panel.native.consent-body": "QuickLayer will show what you turn on on the client's own surfaces:",
-    "panel.native.area.notices": "Notifications: a session's length, a low battery, a session's summary and a failed save, as the client's own notifications",
+    "panel.native.area.performance": "Performance tab: the game running now, its session and today's time",
+    "panel.native.area.quick-settings": "Quick Settings tab: pausing and resuming the capture",
     "panel.native.consent-keep": "This tab keeps every control.",
     "panel.native.consent-restore": "Turning native integrations off takes them all back.",
-    "panel.native.consent-network": "Nothing is sent anywhere.",
+    "panel.native.consent-network": "Nothing about you or your play is sent anywhere.",
     "panel.native.consent-accept": "Turn on",
     "panel.native.consent-cancel": "Cancel",
+    "panel.native.state.deciding": "Waiting to know which QuickLayer records play here",
+    "panel.native.state.standing-by": "Shown by the other QuickLayer, which records play here",
+    "panel.native.state.waiting": "Waiting for the tab",
+    "panel.native.state.unsupported": "This client's tab has no place for it",
+    "panel.native.state.unavailable": "The tab cannot show it now",
+    "panel.native.state.failed": "It could not be shown; turn it off and on to try again",
     "notice.duration": "Playing for {duration}",
     "notice.battery": "Battery at {level}% and not charging",
     "notice.summary": "Played {duration}, {week} this week",
@@ -91,8 +113,9 @@
     "panel.storage.persistent": "On this device",
     "panel.storage.memory": "Until restart (no storage)",
     "panel.storage.read-only": "Read-only (saved by a newer version)",
-    "panel.accounts.label": "Accounts",
-    "panel.accounts.value": "One history for all",
+    "panel.size.label": "History size",
+    "panel.file.label": "History file",
+    "panel.file.description": "The sessions in a .json file",
     "panel.export.button": "Export history",
     "panel.export.saved": "Saved as {name}",
     "panel.import.button": "Import history",
@@ -106,6 +129,8 @@
     "panel.import.nothing": "Nothing new in this file",
     "panel.import.unreadable": "Not a QuickLayer history file",
     "panel.import.read-only": "This history is read-only",
+    "panel.backup.label": "Full backup",
+    "panel.backup.description": "The history and the settings in a .slvault file",
     "panel.backup.button": "Back up everything",
     "panel.backup.too-large": "The backup takes {size} KB, more than a file can hold here",
     "panel.backup.failed": "Could not read everything for the backup",
@@ -133,6 +158,11 @@
     "panel.recovery.description": "A restore point from {date} can bring it back",
     "panel.recovery.restore": "Restore it",
     "panel.recovery.start-over": "Start over",
+    "panel.update.title": "QuickLayer {version} is available",
+    "panel.update.open": "Get it",
+    "panel.update.dismiss": "Not now",
+    "panel.hidden.description": "Hidden from the cards",
+    "panel.hidden.show": "Show",
     "panel.delete.button": "Delete history",
     "panel.delete.title": "Delete {name} history?",
     "panel.delete.description": "Every remembered session on this device is deleted. This cannot be undone.",
@@ -152,6 +182,7 @@
     "stats.now.label": "Now playing",
     "stats.now.none": "Nothing running",
     "playing.average": "{duration} a session on average",
+    "playing.week": "{duration} this week",
     "stats.totals.time": "Play time",
     "stats.totals.sessions": "Sessions",
     "stats.totals.games": "Games",
@@ -184,9 +215,10 @@
     "stats.device.this": "This device",
     "stats.device.other": "Another device",
     "stats.scope.label": "Accounts",
-    "stats.scope.all": "Every account on this device",
+    "stats.scope.all": "All accounts",
     "stats.account.this": "This account",
     "stats.account.other": "Another account",
+    "stats.account.numbered": "Another account {number}",
     "stats.account.none": "No account",
     "stats.mark.start": "Start not captured",
     "stats.mark.end": "End not captured",
@@ -197,7 +229,24 @@
     "stats.correct.title": "Correct duration",
     "stats.correct.minutes": "Time played",
     "stats.correct.save": "Save",
-    "stats.correct.cancel": "Cancel"
+    "stats.correct.cancel": "Cancel",
+    "files.picker.open": "Open a file",
+    "files.picker.save": "Save to a folder",
+    "files.picker.places": "Places",
+    "files.picker.home": "Home",
+    "files.picker.downloads": "Downloads",
+    "files.picker.up": "Folder above",
+    "files.picker.loading": "Reading the folder…",
+    "files.picker.empty": "Nothing to show here",
+    "files.picker.failed": "This folder could not be read",
+    "files.picker.truncated": "Only the first entries are shown",
+    "files.picker.name": "File name",
+    "files.picker.name-refused": "Use letters, digits, spaces, dots, dashes or underscores, ending in {ending}",
+    "files.picker.choose": "Save",
+    "files.picker.cancel": "Cancel",
+    "files.picker.replace": "Replace {name}?",
+    "files.picker.replace-confirm": "Replace",
+    "panel.cards.reload": "Reload the cards"
   },
   "pt": {
     "explanation.duration.under-minute": "menos de um minuto",
@@ -246,6 +295,12 @@
     "overlay.card.current": "Sessão atual",
     "overlay.card.recent": "Recentemente",
     "overlay.card.unknown-app": "App {id}",
+    "overlay.card.options": "Opções",
+    "overlay.menu.detail": "Ver no QuickLayer",
+    "overlay.menu.game": "Página do jogo",
+    "overlay.menu.play": "Jogar",
+    "overlay.menu.resume": "Voltar ao jogo",
+    "overlay.menu.hide": "Esconder dos cartões",
     "overlay.quiet.title": "QuickLayer",
     "overlay.quiet.paused": "A captura está pausada. Nada novo está sendo lembrado.",
     "overlay.quiet.capture-unavailable": "O registro das sessões de jogo ainda não está disponível neste sistema.",
@@ -268,19 +323,35 @@
     "panel.display.list": "Lista",
     "panel.display.grid": "Grade",
     "panel.privacy.title": "Privacidade",
-    "panel.privacy.note": "Tudo fica neste dispositivo. Nada é enviado a lugar nenhum.",
+    "panel.privacy.note": "Tudo fica neste dispositivo. Nada sobre você ou suas partidas é enviado a lugar nenhum.",
+    "panel.history.title": "Histórico",
+    "panel.history.days": "{count} d",
+    "panel.history.years": {
+      "cardinal": {
+        "one": "{count} ano",
+        "other": "{count} anos"
+      }
+    },
+    "panel.history.all": "Tudo",
     "panel.pause.label": "Pausar a captura",
     "panel.pause.description": "Parar de lembrar novas sessões",
     "panel.lease.other": "Registrado por outro QuickLayer",
     "panel.lease.other-detail": "Ele registra as partidas aqui; este mostra o histórico dele e assume quando ele parar",
     "panel.native.consent-title": "Ligar as integrações nativas?",
     "panel.native.consent-body": "O QuickLayer vai mostrar o que você ligar nas superfícies do próprio cliente:",
-    "panel.native.area.notices": "Notificações: a duração de uma sessão, a bateria baixa, o resumo de uma sessão e uma falha ao salvar, como notificações do próprio cliente",
+    "panel.native.area.performance": "Aba de desempenho: o jogo aberto agora, a sessão e o tempo de hoje",
+    "panel.native.area.quick-settings": "Aba de configurações rápidas: pausar e retomar a captura",
     "panel.native.consent-keep": "Esta aba mantém todos os controles.",
     "panel.native.consent-restore": "Desligar as integrações nativas devolve tudo.",
-    "panel.native.consent-network": "Nada é enviado a lugar nenhum.",
+    "panel.native.consent-network": "Nada sobre você ou suas partidas é enviado a lugar nenhum.",
     "panel.native.consent-accept": "Ligar",
     "panel.native.consent-cancel": "Cancelar",
+    "panel.native.state.deciding": "Aguardando saber qual QuickLayer grava aqui",
+    "panel.native.state.standing-by": "Mostrada pelo outro QuickLayer, que grava aqui",
+    "panel.native.state.waiting": "Esperando a aba",
+    "panel.native.state.unsupported": "A aba deste cliente não tem lugar para ela",
+    "panel.native.state.unavailable": "A aba não pode mostrá-la agora",
+    "panel.native.state.failed": "Não pôde ser mostrada; desligue e ligue de novo para tentar outra vez",
     "notice.duration": "Jogando há {duration}",
     "notice.battery": "Bateria em {level}%, sem carregar",
     "notice.summary": "Jogou {duration}, {week} nesta semana",
@@ -289,8 +360,9 @@
     "panel.storage.persistent": "Neste dispositivo",
     "panel.storage.memory": "Até reiniciar (sem armazenamento)",
     "panel.storage.read-only": "Somente leitura (salvo por uma versão mais nova)",
-    "panel.accounts.label": "Contas",
-    "panel.accounts.value": "Um histórico para todas",
+    "panel.size.label": "Tamanho do histórico",
+    "panel.file.label": "Arquivo do histórico",
+    "panel.file.description": "As sessões num arquivo .json",
     "panel.export.button": "Exportar o histórico",
     "panel.export.saved": "Salvo como {name}",
     "panel.import.button": "Importar um histórico",
@@ -304,6 +376,8 @@
     "panel.import.nothing": "Nada de novo neste arquivo",
     "panel.import.unreadable": "Não é um arquivo de histórico do QuickLayer",
     "panel.import.read-only": "Este histórico é somente leitura",
+    "panel.backup.label": "Backup completo",
+    "panel.backup.description": "O histórico e as configurações num arquivo .slvault",
     "panel.backup.button": "Fazer backup de tudo",
     "panel.backup.too-large": "O backup ocupa {size} KB, mais do que um arquivo comporta aqui",
     "panel.backup.failed": "Não foi possível ler tudo para o backup",
@@ -331,6 +405,11 @@
     "panel.recovery.description": "Um ponto de recuperação de {date} pode trazê-lo de volta",
     "panel.recovery.restore": "Restaurar",
     "panel.recovery.start-over": "Começar do zero",
+    "panel.update.title": "O QuickLayer {version} está disponível",
+    "panel.update.open": "Baixar",
+    "panel.update.dismiss": "Agora não",
+    "panel.hidden.description": "Escondido dos cartões",
+    "panel.hidden.show": "Mostrar",
     "panel.delete.button": "Apagar o histórico",
     "panel.delete.title": "Apagar o histórico do {name}?",
     "panel.delete.description": "Todas as sessões lembradas neste dispositivo serão apagadas. Isso não pode ser desfeito.",
@@ -350,6 +429,7 @@
     "stats.now.label": "Jogando agora",
     "stats.now.none": "Nada aberto",
     "playing.average": "{duration} por sessão, em média",
+    "playing.week": "{duration} nesta semana",
     "stats.totals.time": "Tempo de jogo",
     "stats.totals.sessions": "Sessões",
     "stats.totals.games": "Jogos",
@@ -382,9 +462,10 @@
     "stats.device.this": "Este dispositivo",
     "stats.device.other": "Outro dispositivo",
     "stats.scope.label": "Contas",
-    "stats.scope.all": "Todas as contas deste dispositivo",
+    "stats.scope.all": "Todas as contas",
     "stats.account.this": "Esta conta",
     "stats.account.other": "Outra conta",
+    "stats.account.numbered": "Outra conta {number}",
     "stats.account.none": "Sem conta",
     "stats.mark.start": "Início não capturado",
     "stats.mark.end": "Fim não capturado",
@@ -395,7 +476,24 @@
     "stats.correct.title": "Corrigir duração",
     "stats.correct.minutes": "Tempo jogado",
     "stats.correct.save": "Salvar",
-    "stats.correct.cancel": "Cancelar"
+    "stats.correct.cancel": "Cancelar",
+    "files.picker.open": "Abrir um arquivo",
+    "files.picker.save": "Salvar numa pasta",
+    "files.picker.places": "Lugares",
+    "files.picker.home": "Pasta pessoal",
+    "files.picker.downloads": "Downloads",
+    "files.picker.up": "Pasta de cima",
+    "files.picker.loading": "Lendo a pasta…",
+    "files.picker.empty": "Nada para mostrar aqui",
+    "files.picker.failed": "Não foi possível ler esta pasta",
+    "files.picker.truncated": "Só as primeiras entradas aparecem",
+    "files.picker.name": "Nome do arquivo",
+    "files.picker.name-refused": "Use letras, números, espaços, pontos, hífens ou sublinhados, terminando em {ending}",
+    "files.picker.choose": "Salvar",
+    "files.picker.cancel": "Cancelar",
+    "files.picker.replace": "Substituir {name}?",
+    "files.picker.replace-confirm": "Substituir",
+    "panel.cards.reload": "Recarregar os cartões"
   },
   "settings": {
     "sections": [
@@ -431,6 +529,12 @@
               "pt-BR": "Como os cartões ficam à esquerda do menu: empilhados num bloco ao lado dele, ou em lista ou grade na área inteira"
             },
             "default": "stack",
+            "shownWhen": {
+              "field": "showCards",
+              "is": [
+                true
+              ]
+            },
             "options": [
               {
                 "value": "stack",
@@ -463,10 +567,24 @@
               "pt-BR": "Tamanho da grade"
             },
             "description": {
-              "en-US": "Grid layout only: the most blocks it shows",
-              "pt-BR": "Só na grade: o máximo de blocos que ela mostra"
+              "en-US": "The most blocks the grid shows",
+              "pt-BR": "O máximo de blocos que a grade mostra"
             },
             "default": 4,
+            "shownWhen": [
+              {
+                "field": "showCards",
+                "is": [
+                  true
+                ]
+              },
+              {
+                "field": "cardMode",
+                "is": [
+                  "grid"
+                ]
+              }
+            ],
             "options": [
               {
                 "value": 2,
@@ -506,10 +624,24 @@
               "pt-BR": "Texto na grade"
             },
             "description": {
-              "en-US": "Grid layout only: where the text sits next to the big picture",
-              "pt-BR": "Só na grade: onde o texto fica em relação à imagem grande"
+              "en-US": "Where the text sits next to the big picture",
+              "pt-BR": "Onde o texto fica em relação à imagem grande"
             },
             "default": "below",
+            "shownWhen": [
+              {
+                "field": "showCards",
+                "is": [
+                  true
+                ]
+              },
+              {
+                "field": "cardMode",
+                "is": [
+                  "grid"
+                ]
+              }
+            ],
             "options": [
               {
                 "value": "below",
@@ -538,7 +670,133 @@
               "en-US": "The game's art from your library, or an icon for the kind of card",
               "pt-BR": "A arte do jogo da sua biblioteca, ou um ícone do tipo de cartão"
             },
-            "default": true
+            "default": true,
+            "shownWhen": {
+              "field": "showCards",
+              "is": [
+                true
+              ]
+            }
+          },
+          {
+            "id": "cardPicture",
+            "type": "select",
+            "label": {
+              "en-US": "Picture on each card",
+              "pt-BR": "Imagem em cada cartão"
+            },
+            "description": {
+              "en-US": "Stacked or in the list: which of the game's pictures the card shows",
+              "pt-BR": "Empilhados ou na lista: qual imagem do jogo o cartão mostra"
+            },
+            "default": "icon",
+            "shownWhen": [
+              {
+                "field": "showCards",
+                "is": [
+                  true
+                ]
+              },
+              {
+                "field": "showIcons",
+                "is": [
+                  true
+                ]
+              },
+              {
+                "field": "cardMode",
+                "is": [
+                  "stack",
+                  "list"
+                ]
+              }
+            ],
+            "options": [
+              {
+                "value": "icon",
+                "label": {
+                  "en-US": "The game's icon",
+                  "pt-BR": "O ícone do jogo"
+                }
+              },
+              {
+                "value": "cover",
+                "label": {
+                  "en-US": "The game's cover",
+                  "pt-BR": "A capa do jogo"
+                }
+              },
+              {
+                "value": "kind",
+                "label": {
+                  "en-US": "An icon for the kind of card",
+                  "pt-BR": "Um ícone do tipo de cartão"
+                }
+              }
+            ]
+          },
+          {
+            "id": "gridPicture",
+            "type": "select",
+            "label": {
+              "en-US": "Picture in the grid",
+              "pt-BR": "Imagem na grade"
+            },
+            "description": {
+              "en-US": "Which of the game's pictures each block shows",
+              "pt-BR": "Qual imagem do jogo cada bloco mostra"
+            },
+            "default": "cover",
+            "shownWhen": [
+              {
+                "field": "showCards",
+                "is": [
+                  true
+                ]
+              },
+              {
+                "field": "showIcons",
+                "is": [
+                  true
+                ]
+              },
+              {
+                "field": "cardMode",
+                "is": [
+                  "grid"
+                ]
+              }
+            ],
+            "options": [
+              {
+                "value": "cover",
+                "label": {
+                  "en-US": "The game's cover",
+                  "pt-BR": "A capa do jogo"
+                }
+              },
+              {
+                "value": "banner",
+                "label": {
+                  "en-US": "The game's banner",
+                  "pt-BR": "O banner do jogo"
+                }
+              },
+              {
+                "value": "icon",
+                "label": {
+                  "en-US": "The game's icon",
+                  "pt-BR": "O ícone do jogo"
+                }
+              },
+              {
+                "value": "kind",
+                "label": {
+                  "en-US": "An icon for the kind of card",
+                  "pt-BR": "Um ícone do tipo de cartão"
+                }
+              }
+            ]
           },
           {
             "id": "showCurrentSession",
@@ -551,17 +809,14 @@
               "en-US": "Reserve the first card for the current session",
               "pt-BR": "Reservar o primeiro cartão para a sessão atual"
             },
-            "default": true
-          }
-        ]
-      },
-      {
-        "id": "appearance",
-        "label": {
-          "en-US": "Look",
-          "pt-BR": "Aparência"
-        },
-        "fields": [
+            "default": true,
+            "shownWhen": {
+              "field": "showCards",
+              "is": [
+                true
+              ]
+            }
+          },
           {
             "id": "appearance",
             "type": "select",
@@ -574,6 +829,12 @@
               "pt-BR": "O nativo desenha os cartões como as superfícies do próprio cliente; o limpo mantém os do QuickLayer"
             },
             "default": "native",
+            "shownWhen": {
+              "field": "showCards",
+              "is": [
+                true
+              ]
+            },
             "options": [
               {
                 "value": "native",
@@ -590,6 +851,178 @@
                 }
               }
             ]
+          },
+          {
+            "id": "hiddenGames",
+            "type": "text",
+            "label": {
+              "en-US": "Hidden from the cards",
+              "pt-BR": "Escondidos dos cartões"
+            },
+            "default": "",
+            "maxLength": 2000,
+            "shownWhen": {
+              "field": "hiddenGames",
+              "is": []
+            }
+          }
+        ]
+      },
+      {
+        "id": "notices",
+        "label": {
+          "en-US": "Notifications",
+          "pt-BR": "Notificações"
+        },
+        "fields": [
+          {
+            "id": "showNotices",
+            "type": "toggle",
+            "label": {
+              "en-US": "Notifications",
+              "pt-BR": "Notificações"
+            },
+            "description": {
+              "en-US": "A session's length, a low battery, a session's end and a failed save",
+              "pt-BR": "A duração de uma sessão, a bateria baixa, o fim de uma sessão e uma falha ao salvar"
+            },
+            "default": false
+          },
+          {
+            "id": "noticeDuration",
+            "type": "toggle",
+            "label": {
+              "en-US": "When a session reaches a length",
+              "pt-BR": "Quando uma sessão chega a uma duração"
+            },
+            "description": {
+              "en-US": "Once per session",
+              "pt-BR": "Uma vez por sessão"
+            },
+            "default": false,
+            "shownWhen": {
+              "field": "showNotices",
+              "is": [
+                true
+              ]
+            }
+          },
+          {
+            "id": "noticeDurationMinutes",
+            "type": "number",
+            "label": {
+              "en-US": "Session length (minutes)",
+              "pt-BR": "Duração da sessão (minutos)"
+            },
+            "description": {
+              "en-US": "How long a session runs before the notice",
+              "pt-BR": "Quanto uma sessão dura antes do aviso"
+            },
+            "default": 60,
+            "min": 15,
+            "max": 240,
+            "step": 15,
+            "shownWhen": [
+              {
+                "field": "showNotices",
+                "is": [
+                  true
+                ]
+              },
+              {
+                "field": "noticeDuration",
+                "is": [
+                  true
+                ]
+              }
+            ]
+          },
+          {
+            "id": "noticeBattery",
+            "type": "toggle",
+            "label": {
+              "en-US": "When the battery runs low in a game",
+              "pt-BR": "Quando a bateria fica baixa num jogo"
+            },
+            "description": {
+              "en-US": "Once per session, while it is not charging",
+              "pt-BR": "Uma vez por sessão, enquanto não carrega"
+            },
+            "default": false,
+            "shownWhen": {
+              "field": "showNotices",
+              "is": [
+                true
+              ]
+            }
+          },
+          {
+            "id": "noticeBatteryLevel",
+            "type": "number",
+            "label": {
+              "en-US": "Battery level (%)",
+              "pt-BR": "Nível da bateria (%)"
+            },
+            "description": {
+              "en-US": "The level that brings the notice",
+              "pt-BR": "O nível que traz o aviso"
+            },
+            "default": 20,
+            "min": 5,
+            "max": 50,
+            "step": 5,
+            "shownWhen": [
+              {
+                "field": "showNotices",
+                "is": [
+                  true
+                ]
+              },
+              {
+                "field": "noticeBattery",
+                "is": [
+                  true
+                ]
+              }
+            ]
+          },
+          {
+            "id": "noticeSummary",
+            "type": "toggle",
+            "label": {
+              "en-US": "When a session ends",
+              "pt-BR": "Quando uma sessão termina"
+            },
+            "description": {
+              "en-US": "Its time and the game's week so far",
+              "pt-BR": "O tempo dela e a semana do jogo até agora"
+            },
+            "default": false,
+            "shownWhen": {
+              "field": "showNotices",
+              "is": [
+                true
+              ]
+            }
+          },
+          {
+            "id": "noticeSaveFailed",
+            "type": "toggle",
+            "label": {
+              "en-US": "When a session cannot be saved",
+              "pt-BR": "Quando uma sessão não pode ser salva"
+            },
+            "description": {
+              "en-US": "Once, until a session is saved again",
+              "pt-BR": "Uma vez, até uma sessão ser salva de novo"
+            },
+            "default": false,
+            "shownWhen": {
+              "field": "showNotices",
+              "is": [
+                true
+              ]
+            }
           }
         ]
       },
@@ -632,6 +1065,20 @@
                 "label": {
                   "en-US": "90 days",
                   "pt-BR": "90 dias"
+                }
+              },
+              {
+                "value": 365,
+                "label": {
+                  "en-US": "1 year",
+                  "pt-BR": "1 ano"
+                }
+              },
+              {
+                "value": 36500,
+                "label": {
+                  "en-US": "Everything",
+                  "pt-BR": "Tudo"
                 }
               }
             ]

@@ -49,43 +49,80 @@ import { DEFAULT_ENGINE_SETTINGS, type EngineSettings } from "./settings";
 
 /** `persistent`: kept across restarts; `memory`: until the edition restarts. */
 export type StorageKind = "persistent" | "memory";
+/**
+ * `starting` until the source answers; `running` while it records; `paused` when the user paused it; `unavailable` when the source cannot read signals here.
+ */
 export type CaptureState = "starting" | "running" | "paused" | "unavailable";
 
+/**
+ * What a view needs to draw around the data: the capture, the storage and the history's health.
+ */
 export interface EngineState {
+  /** True once the history is open and the first read is done. */
   readonly ready: boolean;
+  /** Where the capture is. */
   readonly capture: CaptureState;
+  /** The capture source's `id`, or null when there is none. */
   readonly sourceId: string | null;
+  /** Whether the history survives a restart. */
   readonly storage: StorageKind;
+  /** Whether the history reads and writes normally. */
   readonly storeStatus: StoreStatus;
+  /** True while the user has capture paused. */
   readonly paused: boolean;
+  /** Finished sessions in the last 30 days. */
   readonly sessions30: number;
+  /** True while a game is running. */
   readonly gameRunning: boolean;
+  /** Days finished sessions are kept in full before they fold into daily totals. */
   readonly retentionDays: number;
   /** How far back daily totals go, in days. */
   readonly historyDays: number;
   /** The signed-in account last recorded, or null. */
   readonly account: string | null;
+  /** Whose play the statistics showed last: the choice is kept with the history. */
+  readonly scope: AccountScope;
+  /** The names accounts had while signed in here, by id; kept on this device only. */
+  readonly accountNames: Readonly<Record<string, string>>;
+  /** The history's size as last measured, in bytes; 0 until it is open. */
+  readonly historyBytes: number;
   /** The last signal could not be stored; cleared when one is. */
   readonly saveFailed: boolean;
+  /** Grows with every change of the history; a view re-reads when it moves. */
   readonly revision: number;
 }
 
+/** What `createEngine` needs. Storage, clock and scheduler are required; the rest is optional. */
 export interface EngineOptions {
+  /** Where the history is kept. */
   readonly kv: KeyValue;
+  /** Whether `kv` survives a restart; shown to the user. */
   readonly storage: StorageKind;
+  /** Where signals come from, or null to run without capture. */
   readonly source: CaptureSource | null;
   /** The signed-in account, where the platform tells it. */
   readonly account?: AccountSource;
   /** The battery, where the platform reads it. */
   readonly battery?: BatterySource;
+  /** Wall and monotonic time, and the time zone. */
   readonly clock: Clock;
+  /** The one timer the engine arms, only while a game runs. */
   readonly scheduler: Scheduler;
+  /** Starting settings; missing ones take `DEFAULT_ENGINE_SETTINGS`. */
   readonly settings?: Partial<EngineSettings>;
+  /**
+   * How often a running game is written down, in ms; never below `MIN_CHECKPOINT_MS`. Defaults to `DEFAULT_CHECKPOINT_MS`.
+   */
   readonly checkpointMs?: number;
+  /** Overrides of the ranking's options. */
   readonly ranker?: Partial<RankerOptions>;
+  /** Steps added to the built-in ones, for a history of an older schema. */
   readonly migrations?: Migrations;
   /** Runs before the live capture starts (a preview seeds a scenario here). */
   readonly beforeCapture?: (history: HistoryStore, now: number) => Promise<void>;
+  /**
+   * Called with where it happened and what was thrown; the engine goes on. Without it errors are dropped.
+   */
   readonly onError?: (where: string, error: unknown) => void;
   /** Where restore points are kept and the settings a full backup carries; each optional. */
   readonly data?: Omit<DataPlaces, "clock">;
@@ -93,6 +130,7 @@ export interface EngineOptions {
 
 /** A restore point offered before a history that does not read is started over. */
 export interface RecoveryState {
+  /** The restore point on offer, or null when there is none. */
   readonly offer: RestorePoint | null;
   /** The offer was taken, but no restore point of the history as it is could be saved first. */
   readonly noRestorePoint?: boolean;
@@ -100,14 +138,19 @@ export interface RecoveryState {
 
 /** What a backup would bring back: its own counts, and whether it can set the settings. */
 export interface BackupPreview {
+  /** When the backup was taken, in ms since the epoch. */
   readonly createdAt: number;
+  /** Sessions in the backup. */
   readonly sessions: number;
+  /** Daily totals in the backup. */
   readonly daily: number;
+  /** True when the backup holds settings and this edition can set them. */
   readonly settings: boolean;
 }
 
 /** Lets a change go on when no restore point could be saved, once the user has confirmed it. */
 export interface ChangeOptions {
+  /** Goes on when no restore point could be saved first. Set it only after the user confirms. */
   readonly withoutRestorePoint?: boolean;
 }
 
@@ -118,15 +161,22 @@ export type RestoreOutcome =
   | "read-only"
   | "no-restore-point";
 
+/** The shortest checkpoint, in ms. */
 export const MIN_CHECKPOINT_MS = MINUTE;
+/** How often a running game is written down by default, in ms. */
 export const DEFAULT_CHECKPOINT_MS = 5 * MINUTE;
 
-/** Whose play a summary or a detail counts: the account signed in now, or every account on the
- *  device. */
-export type AccountScope = "signed-in" | "device";
+/** Whose play a summary or a detail counts: the account signed in now, one account the history
+ *  knows, or every account on the device. */
+export type AccountScope = "signed-in" | "device" | { readonly account: string };
 
+/**
+ * The core's single entry: reads are synchronous and cached, changes are async and return what they did.
+ */
 export interface Engine {
+  /** Observable state for views. */
   readonly state: Store<EngineState>;
+  /** Opens the history and starts the capture. Resolves when the first read is ready. */
   start(): Promise<void>;
   /** Ranks the history as of now. Synchronous and cheap: call it when the cards render. */
   rankNow(): RankResult;
@@ -138,6 +188,10 @@ export interface Engine {
   summary(span: SummarySpan, scope?: AccountScope): PeriodSummary;
   /** One game's sessions and folded days in a period or range. */
   detail(appId: number, span: SummarySpan, scope?: AccountScope): GameDetail;
+  /** The accounts the history has play of, in the order each first played. */
+  accounts(): readonly string[];
+  /** Keeps whose play the statistics show, for the next time they open. */
+  chooseScope(scope: AccountScope): Promise<void>;
   /** The history as of now, with the time it was read; null before it opens. */
   historyView(): { readonly now: number; readonly view: HistoryView } | null;
   /** Sets a closed session's active time; false when refused. */
@@ -157,7 +211,11 @@ export interface Engine {
   ): Promise<RestoreOutcome>;
   /** The restore points, newest first; null where the edition keeps none. */
   restorePoints(): Promise<readonly RestorePoint[] | null>;
+  /**
+   * Saves a restore point by hand, kept until removed. False when the edition keeps none or saving failed.
+   */
   makeRestorePoint(): Promise<boolean>;
+  /** Removes a restore point by its id. False when it is not there. */
   removeRestorePoint(id: string): Promise<boolean>;
   /** Brings the history back to a restore point, after saving one of the history as it is. */
   useRestorePoint(id: string, options?: ChangeOptions): Promise<PointOutcome>;
@@ -166,9 +224,11 @@ export interface Engine {
   /** Restores the offered point, or starts the history over; then the engine starts. When no
    *  restore point of the history as it is can be saved first, the offer stays, marked. */
   answerRecovery(restore: boolean, options?: ChangeOptions): Promise<void>;
+  /** Pauses or resumes the capture; the choice is kept across restarts. */
   setPaused(paused: boolean): Promise<void>;
   /** Deletes the history; false when no restore point could be taken first. */
   purge(options?: ChangeOptions): Promise<boolean>;
+  /** Applies changed settings; the cards and summaries are read again. */
   updateSettings(settings: Partial<EngineSettings>): void;
   /** Stops capture, clears the timer, ends the run cleanly. Safe to call twice. */
   dispose(): Promise<void>;
@@ -185,8 +245,19 @@ function builderOptions(settings: EngineSettings): Partial<BuilderOptions> {
   };
 }
 
+/** Sessions kept whole past three months: more of them and more room, and the daily totals
+ *  as long as the sessions. A year of heavy play takes about 1 MB. */
+const LONG_RETENTION = { maxSessions: 20_000, quotaBytes: 4_000_000 };
+
 function retention(settings: EngineSettings): Partial<RetentionPolicy> {
-  return { retentionDays: Math.max(1, settings.retentionDays) };
+  const retentionDays = Math.max(1, settings.retentionDays);
+  const room = retentionDays > 90 ? LONG_RETENTION : DEFAULT_RETENTION;
+  return {
+    retentionDays,
+    aggregateDays: Math.max(DEFAULT_RETENTION.aggregateDays, retentionDays),
+    maxSessions: room.maxSessions,
+    quotaBytes: room.quotaBytes,
+  };
 }
 
 const HISTORY_DAYS = DEFAULT_RETENTION.aggregateDays;
@@ -230,6 +301,43 @@ function ofAccount(view: HistoryView, account: string | null): HistoryView {
   return { ...view, sessions: its(view.sessions), open: its(view.open), daily: its(view.daily) };
 }
 
+// The cards follow the account signed in now, with the play kept before any account was known;
+// with no account known, every account's play.
+function forCards(view: HistoryView, account: string | null): HistoryView {
+  if (account === null) return view;
+  const its = <T extends { readonly account?: string }>(items: readonly T[]) =>
+    items.filter((item) => item.account === undefined || item.account === account);
+  return { ...view, sessions: its(view.sessions), open: its(view.open), daily: its(view.daily) };
+}
+
+/** The accounts of the history's records, in the order each first played. */
+function accountsOf(view: HistoryView): string[] {
+  const records = [...view.daily, ...view.sessions, ...view.open].sort((a, b) => a.start - b.start);
+  return [...new Set(records.flatMap((record) => record.account ?? []))];
+}
+
+/** The scope as the history keeps it: the two words, or the account's id. */
+const scopeText = (scope: AccountScope) => (typeof scope === "string" ? scope : scope.account);
+
+function scopeOf(text: string | undefined): AccountScope {
+  if (text === "signed-in" || text === "device") return text;
+  return isHexId(text) ? { account: text } : "signed-in";
+}
+
+/** Where the accounts' names are kept: beside the history, never in its files or backups. */
+const NAMES_KEY = "account-names";
+
+const isName = (name: unknown): name is string =>
+  typeof name === "string" && name.trim() !== "" && name.length <= 64;
+
+/** The kept names, each id and name checked. */
+function readNames(stored: unknown): Record<string, string> {
+  if (typeof stored !== "object" || stored === null) return {};
+  return Object.fromEntries(
+    Object.entries(stored).filter(([id, name]) => isHexId(id) && isName(name)),
+  );
+}
+
 /** The engine's clock as the data library reads it. */
 function dataClock(clock: Clock): DataClock {
   const timeZone = clock.timeZone?.();
@@ -258,6 +366,20 @@ function previewOf(
   };
 }
 
+/**
+ * Builds the engine that joins capture, history, ranking and statistics through the ports in `options`. Nothing runs until `start()`; `dispose()` stops it.
+ * @example
+ * const engine = createEngine({
+ *   kv: memoryKeyValue(),
+ *   storage: "memory",
+ *   source: null,
+ *   clock: systemClock(),
+ *   scheduler: systemScheduler(),
+ * });
+ * await engine.start();
+ * engine.rankNow().cards; // []
+ * await engine.dispose();
+ */
 export function createEngine(options: EngineOptions): Engine {
   const { clock, scheduler } = options;
   const checkpointMs = Math.max(MIN_CHECKPOINT_MS, options.checkpointMs ?? DEFAULT_CHECKPOINT_MS);
@@ -291,6 +413,9 @@ export function createEngine(options: EngineOptions): Engine {
     retentionDays: settings.retentionDays,
     historyDays: HISTORY_DAYS,
     account: null,
+    scope: "signed-in",
+    accountNames: {},
+    historyBytes: 0,
     saveFailed: false,
     revision: 0,
   });
@@ -342,10 +467,12 @@ export function createEngine(options: EngineOptions): Engine {
 
   // The signed-in scope follows the account: a change of account reads again.
   const scopeKey = (scope: AccountScope) =>
-    scope === "device" ? scope : `${scope}:${state.get().account}`;
+    scope === "signed-in" ? `${scope}:${state.get().account}` : scopeText(scope);
 
-  const scoped = (view: HistoryView, scope: AccountScope) =>
-    scope === "device" ? view : ofAccount(view, state.get().account);
+  function scoped(view: HistoryView, scope: AccountScope): HistoryView {
+    if (scope === "device") return view;
+    return ofAccount(view, scope === "signed-in" ? state.get().account : scope.account);
+  }
 
   function memo<T>(name: string, compute: (now: number) => T): T {
     const now = clock.now();
@@ -358,10 +485,13 @@ export function createEngine(options: EngineOptions): Engine {
     return cache.get(name) as T;
   }
 
-  function compactNow(store: HistoryStore): Promise<unknown> {
+  async function compactNow(store: HistoryStore): Promise<void> {
     const now = clock.now();
-    return store.compact(now, builderOptions(settings), clock.tzOffsetMin(now));
+    const report = await store.compact(now, builderOptions(settings), clock.tzOffsetMin(now));
+    state.set({ historyBytes: report.bytes });
   }
+
+  const measure = (store: HistoryStore) => state.set({ historyBytes: store.bytes() });
 
   async function sampleBattery(store: HistoryStore, at: number, mono: number): Promise<void> {
     if (disposed) return;
@@ -419,10 +549,21 @@ export function createEngine(options: EngineOptions): Engine {
     return pending;
   }
 
+  /** Keeps the name the account has now, when the source tells one and it changed. */
+  function keepName(account: AccountSource, id: string | null): void {
+    const name = account.name?.()?.trim();
+    const names = state.get().accountNames;
+    if (id === null || !isName(name) || names[id] === name) return;
+    const next = { ...names, [id]: name };
+    state.set({ accountNames: next });
+    options.kv.set(NAMES_KEY, next).catch((error) => report("account", error));
+  }
+
   function followAccount(account: AccountSource): void {
     const recordAccount = (id: string | null) => {
       const known = isHexId(id) ? id : null;
       state.set({ account: known });
+      keepName(account, known);
       void record({ kind: "account", id: known });
     };
     recordAccount(account.current());
@@ -458,6 +599,7 @@ export function createEngine(options: EngineOptions): Engine {
   async function adopt(opened: HistoryStore): Promise<void> {
     history = opened;
     runFloor = opened.lastAt ?? runFloor;
+    state.set({ scope: scopeOf(opened.scope) });
     await opened.startRun();
     await compactNow(opened);
   }
@@ -471,6 +613,7 @@ export function createEngine(options: EngineOptions): Engine {
     const now = clock.now();
     const merged = await store.merge(file, now, builderOptions(settings), clock.tzOffsetMin(now));
     if (!merged) return "read-only";
+    measure(store);
     if (merged.sessions + merged.daily > 0) refresh();
     return merged;
   }
@@ -597,6 +740,7 @@ export function createEngine(options: EngineOptions): Engine {
     async start() {
       const over = await openHistoryData(options.kv, { ...places, clock: dataClock(clock) });
       data = over;
+      state.set({ accountNames: readNames(await options.kv.get(NAMES_KEY)) });
       if (disposed) return;
       const offer = await offerAtOpen(over);
       if (offer) recovery.set({ offer });
@@ -610,14 +754,15 @@ export function createEngine(options: EngineOptions): Engine {
       if (!history) return { cards: [], empty: "no-data", considered: 0, suppressed: 0 };
       const store = history;
       // At the largest capacity: each mode shows a prefix of the same ranking.
-      return memo("rank", (now) => {
-        const view = viewAt(store, now);
+      return memo(`rank:${state.get().account}`, (now) => {
+        const view = forCards(viewAt(store, now), state.get().account);
         return rank(
           { sessions: view.sessions, daily: view.daily, open: view.open, now },
           {
             tzOffsetMin: clock.tzOffsetMin(now),
             ...options.ranker,
             showCurrent: settings.showCurrentSession,
+            hidden: settings.hiddenGames,
           },
         );
       });
@@ -654,6 +799,15 @@ export function createEngine(options: EngineOptions): Engine {
         const view = scoped(viewAt(store, now), scope);
         return gameDetail({ ...view, now, tzOffsetMin, period }, appId);
       });
+    },
+    accounts() {
+      const store = history;
+      if (!store) return [];
+      return memo("accounts", (now) => accountsOf(viewAt(store, now)));
+    },
+    async chooseScope(scope) {
+      state.set({ scope });
+      await history?.setScope(scopeText(scope));
     },
     historyView() {
       if (!history) return null;
@@ -752,6 +906,9 @@ export function createEngine(options: EngineOptions): Engine {
       await pending;
       if (!(await guard(store, "pre-reset", choice))) return false;
       await store.purge();
+      await options.kv.remove(NAMES_KEY);
+      state.set({ accountNames: {} });
+      measure(store);
       refresh();
       arm();
       return true;
@@ -788,10 +945,13 @@ export function createEngine(options: EngineOptions): Engine {
  */
 export type CaptureSink = (signal: CaptureSignal, at?: number) => void;
 
+/** What a started source gives back. */
 export interface CaptureHandle {
+  /** Stops listening. Safe to call twice. */
   stop(): void;
 }
 
+/** Where an edition's signals come from. */
 export interface CaptureSource {
   /** Stable id for logs and diagnostics, e.g. `synthetic:week-of-play`. */
   readonly id: string;
@@ -801,13 +961,18 @@ export interface CaptureSource {
 
 /** The signed-in account as the engine reads it. */
 export interface AccountSource {
+  /** The signed-in account's id, or null. */
   current(): string | null;
+  /** The signed-in account's name, where the platform tells it; kept on this device only. */
+  name?(): string | null;
+  /** Calls the listener when the account changes; returns the unsubscribe. */
   onChange(listener: (id: string | null) => void): () => void;
 }
 
 /** The battery as the engine reads it: `charging`, `discharging`, or `external` on external power
  *  without charging; no level on a device without a battery. */
 export interface BatterySource {
+  /** The battery now, or null when it cannot be read. */
   current(): { readonly state: string; readonly level?: number } | null;
 }
 
@@ -816,7 +981,9 @@ export type ImportOutcome = MergeReport | "unreadable" | "read-only" | "no-resto
 
 /** The clocks the engine stamps events with and the calendar offset it folds days by. */
 export interface Clock {
+  /** Wall time in ms since the epoch; it can jump when the clock is set. */
   now(): number;
+  /** Monotonic time in ms; only differences mean anything. */
   mono(): number;
   /** The user's time zone offset at `at`, in minutes, with the client's meaning (minutes to add to local time to get UTC). */
   tzOffsetMin(at: number): number;
@@ -826,6 +993,8 @@ export interface Clock {
 
 /** Timer port for the few timers the engine owns (the checkpoint), so tests can count wakeups. */
 export interface Scheduler {
+  /** Runs `fn` once after `ms`; returns the handle for `clearTimeout`. */
   setTimeout(fn: () => void, ms: number): unknown;
+  /** Cancels a timer by its handle. */
   clearTimeout(handle: unknown): void;
 }

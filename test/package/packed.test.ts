@@ -47,8 +47,9 @@ beforeAll(() => {
 afterAll(() => rmSync(folder, { recursive: true, force: true }));
 
 describe("the packed package", () => {
-  it("holds the builds, the readme, the license and the provenance, and no source or test", () => {
+  it("holds the builds, the docs, the license and the provenance, and no source or test", () => {
     expect(packed.filter((path) => !path.startsWith("dist/"))).toEqual([
+      "CHANGELOG.md",
       "LICENSE",
       "PROVENANCE.md",
       "README.md",
@@ -95,17 +96,20 @@ describe("the packed package", () => {
     expect(node(["--input-type=module", "-e", run]).split("\n")[0]).toBe("42 min so far");
   });
 
-  it("offers the habits and the history to a loaded Deck Shelves through the installed client", () => {
+  it("offers the habits, the history and the played shelf to a loaded Deck Shelves through the installed client", () => {
     const run = `
       import { registerHabits } from "@shelveslabs/quicklayer-core/deck-shelves";
       const seen = [];
       const held = (p) => { seen.push(p.id); return () => {}; };
-      const api = { registerDataProvider: held, registerHistoryProvider: held, registerTranslations: () => {} };
+      const api = { registerDataProvider: held, registerHistoryProvider: held, registerShelfSource: held,
+        registerTranslations: () => {} };
       globalThis.deckShelves = { version: 5, contractVersion: "5.0.0", api,
         register: (integration) => { integration.onMount(api); return () => {}; } };
       const engine = { state: { get: () => ({ revision: 0 }) }, summary: () => ({}), today: () => 0 };
       registerHabits(engine);
       console.log(seen.join());`;
-    expect(node(["--input-type=module", "-e", run]).trim()).toBe("quicklayer,quicklayer");
+    expect(node(["--input-type=module", "-e", run]).trim()).toBe(
+      "quicklayer,quicklayer,quicklayer.played",
+    );
   });
 });

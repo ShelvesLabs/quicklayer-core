@@ -5,11 +5,15 @@ import { DAY, SECOND } from "../shared/time";
 import { dailyKey, type DailyAggregate } from "./records";
 import type { HistoryView } from "./store";
 
+/** What an export is written from. */
 export interface ExportInput {
+  /** The history to write. */
   readonly view: Pick<HistoryView, "sessions" | "daily" | "device">;
+  /** When the export is made, in ms since the epoch. */
   readonly now: number;
   /** The client's offset at `now`, with `Date#getTimezoneOffset` meaning. */
   readonly tzOffsetMin: number;
+  /** The IANA time zone, written into the file when known. */
   readonly timeZone?: string;
 }
 

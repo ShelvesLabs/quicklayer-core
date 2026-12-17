@@ -16,14 +16,19 @@ import { KEYS } from "./records";
 
 /** The slice of a key-value store the history needs; each edition's storage fits behind an adapter. */
 export interface KeyValue {
+  /** The value stored under `key`, or undefined when there is none. */
   get(key: string): Promise<unknown>;
+  /** Stores `value` under `key`, replacing what was there. It must survive JSON. */
   set(key: string, value: unknown): Promise<void>;
+  /** Removes `key`; nothing happens when it is absent. */
   remove(key: string): Promise<void>;
 }
 
 /** The edition's settings as a full backup carries them; each edition keeps them its own way. */
 export interface SettingsValues {
+  /** The settings as stored, or undefined while none were saved. */
   get(): Readonly<Record<string, unknown>> | undefined;
+  /** Replaces the stored settings, as a restored backup asks. */
   set(values: Readonly<Record<string, unknown>>): void | Promise<void>;
 }
 

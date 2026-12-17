@@ -50,8 +50,18 @@ describe("the views' texts", () => {
       gridSize: 4,
       gridText: "below",
       showIcons: true,
+      cardPicture: "icon",
+      gridPicture: "cover",
       showCurrentSession: true,
       appearance: "native",
+      hiddenGames: "",
+      showNotices: false,
+      noticeDuration: false,
+      noticeDurationMinutes: 60,
+      noticeBattery: false,
+      noticeBatteryLevel: 20,
+      noticeSummary: false,
+      noticeSaveFailed: false,
       retentionDays: 30,
       minSessionMinutes: 5,
     });
@@ -68,6 +78,8 @@ describe("display options", () => {
         gridSize: "6",
         gridText: "beside",
         showIcons: false,
+        cardPicture: "kind",
+        gridPicture: "banner",
       }),
     ).toEqual({
       showCards: false,
@@ -75,6 +87,8 @@ describe("display options", () => {
       gridSize: 6,
       gridText: "beside",
       icons: false,
+      picture: "kind",
+      gridPicture: "banner",
       appearance: "native",
     });
     expect(
@@ -84,6 +98,8 @@ describe("display options", () => {
         gridSize: 5,
         gridText: "left",
         showIcons: "no",
+        cardPicture: "hero",
+        gridPicture: 2,
         appearance: "plain",
       }),
     ).toEqual(DEFAULT_DISPLAY);

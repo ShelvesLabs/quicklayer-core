@@ -1,10 +1,12 @@
 // QuickLayer's habits as Deck Shelves fields: each game's sessions, captured time and active days
 // over the week and 30 days, its last session and the battery it drains. A game the history holds nothing of is unknown
-// in every field, never zero.
+// in every field, never zero. The games it holds are a shelf source too, which the shelf filters
+// and sorts by those fields like any other.
 import type {
   DataCell,
   DataProviderDescriptor,
   DeckShelvesIntegration,
+  ExternalShelfSourceDescriptor,
   FieldDescriptor,
 } from "@deck-shelves/api";
 import type { Engine } from "../engine/engine";
@@ -46,6 +48,7 @@ function field(name: string, displayName: string, kind: keyof typeof KINDS, read
   return { field: described, read };
 }
 
+/** The seven per-game fields offered to Deck Shelves, each with how it reads a game's habits. */
 export const HABIT_FIELDS: readonly HabitField[] = [
   field("sessions30", "Sessions in 30 days", "count", (h) => h.sessions30),
   field("capturedWeek", "Time played this week", "time", (h) => minutes(h.capturedWeekMs)),
@@ -68,10 +71,15 @@ const PT_BR: Readonly<Record<string, string>> = {
   batteryPerHour: "Bateria por hora",
 };
 
-/** The fields' names in Brazilian Portuguese, as Deck Shelves looks them up. */
-export const FIELD_NAMES_PT_BR: Readonly<Record<string, string>> = Object.fromEntries(
-  Object.entries(PT_BR).map(([name, text]) => [`integration_${PROVIDER}.${name}`, text]),
-);
+const SOURCE = `${PROVIDER}.played`;
+
+/** The fields' and the source's names in Brazilian Portuguese, as Deck Shelves looks them up. */
+export const FIELD_NAMES_PT_BR: Readonly<Record<string, string>> = {
+  ...Object.fromEntries(
+    Object.entries(PT_BR).map(([name, text]) => [`integration_${PROVIDER}.${name}`, text]),
+  ),
+  [`integration_${SOURCE}`]: "Jogados com o QuickLayer",
+};
 
 const BY_ID = new Map(HABIT_FIELDS.map((f) => [f.field.id, f]));
 const UNKNOWN: DataCell = { known: false };
@@ -85,6 +93,7 @@ function rowOf(habits: GameHabits | null, fields: readonly string[]) {
   return Object.fromEntries(fields.map((id) => [id, cellOf(habits, id)]));
 }
 
+/** The part of the engine the provider reads. */
 export type ProviderEngine = Pick<Engine, "state" | "summary" | "today" | "historyView">;
 
 /** Each game's drain over the last 30 days of closed sessions. */
@@ -122,8 +131,22 @@ export function habitsProvider(engine: ProviderEngine): DataProviderDescriptor {
   };
 }
 
-/** The integration Deck Shelves mounts: it registers both providers on each mount, and Deck
- *  Shelves releases them when the mount ends. */
+/** Every game the history holds, the last played first: a shelf source, filtered and sorted by
+ *  the shelf. */
+export function playedSource(engine: ProviderEngine): ExternalShelfSourceDescriptor {
+  return {
+    id: SOURCE,
+    displayName: "Played with QuickLayer",
+    resolve(limit) {
+      const { games } = summariesOf(engine).all;
+      const latest = [...games].sort((a, b) => b.lastPlayed - a.lastPlayed || a.appId - b.appId);
+      return latest.slice(0, Math.max(0, limit)).map((game) => game.appId);
+    },
+  };
+}
+
+/** The integration Deck Shelves mounts: it registers the providers and the source on each mount,
+ *  and Deck Shelves releases them when the mount ends. */
 export function habitsIntegration(engine: ProviderEngine): DeckShelvesIntegration {
   return {
     name: "QuickLayer",
@@ -132,6 +155,7 @@ export function habitsIntegration(engine: ProviderEngine): DeckShelvesIntegratio
       api.registerTranslations("pt-BR", FIELD_NAMES_PT_BR);
       api.registerDataProvider(habitsProvider(engine));
       api.registerHistoryProvider(historyProvider(engine));
+      api.registerShelfSource(playedSource(engine));
     },
   };
 }

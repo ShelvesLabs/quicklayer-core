@@ -1,17 +1,18 @@
-// The native integrations in the panel: the master, each area the edition offers and the notices'
-// own rows. An area turns on only after the user accepts what it shows on the client's surfaces.
+// The native integrations in the panel: the master, each tab area the edition offers and, under
+// it, why its section is not in the tab. An area turns on only after the user accepts what it
+// shows on the client's surfaces. The notices' text lives here too, for the editions that show
+// them.
 import {
   pickLocalizedText,
   ShConfirm,
   type ShDeclaredField,
-  ShDeclaredSetting,
-  ShSection,
-  type ShSettingsSnapshot,
+  type ShSectionMemory,
   type ShSettingValue,
+  ShStatusLine,
   ShToggleRow,
   useShConfirm,
 } from "@shelveslabs/ui";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useState, useSyncExternalStore } from "react";
 import {
   AREA_SWITCH,
   consentedAreas,
@@ -20,26 +21,37 @@ import {
   NATIVE_MASTER,
   type NativeArea,
   type Notice,
+  type TabSectionState,
+  type TabSections,
   type Translate as TranslateOf,
   withConsent,
 } from "../index";
 import type { PresentationKey } from "./catalogs";
+import { useSettingsValues } from "./hooks";
+import { type GameNames, gameName } from "./names";
 import type { PanelSettings } from "./panel";
+import { Section } from "./sections";
 import { NATIVE_SECTION } from "./settings";
 
 type Translate = TranslateOf<PresentationKey>;
 
 /** A notice as the host shows it. */
 export interface NoticeText {
+  /** The notice's heading. */
   readonly title: string;
+  /** The notice's text. */
   readonly body: string;
 }
 
 /** A notice in the user's language; the product's name titles the ones about no game. */
-export function noticeText(notice: Notice, t: Translate, product: string): NoticeText {
+export function noticeText(
+  notice: Notice,
+  t: Translate,
+  product: string,
+  names?: GameNames,
+): NoticeText {
   if (notice.kind === "save-failed") return { title: product, body: t("notice.save-failed") };
-  const title = notice.name ?? t("overlay.card.unknown-app", { id: notice.appId });
-  return { title, body: noticeBody(notice, t) };
+  return { title: gameName(notice, t, names), body: noticeBody(notice, t) };
 }
 
 function noticeBody(notice: Exclude<Notice, { kind: "save-failed" }>, t: Translate): string {
@@ -55,34 +67,36 @@ const FIELDS: ReadonlyMap<string, ShDeclaredField> = new Map(
 
 const field = (id: string) => FIELDS.get(id) as ShDeclaredField;
 
-/** Each notice's switch, with the value it asks for while on. */
-const NOTICE_ROWS: readonly (readonly [string, string | null])[] = [
-  ["noticeDuration", "noticeDurationMinutes"],
-  ["noticeBattery", "noticeBatteryLevel"],
-  ["noticeSummary", null],
-  ["noticeSaveFailed", null],
-];
-
 const AREA_TEXT: Readonly<Record<NativeArea, PresentationKey>> = {
-  notices: "panel.native.area.notices",
+  performance: "panel.native.area.performance",
+  "quick-settings": "panel.native.area.quick-settings",
 };
 
+/** What the panel says of a tab's section that is not in its tab; nothing while it is, while no
+ *  game is open, or while its switch is off. */
+const STATE_TEXT: Readonly<Partial<Record<TabSectionState, PresentationKey>>> = {
+  deciding: "panel.native.state.deciding",
+  "standing-by": "panel.native.state.standing-by",
+  waiting: "panel.native.state.waiting",
+  unsupported: "panel.native.state.unsupported",
+  unavailable: "panel.native.state.unavailable",
+  failed: "panel.native.state.failed",
+};
+
+/** What the native integrations section draws from. */
 export interface NativeSectionProps {
+  /** The declared settings. */
   readonly settings: PanelSettings;
   /** The areas this edition can show; none draws nothing. */
   readonly areas: readonly NativeArea[];
+  /** The sections in the client's tabs, whose state shows under each tab's switch. */
+  readonly tabs?: TabSections;
+  /** Which of the panel's sections are open. */
+  readonly sections: ShSectionMemory;
+  /** The language dates are written in. */
   readonly locale: string;
+  /** Translates the views' keys. */
   readonly t: Translate;
-}
-
-function useValues(settings: PanelSettings): ShSettingsSnapshot {
-  const { port } = settings;
-  const [values, setValues] = useState(port.get());
-  useEffect(() => {
-    setValues(port.get());
-    return port.subscribe(setValues);
-  }, [port]);
-  return values;
 }
 
 function consentText(areas: readonly NativeArea[], t: Translate): string {
@@ -128,25 +142,12 @@ function useNativeWrites(settings: PanelSettings, t: Translate) {
   return { write, ask, dialog };
 }
 
-function NoticeRows(props: NativeSectionProps & { values: ShSettingsSnapshot }) {
-  const { settings, locale, values } = props;
-  const row = (id: string) => (
-    <ShDeclaredSetting
-      key={id}
-      field={field(id)}
-      port={settings.port}
-      locale={locale}
-      disabled={!settings.writable}
-      onRefused={settings.onRefused}
-    />
-  );
-  return (
-    <>
-      {NOTICE_ROWS.flatMap(([toggle, value]) =>
-        value && values[toggle] === true ? [row(toggle), row(value)] : [row(toggle)],
-      )}
-    </>
-  );
+function TabState(props: { tabs: TabSections; area: NativeArea; t: Translate }) {
+  const { tabs, area } = props;
+  const state = useSyncExternalStore(tabs.subscribe, () => tabs.state(area));
+  const key = STATE_TEXT[state];
+  if (!key) return null;
+  return <ShStatusLine state={state === "failed" ? "warning" : "off"} label={props.t(key)} />;
 }
 
 function SwitchRow(props: {
@@ -171,40 +172,56 @@ function SwitchRow(props: {
   );
 }
 
-/** The master and every offered area, with the notices' rows under their area. */
+/** The master and every offered area, with each tab section's state under its area, in a
+ *  section that starts closed; the master alone while it is off. */
 export function NativeSection(props: NativeSectionProps) {
-  const { settings, areas, locale, t } = props;
-  const values = useValues(settings);
+  const { settings, areas, locale, t, tabs } = props;
+  const values = useSettingsValues(settings.port);
   const { write, ask, dialog } = useNativeWrites(settings, t);
   if (areas.length === 0) return null;
   const disabled = !settings.writable;
-  const switchMaster = (on: boolean) =>
-    on ? ask(areas, () => write(NATIVE_MASTER, true)) : write(NATIVE_MASTER, false);
-  const switchArea = (area: NativeArea) => (on: boolean) =>
-    on ? ask([area], () => write(AREA_SWITCH[area], true)) : write(AREA_SWITCH[area], false);
+  const on = values[NATIVE_MASTER] === true;
+  const switchMaster = (next: boolean) =>
+    next ? ask(areas, () => write(NATIVE_MASTER, true)) : write(NATIVE_MASTER, false);
+  const switchArea = (area: NativeArea) => (next: boolean) =>
+    next ? ask([area], () => write(AREA_SWITCH[area], true)) : write(AREA_SWITCH[area], false);
+  const master = (
+    <SwitchRow
+      id={NATIVE_MASTER}
+      locale={locale}
+      checked={on}
+      disabled={disabled}
+      onChange={switchMaster}
+    >
+      {areas.map((area) => (
+        <SwitchRow
+          key={area}
+          id={AREA_SWITCH[area]}
+          locale={locale}
+          checked={values[AREA_SWITCH[area]] === true}
+          disabled={disabled}
+          onChange={switchArea(area)}
+        >
+          {tabs ? <TabState tabs={tabs} area={area} t={t} /> : null}
+        </SwitchRow>
+      ))}
+    </SwitchRow>
+  );
+  if (!on)
+    return (
+      <>
+        {master}
+        {dialog}
+      </>
+    );
   return (
-    <ShSection title={pickLocalizedText(NATIVE_SECTION.label, locale)}>
-      <SwitchRow
-        id={NATIVE_MASTER}
-        locale={locale}
-        checked={values[NATIVE_MASTER] === true}
-        disabled={disabled}
-        onChange={switchMaster}
-      >
-        {areas.map((area) => (
-          <SwitchRow
-            key={area}
-            id={AREA_SWITCH[area]}
-            locale={locale}
-            checked={values[AREA_SWITCH[area]] === true}
-            disabled={disabled}
-            onChange={switchArea(area)}
-          >
-            {area === "notices" ? <NoticeRows {...props} values={values} /> : null}
-          </SwitchRow>
-        ))}
-      </SwitchRow>
+    <Section
+      id={NATIVE_SECTION.id}
+      title={pickLocalizedText(NATIVE_SECTION.label, locale)}
+      sections={props.sections}
+    >
+      {master}
       {dialog}
-    </ShSection>
+    </Section>
   );
 }

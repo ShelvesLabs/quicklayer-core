@@ -8,11 +8,20 @@ import type { LeaseState } from "./lease";
 /** The holder's engine as the editions in line read it. */
 export type EngineView = Pick<
   Engine,
-  "state" | "rankNow" | "current" | "today" | "summary" | "detail" | "historyView" | "exportFile"
+  | "state"
+  | "rankNow"
+  | "current"
+  | "today"
+  | "summary"
+  | "detail"
+  | "accounts"
+  | "chooseScope"
+  | "historyView"
+  | "exportFile"
 >;
 
 // Like the lease's, these keys name the records' shapes: a change to either takes a new key.
-const VIEW = Symbol.for("quicklayer.engine-view.v1");
+const VIEW = Symbol.for("quicklayer.engine-view.v2");
 const HANDOVER = Symbol.for("quicklayer.handover.v1");
 
 interface Published {
@@ -39,6 +48,8 @@ function viewOf(engine: Engine): EngineView {
     today: () => engine.today(),
     summary: (span, scope) => engine.summary(span, scope),
     detail: (appId, span, scope) => engine.detail(appId, span, scope),
+    accounts: () => engine.accounts(),
+    chooseScope: (scope) => engine.chooseScope(scope),
     historyView: () => engine.historyView(),
     exportFile: () => engine.exportFile(),
   };
@@ -69,6 +80,7 @@ function followingStore<T>(pick: () => Store<T>) {
   return { store, switched, stop: () => inner() };
 }
 
+/** The engine an edition draws over a lease, and the two calls that follow it. */
 export interface SharedEngine {
   /** What the views draw: this edition's engine, or the holder's, read only, while another holds
    *  the capture. Changes go only to this edition's own history, and only while it holds it. */
@@ -84,6 +96,11 @@ export interface SharedEngine {
 /**
  * The engine shared over the lease's channel, so an edition without the capture draws the
  * holder's history.
+ *
+ * @example
+ * const shared = sharedEngine(engine, globalThis, "my-edition");
+ * const handle = lease.acquire("my-edition", (state) => shared.follow(state));
+ * // the views draw shared.engine
  */
 export function sharedEngine(own: Engine, channel: object, owner: string): SharedEngine {
   let held = false;
@@ -114,6 +131,9 @@ export function sharedEngine(own: Engine, channel: object, owner: string): Share
     today: () => reading().today(),
     summary: (span, scope) => reading().summary(span, scope),
     detail: (appId, span, scope) => reading().detail(appId, span, scope),
+    accounts: () => reading().accounts(),
+    // Whose play the page shows is the page's own setting, kept with the history it draws.
+    chooseScope: (scope) => reading().chooseScope(scope),
     historyView: () => reading().historyView(),
     exportFile: () => reading().exportFile(),
     correct: async (id, ms) => writable() && own.correct(id, ms),

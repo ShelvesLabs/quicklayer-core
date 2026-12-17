@@ -1,7 +1,157 @@
-import type { ShDeclaredSection, ShSettingsDeclaration, ShSettingsPort } from "@shelveslabs/ui";
+import type {
+  ShDeclaredCondition,
+  ShDeclaredOption,
+  ShDeclaredSection,
+  ShSettingsDeclaration,
+  ShSettingsPort,
+} from "@shelveslabs/ui";
+import { KEEP_ALL_DAYS } from "../engine/settings";
 import type { SettingsValues } from "../history/storage";
 
-/** The settings every edition declares: the cards' layout and look, and the history's length. */
+// A setting about the cards means nothing while they are hidden, and the grid's own nothing in
+// the other layouts; the pictures' choice nothing without pictures.
+const CARDS_ON: ShDeclaredCondition = { field: "showCards", is: [true] };
+const IN_THE_GRID: readonly ShDeclaredCondition[] = [CARDS_ON, { field: "cardMode", is: ["grid"] }];
+const ICONS_ON: readonly ShDeclaredCondition[] = [CARDS_ON, { field: "showIcons", is: [true] }];
+const NOTICES_ON: ShDeclaredCondition = { field: "showNotices", is: [true] };
+// A value the panel draws its own way, or only reads, is never drawn as a field.
+const notDrawn = (field: string): ShDeclaredCondition => ({ field, is: [] });
+
+const GAME_ICON: ShDeclaredOption = {
+  value: "icon",
+  label: { "en-US": "The game's icon", "pt-BR": "O ícone do jogo" },
+};
+const GAME_COVER: ShDeclaredOption = {
+  value: "cover",
+  label: { "en-US": "The game's cover", "pt-BR": "A capa do jogo" },
+};
+const GAME_BANNER: ShDeclaredOption = {
+  value: "banner",
+  label: { "en-US": "The game's banner", "pt-BR": "O banner do jogo" },
+};
+const KIND_ICON: ShDeclaredOption = {
+  value: "kind",
+  label: { "en-US": "An icon for the kind of card", "pt-BR": "Um ícone do tipo de cartão" },
+};
+
+/** The notices: one switch for all, each kind's own under it, and the length and the level they
+ *  wait for. */
+export const NOTICES_SECTION: ShDeclaredSection = {
+  id: "notices",
+  label: {
+    "en-US": "Notifications",
+    "pt-BR": "Notificações",
+  },
+  fields: [
+    {
+      id: "showNotices",
+      type: "toggle",
+      label: {
+        "en-US": "Notifications",
+        "pt-BR": "Notificações",
+      },
+      description: {
+        "en-US": "A session's length, a low battery, a session's end and a failed save",
+        "pt-BR":
+          "A duração de uma sessão, a bateria baixa, o fim de uma sessão e uma falha ao salvar",
+      },
+      default: false,
+    },
+    {
+      id: "noticeDuration",
+      type: "toggle",
+      label: {
+        "en-US": "When a session reaches a length",
+        "pt-BR": "Quando uma sessão chega a uma duração",
+      },
+      description: {
+        "en-US": "Once per session",
+        "pt-BR": "Uma vez por sessão",
+      },
+      default: false,
+      shownWhen: NOTICES_ON,
+    },
+    {
+      id: "noticeDurationMinutes",
+      type: "number",
+      label: {
+        "en-US": "Session length (minutes)",
+        "pt-BR": "Duração da sessão (minutos)",
+      },
+      description: {
+        "en-US": "How long a session runs before the notice",
+        "pt-BR": "Quanto uma sessão dura antes do aviso",
+      },
+      default: 60,
+      min: 15,
+      max: 240,
+      step: 15,
+      shownWhen: [NOTICES_ON, { field: "noticeDuration", is: [true] }],
+    },
+    {
+      id: "noticeBattery",
+      type: "toggle",
+      label: {
+        "en-US": "When the battery runs low in a game",
+        "pt-BR": "Quando a bateria fica baixa num jogo",
+      },
+      description: {
+        "en-US": "Once per session, while it is not charging",
+        "pt-BR": "Uma vez por sessão, enquanto não carrega",
+      },
+      default: false,
+      shownWhen: NOTICES_ON,
+    },
+    {
+      id: "noticeBatteryLevel",
+      type: "number",
+      label: {
+        "en-US": "Battery level (%)",
+        "pt-BR": "Nível da bateria (%)",
+      },
+      description: {
+        "en-US": "The level that brings the notice",
+        "pt-BR": "O nível que traz o aviso",
+      },
+      default: 20,
+      min: 5,
+      max: 50,
+      step: 5,
+      shownWhen: [NOTICES_ON, { field: "noticeBattery", is: [true] }],
+    },
+    {
+      id: "noticeSummary",
+      type: "toggle",
+      label: {
+        "en-US": "When a session ends",
+        "pt-BR": "Quando uma sessão termina",
+      },
+      description: {
+        "en-US": "Its time and the game's week so far",
+        "pt-BR": "O tempo dela e a semana do jogo até agora",
+      },
+      default: false,
+      shownWhen: NOTICES_ON,
+    },
+    {
+      id: "noticeSaveFailed",
+      type: "toggle",
+      label: {
+        "en-US": "When a session cannot be saved",
+        "pt-BR": "Quando uma sessão não pode ser salva",
+      },
+      description: {
+        "en-US": "Once, until a session is saved again",
+        "pt-BR": "Uma vez, até uma sessão ser salva de novo",
+      },
+      default: false,
+      shownWhen: NOTICES_ON,
+    },
+  ],
+};
+
+/** The settings every edition declares: the cards, their look last, the notices, and the
+ *  history's length. */
 export const SETTINGS_DECLARATION: ShSettingsDeclaration = {
   sections: [
     {
@@ -38,6 +188,7 @@ export const SETTINGS_DECLARATION: ShSettingsDeclaration = {
               "Como os cartões ficam à esquerda do menu: empilhados num bloco ao lado dele, ou em lista ou grade na área inteira",
           },
           default: "stack",
+          shownWhen: CARDS_ON,
           options: [
             {
               value: "stack",
@@ -70,10 +221,11 @@ export const SETTINGS_DECLARATION: ShSettingsDeclaration = {
             "pt-BR": "Tamanho da grade",
           },
           description: {
-            "en-US": "Grid layout only: the most blocks it shows",
-            "pt-BR": "Só na grade: o máximo de blocos que ela mostra",
+            "en-US": "The most blocks the grid shows",
+            "pt-BR": "O máximo de blocos que a grade mostra",
           },
           default: 4,
+          shownWhen: IN_THE_GRID,
           options: [
             {
               value: 2,
@@ -113,10 +265,11 @@ export const SETTINGS_DECLARATION: ShSettingsDeclaration = {
             "pt-BR": "Texto na grade",
           },
           description: {
-            "en-US": "Grid layout only: where the text sits next to the big picture",
-            "pt-BR": "Só na grade: onde o texto fica em relação à imagem grande",
+            "en-US": "Where the text sits next to the big picture",
+            "pt-BR": "Onde o texto fica em relação à imagem grande",
           },
           default: "below",
+          shownWhen: IN_THE_GRID,
           options: [
             {
               value: "below",
@@ -146,6 +299,37 @@ export const SETTINGS_DECLARATION: ShSettingsDeclaration = {
             "pt-BR": "A arte do jogo da sua biblioteca, ou um ícone do tipo de cartão",
           },
           default: true,
+          shownWhen: CARDS_ON,
+        },
+        {
+          id: "cardPicture",
+          type: "select",
+          label: {
+            "en-US": "Picture on each card",
+            "pt-BR": "Imagem em cada cartão",
+          },
+          description: {
+            "en-US": "Stacked or in the list: which of the game's pictures the card shows",
+            "pt-BR": "Empilhados ou na lista: qual imagem do jogo o cartão mostra",
+          },
+          default: "icon",
+          shownWhen: [...ICONS_ON, { field: "cardMode", is: ["stack", "list"] }],
+          options: [GAME_ICON, GAME_COVER, KIND_ICON],
+        },
+        {
+          id: "gridPicture",
+          type: "select",
+          label: {
+            "en-US": "Picture in the grid",
+            "pt-BR": "Imagem na grade",
+          },
+          description: {
+            "en-US": "Which of the game's pictures each block shows",
+            "pt-BR": "Qual imagem do jogo cada bloco mostra",
+          },
+          default: "cover",
+          shownWhen: [...ICONS_ON, { field: "cardMode", is: ["grid"] }],
+          options: [GAME_COVER, GAME_BANNER, GAME_ICON, KIND_ICON],
         },
         {
           id: "showCurrentSession",
@@ -159,16 +343,8 @@ export const SETTINGS_DECLARATION: ShSettingsDeclaration = {
             "pt-BR": "Reservar o primeiro cartão para a sessão atual",
           },
           default: true,
+          shownWhen: CARDS_ON,
         },
-      ],
-    },
-    {
-      id: "appearance",
-      label: {
-        "en-US": "Look",
-        "pt-BR": "Aparência",
-      },
-      fields: [
         {
           id: "appearance",
           type: "select",
@@ -183,6 +359,7 @@ export const SETTINGS_DECLARATION: ShSettingsDeclaration = {
               "O nativo desenha os cartões como as superfícies do próprio cliente; o limpo mantém os do QuickLayer",
           },
           default: "native",
+          shownWhen: CARDS_ON,
           options: [
             {
               value: "native",
@@ -200,8 +377,21 @@ export const SETTINGS_DECLARATION: ShSettingsDeclaration = {
             },
           ],
         },
+        {
+          // Drawn as one row per game, each bringing it back, after the cards' look.
+          id: "hiddenGames",
+          type: "text",
+          label: {
+            "en-US": "Hidden from the cards",
+            "pt-BR": "Escondidos dos cartões",
+          },
+          default: "",
+          maxLength: 2000,
+          shownWhen: notDrawn("hiddenGames"),
+        },
       ],
     },
+    NOTICES_SECTION,
     {
       id: "history",
       label: {
@@ -243,6 +433,20 @@ export const SETTINGS_DECLARATION: ShSettingsDeclaration = {
                 "pt-BR": "90 dias",
               },
             },
+            {
+              value: 365,
+              label: {
+                "en-US": "1 year",
+                "pt-BR": "1 ano",
+              },
+            },
+            {
+              value: KEEP_ALL_DAYS,
+              label: {
+                "en-US": "Everything",
+                "pt-BR": "Tudo",
+              },
+            },
           ],
         },
         {
@@ -267,8 +471,8 @@ export const SETTINGS_DECLARATION: ShSettingsDeclaration = {
 };
 
 /**
- * The native integrations and the notices, declared apart: only an edition that offers an area
- * declares them, and they stay on the device, out of every backup.
+ * The native integrations, declared apart: only an edition that offers an area declares them, and
+ * they stay on the device, out of every backup.
  */
 export const NATIVE_SECTION: ShDeclaredSection = {
   id: "native",
@@ -291,6 +495,8 @@ export const NATIVE_SECTION: ShDeclaredSection = {
       default: false,
     },
     {
+      // With the master and the `notices` consent, says the notices are on; `carryNotices`
+      // reads it.
       id: "nativeNotices",
       type: "toggle",
       label: {
@@ -300,6 +506,33 @@ export const NATIVE_SECTION: ShDeclaredSection = {
       description: {
         "en-US": "As the client's own notifications",
         "pt-BR": "Como notificações do próprio cliente",
+      },
+      default: false,
+      shownWhen: notDrawn("nativeNotices"),
+    },
+    {
+      id: "nativePerformance",
+      type: "toggle",
+      label: {
+        "en-US": "Performance tab",
+        "pt-BR": "Aba de desempenho",
+      },
+      description: {
+        "en-US": "The game running now, its session and today's time",
+        "pt-BR": "O jogo aberto agora, a sessão e o tempo de hoje",
+      },
+      default: false,
+    },
+    {
+      id: "nativeQuickSettings",
+      type: "toggle",
+      label: {
+        "en-US": "Quick Settings tab",
+        "pt-BR": "Aba de configurações rápidas",
+      },
+      description: {
+        "en-US": "Pause and resume the capture",
+        "pt-BR": "Pausar e retomar a captura",
       },
       default: false,
     },
@@ -316,93 +549,64 @@ export const NATIVE_SECTION: ShDeclaredSection = {
       },
       default: "",
     },
+  ],
+};
+
+/**
+ * The update check and the own tab, declared apart like the native integrations: only an edition
+ * that offers them declares them.
+ */
+export const ADDITIONAL_SECTION: ShDeclaredSection = {
+  id: "additional",
+  label: {
+    "en-US": "Additional features",
+    "pt-BR": "Recursos adicionais",
+  },
+  fields: [
     {
-      id: "noticeDuration",
+      id: "checkUpdates",
       type: "toggle",
       label: {
-        "en-US": "When a session reaches a length",
-        "pt-BR": "Quando uma sessão chega a uma duração",
+        "en-US": "Check for updates",
+        "pt-BR": "Procurar atualizações",
       },
       description: {
-        "en-US": "Once per session",
-        "pt-BR": "Uma vez por sessão",
+        "en-US": "Asks QuickLayer's releases for a newer version",
+        "pt-BR": "Pergunta às versões do QuickLayer se há uma mais nova",
+      },
+      default: true,
+    },
+    {
+      id: "betaChannel",
+      type: "toggle",
+      label: {
+        "en-US": "Beta channel",
+        "pt-BR": "Canal beta",
+      },
+      description: {
+        "en-US": "Offers the test versions too",
+        "pt-BR": "Oferece também as versões de teste",
       },
       default: false,
+      shownWhen: { field: "checkUpdates", is: [true] },
     },
     {
-      id: "noticeDurationMinutes",
-      type: "number",
-      label: {
-        "en-US": "Session length (minutes)",
-        "pt-BR": "Duração da sessão (minutos)",
-      },
-      description: {
-        "en-US": "How long a session runs before the notice",
-        "pt-BR": "Quanto uma sessão dura antes do aviso",
-      },
-      default: 60,
-      min: 15,
-      max: 240,
-      step: 15,
-    },
-    {
-      id: "noticeBattery",
+      id: "ownTab",
       type: "toggle",
       label: {
-        "en-US": "When the battery runs low in a game",
-        "pt-BR": "Quando a bateria fica baixa num jogo",
+        "en-US": "Own tab (experimental)",
+        "pt-BR": "Aba própria (experimental)",
       },
       description: {
-        "en-US": "Once per session, while it is not charging",
-        "pt-BR": "Uma vez por sessão, enquanto não carrega",
-      },
-      default: false,
-    },
-    {
-      id: "noticeBatteryLevel",
-      type: "number",
-      label: {
-        "en-US": "Battery level (%)",
-        "pt-BR": "Nível da bateria (%)",
-      },
-      description: {
-        "en-US": "The level that brings the notice",
-        "pt-BR": "O nível que traz o aviso",
-      },
-      default: 20,
-      min: 5,
-      max: 50,
-      step: 5,
-    },
-    {
-      id: "noticeSummary",
-      type: "toggle",
-      label: {
-        "en-US": "When a session ends",
-        "pt-BR": "Quando uma sessão termina",
-      },
-      description: {
-        "en-US": "Its time and the game's week so far",
-        "pt-BR": "O tempo dela e a semana do jogo até agora",
-      },
-      default: false,
-    },
-    {
-      id: "noticeSaveFailed",
-      type: "toggle",
-      label: {
-        "en-US": "When a session cannot be saved",
-        "pt-BR": "Quando uma sessão não pode ser salva",
-      },
-      description: {
-        "en-US": "Once, until a session is saved again",
-        "pt-BR": "Uma vez, até uma sessão ser salva de novo",
+        "en-US": "QuickLayer in a tab of its own in the Quick Access menu",
+        "pt-BR": "O QuickLayer numa aba própria do menu de acesso rápido",
       },
       default: false,
     },
   ],
 };
 
+/** The type of a declared setting's value. */
 export type SettingDefault = string | number | boolean;
 
 /** Each declared setting's default, by id. */
@@ -416,6 +620,10 @@ export const DEFAULT_SETTINGS: Readonly<Record<string, SettingDefault>> =
 /**
  * The declared settings as a full backup carries them. Each one a backup brings back goes through
  * the port's own write, so a value its field refuses leaves the setting as it is.
+ *
+ * @example
+ * const engine = createEngine({ kv, storage: "persistent", source, clock, scheduler,
+ *   data: { settings: backupSettings(settingsPort) } });
  */
 export function backupSettings(port: Pick<ShSettingsPort, "get" | "set">): SettingsValues {
   const declared = (id: string, value: unknown): value is SettingDefault =>

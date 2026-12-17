@@ -98,9 +98,13 @@ function advance(c: StreamClock, r: Random, jumps: boolean): void {
   if (jumps && r() < 0.05) c.wall += Math.floor((r() - 0.5) * 6 * HOUR);
 }
 
+/** A generated run of events. */
 export interface Stream {
+  /** Oldest first. */
   readonly events: RawEvent[];
+  /** A time after the last event. */
   readonly now: number;
+  /** The number of the last run. */
   readonly lastRun: number;
 }
 

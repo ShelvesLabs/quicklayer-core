@@ -11,6 +11,7 @@ import {
 import { backupSettings, type HistoryFiles, viewsInEnglish } from "../../src/presentation/index";
 import { createStore } from "../../src/shared/store";
 import { flush, T0 } from "../helpers";
+import { folderDisk, rowNamed } from "./disk";
 import { startedEngine } from "./kit";
 import { byText, click, mount } from "./render";
 
@@ -24,30 +25,9 @@ const inProvider = (children: ReactNode) => (
 );
 
 const button = (c: HTMLElement, text: string) =>
-  [...c.querySelectorAll<HTMLElement>(".sh-btn")].find((b) => b.textContent === text);
-
-/** Files that keep what is saved and open what was kept last. */
-function keptFiles() {
-  const asked: string[] = [];
-  let kept: string | null = null;
-  const files: HistoryFiles = {
-    async saveText(request) {
-      asked.push(`save ${request.suggestedName}`);
-      kept = request.text;
-      return { ok: true, name: request.suggestedName };
-    },
-    async openText(request) {
-      asked.push(`open ${request.accept.join()}`);
-      return kept === null
-        ? { ok: false, reason: "cancelled", message: "Closed." }
-        : { ok: true, text: kept };
-    },
-  };
-  const open = (text: string) => {
-    kept = text;
-  };
-  return { files, asked, open };
-}
+  [...c.querySelectorAll<HTMLElement>(".sh-btn")].find(
+    (b) => b.textContent === text || b.getAttribute("aria-label") === text,
+  );
 
 /** A place for restore points whose writes all fail, as a full disk. */
 const unwritable: KeyValue = {
@@ -64,22 +44,37 @@ async function backupActions(engine: Engine, files: HistoryFiles) {
   return view;
 }
 
+async function saveBackup(c: HTMLElement) {
+  await click(button(c, "Back up everything"));
+  await settle();
+  await click(button(c, "Save"));
+  await settle();
+}
+
+async function openBackup(c: HTMLElement, name: string) {
+  await click(button(c, "Restore a backup"));
+  await settle();
+  await click(rowNamed(c, name));
+  await settle();
+}
+
 describe("the backup actions", () => {
   it("save the whole backup and show what one brings back before restoring it", async () => {
     const { engine } = await startedEngine("week-of-play");
-    const kept = keptFiles();
-    const view = await backupActions(engine, kept.files);
+    const disk = folderDisk();
+    const view = await backupActions(engine, disk.files);
     const c = view.container;
-    await click(button(c, "Back up everything"));
-    await settle();
+    await saveBackup(c);
     expect(byText(c, "Saved as quicklayer-2026-10-15.slvault")).toBeDefined();
-    await click(button(c, "Restore a backup"));
-    await settle();
+    await openBackup(c, "quicklayer-2026-10-15.slvault");
     expect(c.textContent).toMatch(/Backup of .+: \d+ sessions · \d+ daily totals/);
     await click(button(c, "Restore"));
     await settle();
     expect(byText(c, "Nothing new in this file")).toBeDefined();
-    expect(kept.asked).toEqual(["save quicklayer-2026-10-15.slvault", "open .slvault"]);
+    expect(disk.asked).toEqual([
+      "save quicklayer-2026-10-15.slvault in /home/deck/Downloads",
+      "open /home/deck/Downloads/quicklayer-2026-10-15.slvault",
+    ]);
     await view.unmount();
     await engine.dispose();
   });
@@ -88,12 +83,10 @@ describe("the backup actions", () => {
     const { engine } = await startedEngine("week-of-play", undefined, {
       restorePoints: unwritable,
     });
-    const view = await backupActions(engine, keptFiles().files);
+    const view = await backupActions(engine, folderDisk().files);
     const c = view.container;
-    await click(button(c, "Back up everything"));
-    await settle();
-    await click(button(c, "Restore a backup"));
-    await settle();
+    await saveBackup(c);
+    await openBackup(c, "quicklayer-2026-10-15.slvault");
     await click(button(c, "Restore"));
     await settle();
     expect(byText(c, "Could not save a restore point, so nothing was changed")).toBeDefined();
@@ -107,11 +100,8 @@ describe("the backup actions", () => {
 
   it("say so when the file is not a backup", async () => {
     const { engine } = await startedEngine("first-run");
-    const kept = keptFiles();
-    kept.open("{}");
-    const view = await backupActions(engine, kept.files);
-    await click(button(view.container, "Restore a backup"));
-    await settle();
+    const view = await backupActions(engine, folderDisk({ "other.slvault": "{}" }).files);
+    await openBackup(view.container, "other.slvault");
     expect(byText(view.container, "Not a QuickLayer backup")).toBeDefined();
     await view.unmount();
     await engine.dispose();

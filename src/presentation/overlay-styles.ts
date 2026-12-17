@@ -1,54 +1,82 @@
-// Sizes follow the slot and each card through container queries, never the window. The stack
-// adds no gap of its own: the column it sits in places its block.
-export const OVERLAY_CSS = `
-:where(.ql-root){height:100%}
-:where([data-sh-plugin]) .ql-slot{display:flex;width:100%;height:100%;pointer-events:none;user-select:none;container-type:inline-size;--ql-gap:16px}
-:where([data-sh-plugin]) .ql-items{display:flex;flex-direction:column;gap:8px;max-width:100%;min-width:0}
-:where([data-sh-plugin]) .ql-card{container-type:inline-size;min-width:0}
-:where([data-sh-plugin]) .ql-card__body{display:flex;flex-direction:column;min-width:0}
-:where([data-sh-plugin]) .ql-card--icon .ql-card__body{flex-direction:row;align-items:center;gap:12px}
-:where([data-sh-plugin]) .ql-card__text{display:flex;flex-direction:column;gap:2px;flex:1 1 auto;min-width:0;max-width:100%}
-:where([data-sh-plugin]) .ql-card__name{font-size:var(--sh-fs-md);font-weight:600;color:var(--sh-text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-:where([data-sh-plugin]) .ql-card__why{font-size:var(--sh-fs-sm);color:var(--sh-text-dim);line-height:1.35}
-:where([data-sh-plugin]) .ql-slot[data-ql-appearance="native"] .ql-card{background:var(--sh-surface-raised);box-shadow:none}
-:where([data-sh-plugin]) .ql-quiet{opacity:.72}
-:where([data-sh-plugin]) .ql-quiet .ql-card__why{font-size:var(--sh-fs-xs)}
-:where([data-sh-plugin]) .ql-icon{flex:0 0 auto;width:var(--ql-icon,32px);height:var(--ql-icon,32px);border-radius:var(--sh-radius-sm);object-fit:cover}
-:where([data-sh-plugin]) .ql-icon--type{display:flex;align-items:center;justify-content:center;padding:calc(var(--ql-icon,32px) * .18);background:var(--sh-accent-soft);color:var(--sh-accent)}
-:where([data-sh-plugin]) .ql-icon--type svg{display:block;width:100%;height:100%}
-@container (max-width:239px){
-:where([data-sh-plugin]) .ql-card__why{font-size:var(--sh-fs-xs);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-}
-@container (min-width:320px){
-:where([data-sh-plugin]) .ql-card__name{font-size:var(--sh-fs-lg)}
-}
-:where([data-sh-plugin]) .ql-slot[data-ql-mode="stack"]{justify-content:flex-end;align-items:flex-start}
-:where([data-sh-plugin]) .ql-slot[data-ql-mode="stack"] .ql-items{width:280px}
-:where([data-sh-plugin]) .ql-slot[data-ql-mode="list"],:where([data-sh-plugin]) .ql-slot[data-ql-mode="grid"]{justify-content:center;align-items:center;padding:var(--ql-gap)}
-:where([data-sh-plugin]) .ql-slot[data-ql-mode="list"] .ql-items{width:520px;gap:0}
-:where([data-sh-plugin]) .ql-slot[data-ql-mode="list"] .ql-card{--ql-icon:36px;padding:12px 4px;background:transparent;box-shadow:none;border-radius:0;text-shadow:0 1px 3px rgba(0,0,0,.7)}
-:where([data-sh-plugin]) .ql-slot[data-ql-mode="list"] .ql-card+.ql-card{border-top:1px solid rgba(255,255,255,.18)}
-:where([data-sh-plugin]) .ql-slot[data-ql-mode="list"] .ql-card--current .ql-card__title{color:var(--sh-accent)}
-:where([data-sh-plugin]) .ql-slot[data-ql-dense="on"] .ql-items{gap:6px}
-:where([data-sh-plugin]) .ql-slot[data-ql-dense="on"] .ql-card{--ql-icon:28px;padding-top:7px;padding-bottom:7px;gap:2px}
-:where([data-sh-plugin]) .ql-slot[data-ql-dense="on"] .ql-card__why{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-:where([data-sh-plugin]) .ql-slot[data-ql-dense="on"] .ql-card:not(.ql-card--current) .ql-card__title{display:none}
-:where([data-sh-plugin]) .ql-slot[data-ql-mode="list"][data-ql-dense="on"] .ql-items{gap:0}
-:where([data-sh-plugin]) .ql-slot[data-ql-mode="list"][data-ql-dense="on"] .ql-card{--ql-icon:30px}
-:where([data-sh-plugin]) .ql-slot[data-ql-mode="grid"]{--ql-block:min(220px,calc((100cqi - 2 * var(--ql-gap) - (var(--ql-cols) - 1) * var(--ql-gap)) / var(--ql-cols)))}
-:where([data-sh-plugin]) .ql-slot[data-ql-mode="grid"] .ql-items{flex-direction:row;flex-wrap:wrap;justify-content:center;gap:var(--ql-gap);width:calc(var(--ql-cols) * var(--ql-block) + (var(--ql-cols) - 1) * var(--ql-gap))}
-:where([data-sh-plugin]) .ql-slot[data-ql-mode="grid"] .ql-card{width:var(--ql-block);padding:14px}
-:where([data-sh-plugin]) .ql-slot[data-ql-mode="grid"] .ql-card__name{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-:where([data-sh-plugin]) .ql-slot[data-ql-text="below"] .ql-card--icon{--ql-icon:clamp(44px,45cqi,96px)}
-:where([data-sh-plugin]) .ql-slot[data-ql-text="below"] .ql-card--icon .ql-card__body{flex-direction:column;text-align:center}
-:where([data-sh-plugin]) .ql-slot[data-ql-text="beside"] .ql-card--icon{--ql-icon:clamp(36px,30cqi,64px)}
-:where([data-sh-plugin]) .ql-icon--capsule{height:calc(var(--ql-icon,32px) * 1.5)}
-@container (max-width:179px){
-:where([data-sh-plugin]) .ql-slot[data-ql-mode="grid"] .ql-card--icon .ql-card__body{flex-direction:column;text-align:center}
-:where([data-sh-plugin]) .ql-slot[data-ql-mode="grid"] .ql-card__name{font-size:var(--sh-fs-sm)}
-}
-:where([data-sh-plugin]) .ql-slot:not([data-ql-mode="stack"]) .ql-quiet{width:320px;max-width:100%}
-:where([data-sh-plugin]) .ql-slot[data-ql-mode="grid"][data-ql-state="quiet"] .ql-items{width:auto}
-:where([data-sh-plugin]) .ql-slot[data-ql-layout="compact"] .ql-items{width:220px}
-:where([data-sh-plugin]) .ql-slot[data-ql-layout="1080p"] .ql-items{width:340px;gap:12px}
+// The cards are the UI library's card layer, which lays out the stack, the list and the grid and
+// sizes them by the space the edition gives. QuickLayer sets the layer's tokens from its own, so a
+// theme reaches the cards through --ql-*, and adds what is its own: the clean look, the type icon,
+// the art's shapes and the quiet note, whose text may take more than one line. In a grid block the
+// name and the reason take up to two lines each, as wide as the block, and the list draws the
+// running game's row on the list's own background.
+import { IN, tokens } from "./theme";
+
+const TOKENS = tokens(`
+--ql-gap:var(--sh-layer-gap);
+--ql-items-gap:var(--sh-layer-cards-gap);
+--ql-stack-width:var(--sh-layer-stack-width);
+--ql-list-width:var(--sh-layer-list-width);
+--ql-quiet-width:20em;
+--ql-compact-width:13.75em;
+--ql-wide-width:21.25em;
+--ql-wide-gap:.75em;
+--ql-layer-bg:var(--sh-layer-list-bg);
+--ql-layer-pad:var(--sh-layer-list-pad);
+--ql-card-bg:var(--sh-layer-card-bg);
+--ql-card-bg-clean:var(--ql-surface-raised);
+--ql-card-radius:var(--sh-look-radius-md,var(--ql-radius-md));
+--ql-card-pad:var(--sh-layer-card-pad);
+--ql-card-shadow:var(--sh-layer-card-shadow);
+--ql-card-focus-scale:1;
+--ql-card-shadow-clean:0 0 transparent;
+--ql-layer-bg-clean:transparent;
+--ql-name-color:var(--sh-layer-name);
+--ql-why-color:var(--sh-layer-detail);
+--ql-icon:var(--sh-layer-media);
+--ql-icon-radius:var(--sh-look-radius-sm,var(--ql-radius-sm));
+--ql-icon-list:var(--sh-layer-media-list);
+--ql-icon-dense:var(--sh-layer-media-dense);
+--ql-icon-list-dense:var(--sh-layer-media-list-dense);
+--ql-icon-below:var(--sh-layer-media-below);
+--ql-icon-beside:var(--sh-layer-media-beside);
+--ql-type-bg:var(--ql-accent-soft);
+--ql-type-color:var(--ql-accent);
+--ql-list-text-shadow:0 1px 3px rgba(0,0,0,.7);
+--ql-list-divider:var(--sh-layer-list-divider);
+--ql-block-max:var(--sh-layer-block-max);
+--ql-lead-accent:var(--sh-layer-accent);
+--ql-lead-bg:var(--sh-layer-featured-bg);
+--ql-lead-bg-list:transparent;
+--ql-lead-icon:var(--sh-layer-media-featured);
+--ql-lead-icon-grid:var(--sh-layer-media-featured-grid);
+--ql-lead-width:var(--sh-layer-featured-width);
+--ql-lead-height:var(--sh-layer-featured-row);
+--ql-lead-grid-min:var(--sh-layer-featured-min);
+--ql-quiet-opacity:.72;
+--ql-quiet-why-size:var(--ql-fs-xs);
+`);
+
+/**
+ * The arrangement's own stylesheet text, which `OverlayCardRoot` mounts beside the UI library's.
+ */
+export const OVERLAY_CSS = `${TOKENS}
+${IN} .ql-layer{--sh-layer-gap:var(--ql-gap);--sh-layer-cards-gap:var(--ql-items-gap);--sh-layer-stack-width:var(--ql-stack-width);--sh-layer-list-width:var(--ql-list-width);--sh-layer-featured-width:var(--ql-lead-width);--sh-layer-block-max:var(--ql-block-max);--sh-layer-featured-row:var(--ql-lead-height);--sh-layer-featured-min:var(--ql-lead-grid-min)}
+${IN} .ql-layer{--sh-layer-card-bg:var(--ql-card-bg);--sh-layer-card-pad:var(--ql-card-pad);--sh-layer-card-shadow:var(--ql-card-shadow);--sh-layer-list-bg:var(--ql-layer-bg);--sh-layer-list-pad:var(--ql-layer-pad);--sh-layer-list-divider:var(--ql-list-divider);--sh-layer-text-shadow:var(--ql-text-shadow,none)}
+${IN} .ql-layer{--sh-layer-name:var(--ql-name-color);--sh-layer-detail:var(--ql-why-color);--sh-layer-accent:var(--ql-lead-accent);--sh-layer-featured-bg:var(--ql-lead-bg)}
+${IN} .ql-layer{--sh-layer-media:var(--ql-icon);--sh-layer-media-list:var(--ql-icon-list);--sh-layer-media-dense:var(--ql-icon-dense);--sh-layer-media-list-dense:var(--ql-icon-list-dense);--sh-layer-media-below:var(--ql-icon-below);--sh-layer-media-beside:var(--ql-icon-beside);--sh-layer-media-featured:var(--ql-lead-icon);--sh-layer-media-featured-grid:var(--ql-lead-icon-grid)}
+${IN}.ql-root{height:100%}
+${IN} .ql-layer{height:100%;contain:layout}
+${IN} .ql-layer[data-ql-appearance="clean"]{--ql-card-bg:var(--ql-card-bg-clean);--ql-layer-bg:var(--ql-layer-bg-clean);--ql-layer-pad:0;--ql-text-shadow:var(--ql-list-text-shadow)}
+${IN} .ql-layer[data-ql-appearance="clean"] .ql-card:not(.ql-card--current){--sh-layer-card-shadow:var(--ql-card-shadow-clean)}
+${IN} .ql-card{border-radius:var(--ql-card-radius)}
+${IN} .ql-card.sh-focusable:is(.sh-focus,.gpfocus,:focus-visible){transform:scale(var(--ql-card-focus-scale))}
+${IN} .sh-layer-card__media>.ql-icon{border-radius:var(--ql-icon-radius)}
+${IN} .sh-layer-card__media>.ql-icon--type{display:flex;align-items:center;justify-content:center;padding:calc(var(--sh-layer-media) * .18);background:var(--ql-type-bg);color:var(--ql-type-color)}
+${IN} .ql-icon--type svg{display:block;width:100%;height:100%}
+${IN} .sh-layer-card__media>.ql-icon--capsule{height:calc(var(--sh-layer-media) * 1.5)}
+${IN} .sh-layer-card__media>.ql-icon--header{width:calc(var(--sh-layer-media) * 2.14);max-width:100%}
+${IN} .ql-slot[data-sh-arrange="list"]{--sh-layer-featured-bg:var(--ql-lead-bg-list)}
+${IN} .ql-slot[data-sh-arrange="grid"] .sh-layer-card__text{align-self:stretch}
+${IN} .ql-slot[data-sh-arrange="grid"] :is(.sh-layer-card__name,.sh-layer-card__detail){display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal;overflow-wrap:anywhere}
+${IN} .ql-quiet{opacity:var(--ql-quiet-opacity)}
+${IN} .ql-quiet .sh-layer-card__name{white-space:normal;font-size:var(--ql-quiet-why-size);font-weight:normal;color:var(--ql-why-color)}
+${IN} .ql-layer[data-ql-state="quiet"] :is([data-sh-arrange="list"],[data-sh-arrange="grid"]) .ql-quiet{width:var(--ql-quiet-width);max-width:100%}
+${IN} .ql-layer[data-ql-state="quiet"] [data-sh-arrange="grid"] .sh-card-arrangement__items{width:auto}
+${IN} .ql-layer[data-ql-layout="compact"] .sh-card-arrangement__items{width:var(--ql-compact-width)}
+${IN} .ql-layer[data-ql-layout="1080p"] .sh-card-arrangement__items{width:var(--ql-wide-width);gap:var(--ql-wide-gap)}
 `;

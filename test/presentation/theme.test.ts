@@ -1,0 +1,66 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import {
+  OVERLAY_CSS,
+  PLAYING_CSS,
+  QUICKLAYER_ID,
+  STATS_CSS,
+  TAB_CSS,
+  TITLE_CSS,
+} from "../../src/presentation/index";
+
+const SCOPE = `:where([data-sh-plugin="${QUICKLAYER_ID}"])`;
+
+// A length other than 0 or the whole of the container, or a colour written out (not `white-space`).
+const LITERAL =
+  /(?<![\w.-])(?!0(?![\d.]))(?!100(?:%|cqi\b|cqb\b))\d*\.?\d+(?:px|r?em|%|v[hw]|cq[ib])|rgba?\(|hsla?\(|#[\da-f]{3,8}\b|(?<![\w-])(?:transparent|white|black)(?![\w-])/i;
+
+/** A stylesheet's root tokens and its rules; container query conditions cannot read a custom
+ *  property, so they are left out. */
+function parts(css: string) {
+  const [, block = "", rest = ""] = css.match(/^:where\(:root\)\{([^}]*)\}([\s\S]*)$/) ?? [];
+  const tokens = block
+    .split(";")
+    .map((line) => line.trim())
+    .filter(Boolean);
+  const rules = rest
+    .split("\n")
+    .filter((line) => line !== "" && line !== "}" && !line.startsWith("@"));
+  return { tokens, rules, rest };
+}
+
+const declarations = (rule: string) => rule.slice(rule.indexOf("{"));
+const selectors = (rule: string) => rule.slice(0, rule.indexOf("{")).split(/,(?![^(]*\))/);
+const readme = readFileSync(new URL("../../README.md", import.meta.url), "utf8");
+
+describe.each([
+  ["the layer", OVERLAY_CSS],
+  ["the statistics page", STATS_CSS],
+  ["the running game's card", PLAYING_CSS],
+  ["the panel's title", TITLE_CSS],
+  ["the running game's icon in the performance tab", TAB_CSS],
+])("the stylesheet of %s", (_, css) => {
+  const { tokens, rules, rest } = parts(css);
+
+  it("declares only --ql-* tokens on the root", () => {
+    expect(tokens.length).toBeGreaterThan(0);
+    expect(tokens.filter((token) => !token.startsWith("--ql-"))).toEqual([]);
+  });
+
+  it("writes every colour and size through a token", () => {
+    expect(rules.length).toBeGreaterThan(0);
+    expect(rules.filter((rule) => LITERAL.test(declarations(rule)))).toEqual([]);
+  });
+
+  it("reaches nothing outside QuickLayer's root", () => {
+    const outside = rules.flatMap(selectors).filter((selector) => !selector.startsWith(SCOPE));
+    expect(outside).toEqual([]);
+  });
+
+  it("has every token and class in the README", () => {
+    const names = tokens.map((token) => token.slice(0, token.indexOf(":")));
+    const classes = new Set(rest.match(/\.ql-[\w-]+/g));
+    const missing = [...names, ...classes].filter((name) => !readme.includes(`\`${name}\``));
+    expect(missing).toEqual([]);
+  });
+});

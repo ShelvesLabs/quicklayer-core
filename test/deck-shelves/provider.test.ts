@@ -6,6 +6,7 @@ import {
   HABIT_FIELDS,
   habitsIntegration,
   habitsProvider,
+  playedSource,
 } from "../../src/deck-shelves/provider";
 import { createEngine, type Engine } from "../../src/engine/engine";
 import { memoryKeyValue } from "../../src/platform";
@@ -81,14 +82,28 @@ describe("the Deck Shelves provider", () => {
     await engine.dispose();
   });
 
+  it("offers the games the history holds as a source, the last played first, up to the limit", async () => {
+    const { engine } = await weekOfPlay();
+    const source = playedSource(engine);
+    const games = engine.summary({ from: engine.today() - 729, to: engine.today() }).games;
+    const latest = [...games].sort((a, b) => b.lastPlayed - a.lastPlayed).map((g) => g.appId);
+    expect(source.id).toBe("quicklayer.played");
+    expect(await source.resolve(50)).toEqual(latest);
+    expect(await source.resolve(1)).toEqual(latest.slice(0, 1));
+    expect(await source.resolve(0)).toEqual([]);
+    await engine.dispose();
+  });
+
   it("registers the provider each time Deck Shelves mounts it", async () => {
     const { engine } = await weekOfPlay();
     const registerDataProvider = vi.fn(() => () => {});
     const registerHistoryProvider = vi.fn(() => () => {});
+    const registerShelfSource = vi.fn(() => () => {});
     const registerTranslations = vi.fn();
     const api = {
       registerDataProvider,
       registerHistoryProvider,
+      registerShelfSource,
       registerTranslations,
     } as unknown as DeckShelvesPublicAPI;
     const integration = habitsIntegration(engine);
@@ -97,7 +112,9 @@ describe("the Deck Shelves provider", () => {
     expect(integration.apiRange).toBe(API_RANGE);
     expect(registerDataProvider).toHaveBeenCalledTimes(2);
     expect(registerHistoryProvider).toHaveBeenCalledTimes(2);
+    expect(registerShelfSource).toHaveBeenCalledTimes(2);
     expect(registerTranslations).toHaveBeenCalledWith("pt-BR", FIELD_NAMES_PT_BR);
+    expect(FIELD_NAMES_PT_BR["integration_quicklayer.played"]).toBe("Jogados com o QuickLayer");
     await engine.dispose();
   });
 

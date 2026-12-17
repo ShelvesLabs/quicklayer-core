@@ -6,6 +6,7 @@ import {
   type DeckShelvesGlobal,
   type DeckShelvesIntegration,
   type DeckShelvesPublicAPI,
+  type ExternalShelfSourceDescriptor,
   type HistoryProviderDescriptor,
   register,
   type Unsubscribe,
@@ -49,6 +50,8 @@ export interface StandIn {
   readonly providers: Map<string, DataProviderDescriptor>;
   /** The history providers registered now, by id. */
   readonly histories: Map<string, HistoryProviderDescriptor>;
+  /** The shelf sources registered now, by id. */
+  readonly sources: Map<string, ExternalShelfSourceDescriptor>;
   /** How many times each integration was mounted. */
   readonly mounts: Map<string, number>;
   /** The names refused as a second object under a standing name. */
@@ -58,6 +61,7 @@ export interface StandIn {
 export function standIn(contractVersion = "5.0.0"): StandIn {
   const providers = new Map<string, DataProviderDescriptor>();
   const histories = new Map<string, HistoryProviderDescriptor>();
+  const sources = new Map<string, ExternalShelfSourceDescriptor>();
   const mounts = new Map<string, number>();
   const refused: string[] = [];
   const live = new Map<DeckShelvesIntegration, Mount>();
@@ -85,6 +89,7 @@ export function standIn(contractVersion = "5.0.0"): StandIn {
       version: 5,
       registerDataProvider: held(providers, mount),
       registerHistoryProvider: held(histories, mount),
+      registerShelfSource: held(sources, mount),
       registerStatisticsProvider: () => () => {},
       registerTranslations: () => {},
     }) as unknown as DeckShelvesPublicAPI;
@@ -127,6 +132,7 @@ export function standIn(contractVersion = "5.0.0"): StandIn {
   return {
     providers,
     histories,
+    sources,
     mounts,
     refused,
     start() {

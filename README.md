@@ -12,7 +12,9 @@ know where it runs.
 - **Sessions:** starts, stops, sleeps, focus and idle time read into sessions, with a monotone
   timeline that survives clock changes, crashes and restarts.
 - **History:** raw events only as long as recovery needs them, finished sessions kept for the
-  retention, then folded into daily totals for two years, under a storage quota. Exports to a
+  retention (7, 30 or 90 days, a year, or everything), then folded into daily totals for two years
+  (for good when everything is kept), under a storage quota. Each session carries the account it
+  was played on, so the statistics show one account or every one. Exports to a
   `quicklayer-history` file and imports it back; importing a file twice adds nothing. Each change
   that spans several keys is one commit, so a cut one opens as before or after it.
 - **Backups:** the whole history, with the settings an edition keeps, in one `.slvault` file of up
@@ -27,9 +29,9 @@ know where it runs.
   last session and the battery it drains per hour, for other products to read; a game never
   captured is unknown, not zero.
 - **Notices:** a session's chosen length, a low battery in a game, a session's summary and a failed
-  save, each off until turned on, through a `NoticePort` the edition binds. They sit behind the
-  native integrations switch and the user's consent, and only the edition holding the capture
-  gives them.
+  save, each off until turned on under one switch, through a `NoticePort` the edition binds. Only
+  the edition holding the capture gives them. `carryNotices` turns them on where the stored
+  `nativeNotices` switch, with the native integrations' master and `notices` consent, says they are.
 
 ## Entries
 
@@ -37,7 +39,7 @@ know where it runs.
 |---|---|---|
 | `@shelveslabs/quicklayer-core` | the domain, the engine, the ports and their system and in-memory implementations | nothing |
 | `@shelveslabs/quicklayer-core/testing` | scripted scenarios with fictional games, a manual clock, random event streams | nothing |
-| `@shelveslabs/quicklayer-core/presentation` | the cards in two looks, the statistics page, the running game's block, the panel's pieces, the display options, the texts and the declared settings | `react`, `@shelveslabs/ui` |
+| `@shelveslabs/quicklayer-core/presentation` | the cards in two looks, the statistics page, the panel and its pieces, the sections in the client's own tabs, the display options, the texts and the declared settings | `react`, `@shelveslabs/ui` |
 | `@shelveslabs/quicklayer-core/deck-shelves` | the habits as Deck Shelves fields, the play history over a period, and `registerHabits`, which offers both through its client | `@deck-shelves/api` 5 |
 
 ## Install
@@ -45,8 +47,12 @@ know where it runs.
 ```bash
 pnpm add @shelveslabs/quicklayer-core
 # with the views:
-pnpm add @shelveslabs/quicklayer-core @shelveslabs/ui react
+pnpm add @shelveslabs/quicklayer-core @shelveslabs/ui@next react
+# with the Deck Shelves binding:
+pnpm add @shelveslabs/quicklayer-core @deck-shelves/api@next
 ```
+
+The UI library and the API are still pre-releases, on the `next` tag.
 
 ESM and CJS builds, each with its type declarations. The history is kept through
 `@shelveslabs/data`, the one dependency. React and the UI library are optional peer dependencies,
@@ -90,6 +96,9 @@ played on battery; unknown under 30 minutes of them). A game the history holds n
 unknown in every field; only captured time counts, summed over every account on the device,
 imported history included.
 
+It also offers one shelf source, `quicklayer.played` ("Played with QuickLayer"): the games the
+history holds, the most recently played first.
+
 It also answers Deck Shelves' history queries over any period, counted by the local days of the
 query's time zone: `quicklayer.sessions`, `activeTime`, `activeDays`, `longestStreak`,
 `hourOfDay`, `devices` and `topGames`, for the signed-in account or the whole device. A period the
@@ -118,10 +127,172 @@ scheduler is optional.
 | `KeyValue` | the history's storage (`memoryKeyValue` keeps it until a restart) |
 | `DataPlaces` | where restore points go and the settings a backup carries (`backupSettings` over a settings port); without them there are none |
 | `Clock`, `Scheduler` | wall and monotonic time, the time zone, one timer (`systemClock`, `systemScheduler`) |
-| `AccountSource`, `BatterySource` | the signed-in account and the battery, recorded with each session |
+| `AccountSource`, `BatterySource` | the signed-in account and the battery, recorded with each session; the account's name, when given, stays on the device only, to tell the accounts apart |
 | `LocaleSource` | the language the texts follow (`fixedLocale`) |
 | `CaptureLease` | who records play when two editions run side by side (`sharedLease` speaks the protocol over an object both can reach, `leasedSource` captures only while holding it) |
-| `ArtSource`, `ClientPlaytime`, `HistoryFiles` | the games' art, the client's own playtime and the history's and the backup's files, for the views |
+| `ArtSource`, `ClientPlaytime`, `HistoryFiles` | the games' art, the client's own playtime, and the files the history and the backup are saved to and read from: the user's folders, or the host's own picker |
+| `TabSectionsPort` | sections inside the client's own Quick Access tabs (`tabSections`, or `nativeTabSections` with the views) |
+| `CardActions`, `CardsFocus` | what a card does on A and from its options menu, how the focus leaves the cards and how it comes to them (`createCardsFocus`) |
+| `UpdatesPort`, `OwnTabPort` | a newer version the edition found, and whether it can give QuickLayer a tab of its own |
+
+A picture starts from the address that last loaded and skips the ones that failed, until `renewed`
+or `online` lets them be tried again. With `images`, an `ArtStore` of `@shelveslabs/data/art`, a
+store image kept on the device shows from memory.
+
+Over folders (`FolderFiles`), the views draw the file picker themselves, and it opens in
+`~/Downloads` (`FILES_START`); over a host that picks the file (`PickedFiles`), they ask the host
+in the press's own turn and draw no picker.
+
+`PanelContent` is the whole panel: the running game's card, the capture, a newer version, the
+statistics with the account choice and the cards' reload at the top, then sections that fold (Cards
+open; Notifications, History, Additional features and Native integrations closed). A section down to
+one row draws that row alone. `panelSections` keeps which are open on a key-value of the device,
+outside the history, its exports and its backups, as the UI library's section memory under
+`panel-sections`. `ReloadCards` draws the cards anew through the `createCardsReload` the edition
+also hands to `OverlayCardRoot`; the cards leave for a moment and come back. `PanelTitle` is the
+product's name for the place above the panel in a tab of QuickLayer's own.
+
+`OverlayCardRoot` draws the cards on the UI library's card layer, filling the root the edition gives
+them. With `actions`, each card is a focus stop: A opens the game's detail, the options button
+offers the detail, the game's page, playing or going back to it, and hiding it from the cards; B,
+and Right from a card on the arrangement's right edge, call `onLeave`, and the other directions stay
+among the cards. The game's page and play are optional, and the menu leaves out the ones the edition
+does not bind. The edition calls `focusCards()` to bring the focus over. The game's name and the
+reason take one line each, and move to show the rest while the card has the focus; in a grid block
+a recent game's card has no heading, and its name and reason take up to two lines each. `StatsPage` opens
+on one game's detail with `game`, and back from it leaves the page. The hidden games are a declared
+setting (`hideGame`), listed in Cards with the way to show each again.
+
+The native integrations are a section in two of the client's tabs: the running game in the
+performance tab and the capture's pause in Quick Settings. Each has its own switch and its own consent, and shows only in
+the copy that records play. Given the panel's `art`, the running game's row carries its icon; given its `openStats`,
+the row opens what the panel's card opens and is the section's one focus stop. In the performance tab
+the section's title and rows line up with the client's own rows; in Quick Settings the next block starts a little after
+the section's last row.
+
+## Theming
+
+The core's stylesheets, for the cards beside the Quick Access menu, the statistics page, the
+running game's card in the panel, the panel's title and the running game's icon in the performance tab,
+draw every colour and size through a `--ql-*` token. The tokens
+are set under `:where(:root)`, with no specificity, so a theme that sets one on `:root` wins; the
+first group follows the UI library's `--sh-*` tokens. The cards are the UI library's card layer
+(`@shelveslabs/ui/card-layer`), and `.ql-layer` sets the layer's `--sh-layer-*` tokens from its
+own, so the `--ql-*` ones below reach them. The rules are scoped to
+`:where([data-sh-plugin="io.github.shelveslabs.quicklayer"])` (`QUICKLAYER_ID`), the id
+`OverlayCardRoot` and `StatsPage` give their root by default and the panel's root is expected to
+carry, so a theme can reach each part by its class.
+
+| Token | Paints |
+|---|---|
+| `--ql-surface` | the library's surface |
+| `--ql-surface-raised` | the library's raised surface |
+| `--ql-surface-overlay` | the library's overlay surface, the client's popup |
+| `--ql-border` | the library's border colour |
+| `--ql-text` | the library's text colour |
+| `--ql-text-dim` | the library's secondary text colour |
+| `--ql-text-faint` | the library's faint text colour |
+| `--ql-accent` | the library's accent |
+| `--ql-accent-soft` | the library's soft accent |
+| `--ql-danger` | the library's danger colour |
+| `--ql-warning` | the library's warning colour |
+| `--ql-radius-sm` | the library's small corner |
+| `--ql-radius-md` | the library's medium corner |
+| `--ql-radius-lg` | the library's large corner |
+| `--ql-gap-xs` | the library's smallest gap |
+| `--ql-gap-sm` | the library's small gap |
+| `--ql-gap-md` | the library's medium gap |
+| `--ql-gap-lg` | the library's large gap |
+| `--ql-fs-xs` | the library's smallest font size |
+| `--ql-fs-sm` | the library's small font size |
+| `--ql-fs-md` | the library's medium font size |
+| `--ql-fs-lg` | the library's large font size |
+| `--ql-pad-x` | the library's row padding at the sides |
+| `--ql-gap` | the space around the list and the grid, and between the grid's blocks (`--sh-layer-gap`) |
+| `--ql-items-gap` | the space between the stack's cards |
+| `--ql-stack-width` | the stack's width |
+| `--ql-list-width` | the list's width |
+| `--ql-quiet-width` | the quiet line's width in the list and the grid |
+| `--ql-compact-width` | the cards' width in the compact layout |
+| `--ql-wide-width` | the cards' width in the 1080p layout |
+| `--ql-wide-gap` | the space between cards in the 1080p layout |
+| `--ql-layer-bg` | the native list's block behind its cards |
+| `--ql-layer-bg-clean` | that block in the clean look, none |
+| `--ql-layer-pad` | that block's padding |
+| `--ql-card-bg` | a card's background |
+| `--ql-card-bg-clean` | a card's background in the clean look |
+| `--ql-card-radius` | a card's corner |
+| `--ql-card-pad` | a card's padding |
+| `--ql-card-shadow` | a card's shadow, and the native list block's |
+| `--ql-card-shadow-clean` | a card's shadow in the clean look: none but the running game's |
+| `--ql-card-focus-scale` | the scale of the card that has the focus |
+| `--ql-name-color` | a game's name |
+| `--ql-why-color` | the reason under a game's name |
+| `--ql-icon` | the art's size in the stack |
+| `--ql-icon-radius` | the art's corner |
+| `--ql-icon-list` | the art's size in the list |
+| `--ql-icon-dense` | the art's size on a crowded card |
+| `--ql-icon-list-dense` | the art's size in a crowded list |
+| `--ql-icon-below` | the art's size in a grid block with the text below |
+| `--ql-icon-beside` | the art's size in a grid block with the text beside |
+| `--ql-type-bg` | the card type's icon background, shown without art |
+| `--ql-type-color` | the card type's icon |
+| `--ql-list-text-shadow` | a list row's text shadow outside the native block |
+| `--ql-list-divider` | the line between list rows |
+| `--ql-block-max` | a grid block's largest size |
+| `--ql-lead-accent` | the running game's title |
+| `--ql-lead-bg` | the running game's ring in the stack and the grid |
+| `--ql-lead-bg-list` | the running game's row in the list: none, the list's own |
+| `--ql-lead-icon` | the running game's art size |
+| `--ql-lead-icon-grid` | the running game's art size in the grid |
+| `--ql-lead-width` | the running game's card width in the stack |
+| `--ql-lead-height` | the height the grid keeps for the running game's card |
+| `--ql-lead-grid-min` | the grid's smallest width with the running game's card |
+| `--ql-quiet-opacity` | the quiet line's opacity |
+| `--ql-quiet-why-size` | the quiet line's text size |
+| `--ql-game-art-size` | a game's picture beside its name in the statistics |
+| `--ql-game-art-capsule-height` | that picture's height when it is the cover |
+| `--ql-game-art-radius` | that picture's corner |
+| `--ql-game-art-bg` | the box behind that picture |
+| `--ql-playing-pad` | the running game's card padding in the panel |
+| `--ql-playing-fill` | the box behind that card's art |
+| `--ql-title-pad` | the panel title's padding |
+| `--ql-title-size` | the panel title's text size |
+| `--ql-title-weight` | the panel title's weight |
+| `--ql-tab-reach` | how far the performance tab's section reaches out on each side to line up with the client's rows |
+| `--ql-tab-end-space` | the space after the Quick Settings section, before the client's next block |
+| `--ql-tab-icon-fit` | how the running game's icon fills its square in the performance tab |
+
+The widths are the card layer's: in `em`, so they follow the interface's scale, and never pass the
+space the edition gives the cards. The grid's columns, rows and block are worked out by the layer
+from the number of cards and that space; a theme changes the block through `--ql-block-max` and
+`--ql-gap`.
+
+| Class | Is |
+|---|---|
+| `.ql-root` | the cards' root, the element with the plugin id |
+| `.ql-layer` | the element the cards fill, the root the edition gives them; its `data-ql-*` attributes carry the look, the layout and the state |
+| `.ql-slot` | the cards' arrangement, the layer's `.sh-card-arrangement` |
+| `.ql-card` | one card, the layer's `.sh-layer-card`, with its parts the layer's `.sh-layer-card__*` |
+| `.ql-card--icon` | a card with its art |
+| `.ql-card--current` | the running game's card, set first and apart |
+| `.ql-quiet` | the line shown when there is no card |
+| `.ql-icon` | a card's art or type icon |
+| `.ql-icon--art` | a game's art image |
+| `.ql-icon--icon` | the small square art |
+| `.ql-icon--type` | the type icon shown without art |
+| `.ql-icon--capsule` | the tall cover art |
+| `.ql-icon--header` | the wide header art |
+| `.ql-playing` | the running game's card in the panel |
+| `.ql-title-row` | the panel's title, from `PanelTitle` |
+| `.ql-title-row__name` | the product's name in it |
+| `.ql-tab-performance` | the performance tab's section |
+| `.ql-tab-quick-settings` | the Quick Settings section |
+| `.ql-tab-icon` | the running game's icon in the performance tab |
+| `.ql-level` | a level of the statistics page below the first, a game's sessions or a correction |
+| `.ql-game-art` | a game's picture beside its name in the statistics, or its empty box |
+| `.ql-game-art--icon` | that picture as the game's icon |
+| `.ql-game-art--capsule` | that picture as the game's cover |
 
 ## Development
 
