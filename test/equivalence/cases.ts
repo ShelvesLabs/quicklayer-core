@@ -87,7 +87,13 @@ const SEEDS = [1, 2, 3, 5, 8, 13, 21, 34, 55, 60];
 
 /** JSON with the numbers JSON has no text for, so the fixtures tell them apart. */
 export function canonical(value: unknown): string {
-  return `${JSON.stringify(value, (_key, v) => (typeof v === "number" && !Number.isFinite(v) ? `${v}` : v), 2)}\n`;
+  return `${JSON.stringify(value, (_key, v) => (typeof v === "number" ? fixed(v) : v), 2)}\n`;
+}
+
+// Fractions to 12 digits: the math libraries of different machines disagree on the last bits of a power.
+function fixed(n: number): number | string {
+  if (!Number.isFinite(n)) return `${n}`;
+  return Number.isInteger(n) ? n : Number(n.toPrecision(12));
 }
 
 async function flush(): Promise<void> {

@@ -2804,11 +2804,11 @@
           "kind": "context",
           "type": "streak",
           "appId": 3,
-          "score": 0.8151496237919109,
+          "score": 0.815149623792,
           "parts": {
-            "recency": 0.9065945455908884,
-            "repeatDays": 0.5999999999999999,
-            "duration": 0.8625590277777778,
+            "recency": 0.906594545591,
+            "repeatDays": 0.6,
+            "duration": 0.862559027778,
             "continuity": 1
           },
           "confidence": "high",
@@ -2827,10 +2827,10 @@
           "kind": "context",
           "type": "streak",
           "appId": 1,
-          "score": 0.7841839213412058,
+          "score": 0.784183921341,
           "parts": {
-            "recency": 0.7604598033530143,
-            "repeatDays": 0.5999999999999999,
+            "recency": 0.760459803353,
+            "repeatDays": 0.6,
             "duration": 1,
             "continuity": 1
           },
@@ -2850,11 +2850,11 @@
           "kind": "context",
           "type": "streak",
           "appId": 4,
-          "score": 0.5407548878228897,
+          "score": 0.540754887823,
           "parts": {
-            "recency": 0.6185538862238907,
-            "repeatDays": 0.19999999999999998,
-            "duration": 0.6666666666666666,
+            "recency": 0.618553886224,
+            "repeatDays": 0.2,
+            "duration": 0.666666666667,
             "continuity": 1
           },
           "confidence": "medium",
@@ -5604,10 +5604,10 @@
           "kind": "context",
           "type": "streak",
           "appId": 2,
-          "score": 0.8782446126462053,
+          "score": 0.878244612646,
           "parts": {
-            "recency": 0.8456115316155132,
-            "repeatDays": 0.7999999999999999,
+            "recency": 0.845611531616,
+            "repeatDays": 0.8,
             "duration": 1,
             "continuity": 1
           },
@@ -5627,10 +5627,10 @@
           "kind": "context",
           "type": "streak",
           "appId": 3,
-          "score": 0.7812338443938809,
+          "score": 0.781233844394,
           "parts": {
-            "recency": 0.7530846109847021,
-            "repeatDays": 0.5999999999999999,
+            "recency": 0.753084610985,
+            "repeatDays": 0.6,
             "duration": 1,
             "continuity": 1
           },
@@ -5650,12 +5650,12 @@
           "kind": "context",
           "type": "streak",
           "appId": 4,
-          "score": 0.4779488338872543,
+          "score": 0.477948833887,
           "parts": {
-            "recency": 0.6282054180514689,
-            "repeatDays": 0.19999999999999998,
-            "duration": 0.6666666666666666,
-            "continuity": 0.3333333333333333
+            "recency": 0.628205418051,
+            "repeatDays": 0.2,
+            "duration": 0.666666666667,
+            "continuity": 0.333333333333
           },
           "confidence": "medium",
           "evidence": [
@@ -8074,10 +8074,10 @@
           "kind": "context",
           "type": "streak",
           "appId": 3,
-          "score": 0.8715066982186828,
+          "score": 0.871506698219,
           "parts": {
-            "recency": 0.8287667455467067,
-            "repeatDays": 0.7999999999999999,
+            "recency": 0.828766745547,
+            "repeatDays": 0.8,
             "duration": 1,
             "continuity": 1
           },
@@ -8097,10 +8097,10 @@
           "kind": "context",
           "type": "streak",
           "appId": 2,
-          "score": 0.8533157562036395,
+          "score": 0.853315756204,
           "parts": {
-            "recency": 0.9332893905090985,
-            "repeatDays": 0.5999999999999999,
+            "recency": 0.933289390509,
+            "repeatDays": 0.6,
             "duration": 1,
             "continuity": 1
           },
@@ -8120,12 +8120,12 @@
           "kind": "context",
           "type": "streak",
           "appId": 4,
-          "score": 0.7080465710184544,
+          "score": 0.708046571018,
           "parts": {
-            "recency": 0.9332893905090985,
-            "repeatDays": 0.5999999999999999,
-            "duration": 0.6069874074074074,
-            "continuity": 0.3333333333333333
+            "recency": 0.933289390509,
+            "repeatDays": 0.6,
+            "duration": 0.606987407407,
+            "continuity": 0.333333333333
           },
           "confidence": "medium",
           "evidence": [
@@ -10557,10 +10557,10 @@
           "kind": "context",
           "type": "streak",
           "appId": 4,
-          "score": 0.7833556580084243,
+          "score": 0.783355658008,
           "parts": {
-            "recency": 0.7583891450210607,
-            "repeatDays": 0.5999999999999999,
+            "recency": 0.758389145021,
+            "repeatDays": 0.6,
             "duration": 1,
             "continuity": 1
           },
@@ -10580,10 +10580,10 @@
           "kind": "context",
           "type": "streak",
           "appId": 1,
-          "score": 0.7067741921974462,
+          "score": 0.706774192197,
           "parts": {
-            "recency": 0.7169354804936154,
-            "repeatDays": 0.39999999999999997,
+            "recency": 0.716935480494,
+            "repeatDays": 0.4,
             "duration": 1,
             "continuity": 1
           },
@@ -10603,10 +10603,10 @@
           "kind": "context",
           "type": "streak",
           "appId": 2,
-          "score": 0.6972846910042096,
+          "score": 0.697284691004,
           "parts": {
-            "recency": 0.693211727510524,
-            "repeatDays": 0.39999999999999997,
+            "recency": 0.693211727511,
+            "repeatDays": 0.4,
             "duration": 1,
             "continuity": 1
           },
@@ -13061,10 +13061,10 @@
           "kind": "context",
           "type": "streak",
           "appId": 3,
-          "score": 0.9141158898965457,
+          "score": 0.914115889897,
           "parts": {
-            "recency": 0.9352897247413638,
-            "repeatDays": 0.7999999999999999,
+            "recency": 0.935289724741,
+            "repeatDays": 0.8,
             "duration": 1,
             "continuity": 1
           },
@@ -13084,12 +13084,12 @@
           "kind": "context",
           "type": "streak",
           "appId": 1,
-          "score": 0.8046797203805304,
+          "score": 0.804679720381,
           "parts": {
-            "recency": 0.8950326342846592,
-            "repeatDays": 0.5999999999999999,
+            "recency": 0.895032634285,
+            "repeatDays": 0.6,
             "duration": 1,
-            "continuity": 0.6666666666666666
+            "continuity": 0.666666666667
           },
           "confidence": "high",
           "evidence": [
@@ -13107,12 +13107,12 @@
           "kind": "context",
           "type": "streak",
           "appId": 2,
-          "score": 0.8046797203805304,
+          "score": 0.804679720381,
           "parts": {
-            "recency": 0.8950326342846592,
-            "repeatDays": 0.5999999999999999,
+            "recency": 0.895032634285,
+            "repeatDays": 0.6,
             "duration": 1,
-            "continuity": 0.6666666666666666
+            "continuity": 0.666666666667
           },
           "confidence": "medium",
           "evidence": [
@@ -15855,10 +15855,10 @@
           "kind": "context",
           "type": "streak",
           "appId": 4,
-          "score": 0.9317294047444377,
+          "score": 0.931729404744,
           "parts": {
-            "recency": 0.9793235118610937,
-            "repeatDays": 0.7999999999999999,
+            "recency": 0.979323511861,
+            "repeatDays": 0.8,
             "duration": 1,
             "continuity": 1
           },
@@ -15878,10 +15878,10 @@
           "kind": "context",
           "type": "streak",
           "appId": 1,
-          "score": 0.8194855004051069,
+          "score": 0.819485500405,
           "parts": {
-            "recency": 0.8487137510127669,
-            "repeatDays": 0.5999999999999999,
+            "recency": 0.848713751013,
+            "repeatDays": 0.6,
             "duration": 1,
             "continuity": 1
           },
@@ -15901,10 +15901,10 @@
           "kind": "context",
           "type": "streak",
           "appId": 3,
-          "score": 0.7552719076040298,
+          "score": 0.755271907604,
           "parts": {
-            "recency": 0.8381797690100745,
-            "repeatDays": 0.39999999999999997,
+            "recency": 0.83817976901,
+            "repeatDays": 0.4,
             "duration": 1,
             "continuity": 1
           },
@@ -18511,10 +18511,10 @@
           "kind": "context",
           "type": "streak",
           "appId": 4,
-          "score": 0.9053385236749992,
+          "score": 0.905338523675,
           "parts": {
-            "recency": 0.9133463091874977,
-            "repeatDays": 0.7999999999999999,
+            "recency": 0.913346309187,
+            "repeatDays": 0.8,
             "duration": 1,
             "continuity": 1
           },
@@ -18534,10 +18534,10 @@
           "kind": "context",
           "type": "streak",
           "appId": 2,
-          "score": 0.7615195821342834,
+          "score": 0.761519582134,
           "parts": {
-            "recency": 0.7037989553357084,
-            "repeatDays": 0.5999999999999999,
+            "recency": 0.703798955336,
+            "repeatDays": 0.6,
             "duration": 1,
             "continuity": 1
           },
@@ -18557,12 +18557,12 @@
           "kind": "context",
           "type": "streak",
           "appId": 1,
-          "score": 0.6997557921935177,
+          "score": 0.699755792194,
           "parts": {
-            "recency": 0.9133463091874977,
-            "repeatDays": 0.39999999999999997,
-            "duration": 0.9054196759259259,
-            "continuity": 0.3333333333333333
+            "recency": 0.913346309187,
+            "repeatDays": 0.4,
+            "duration": 0.905419675926,
+            "continuity": 0.333333333333
           },
           "confidence": "medium",
           "evidence": [
@@ -21669,9 +21669,9 @@
           "kind": "context",
           "type": "streak",
           "appId": 3,
-          "score": 0.9159922069398538,
+          "score": 0.91599220694,
           "parts": {
-            "recency": 0.9212305173496343,
+            "recency": 0.92123051735,
             "repeatDays": 0.825,
             "duration": 1,
             "continuity": 1
@@ -21692,9 +21692,9 @@
           "kind": "context",
           "type": "streak",
           "appId": 4,
-          "score": 0.9159922069398538,
+          "score": 0.91599220694,
           "parts": {
-            "recency": 0.9212305173496343,
+            "recency": 0.92123051735,
             "repeatDays": 0.825,
             "duration": 1,
             "continuity": 1
@@ -21715,9 +21715,9 @@
           "kind": "context",
           "type": "streak",
           "appId": 2,
-          "score": 0.9151512518692445,
+          "score": 0.915151251869,
           "parts": {
-            "recency": 0.9191281296731109,
+            "recency": 0.919128129673,
             "repeatDays": 0.825,
             "duration": 1,
             "continuity": 1
@@ -21738,10 +21738,10 @@
           "kind": "context",
           "type": "streak",
           "appId": 1,
-          "score": 0.7686989576898142,
+          "score": 0.76869895769,
           "parts": {
-            "recency": 0.7217473942245354,
-            "repeatDays": 0.5999999999999999,
+            "recency": 0.721747394225,
+            "repeatDays": 0.6,
             "duration": 1,
             "continuity": 1
           },
@@ -24546,10 +24546,10 @@
           "kind": "context",
           "type": "streak",
           "appId": 1,
-          "score": 0.9071243985219805,
+          "score": 0.907124398522,
           "parts": {
-            "recency": 0.9178109963049508,
-            "repeatDays": 0.7999999999999999,
+            "recency": 0.917810996305,
+            "repeatDays": 0.8,
             "duration": 1,
             "continuity": 1
           },
@@ -24569,10 +24569,10 @@
           "kind": "context",
           "type": "streak",
           "appId": 4,
-          "score": 0.9071243985219805,
+          "score": 0.907124398522,
           "parts": {
-            "recency": 0.9178109963049508,
-            "repeatDays": 0.7999999999999999,
+            "recency": 0.917810996305,
+            "repeatDays": 0.8,
             "duration": 1,
             "continuity": 1
           },
@@ -24592,11 +24592,11 @@
           "kind": "context",
           "type": "streak",
           "appId": 2,
-          "score": 0.7546014813370054,
+          "score": 0.754601481337,
           "parts": {
-            "recency": 0.8962785181573284,
-            "repeatDays": 0.39999999999999997,
-            "duration": 0.8804503703703703,
+            "recency": 0.896278518157,
+            "repeatDays": 0.4,
+            "duration": 0.88045037037,
             "continuity": 1
           },
           "confidence": "high",
@@ -27693,10 +27693,10 @@
           "kind": "context",
           "type": "streak",
           "appId": 4,
-          "score": 0.852906137613946,
+          "score": 0.852906137614,
           "parts": {
-            "recency": 0.9322653440348646,
-            "repeatDays": 0.5999999999999999,
+            "recency": 0.932265344035,
+            "repeatDays": 0.6,
             "duration": 1,
             "continuity": 1
           },
@@ -27716,10 +27716,10 @@
           "kind": "context",
           "type": "streak",
           "appId": 3,
-          "score": 0.8320119518767728,
+          "score": 0.832011951877,
           "parts": {
-            "recency": 0.8800298796919319,
-            "repeatDays": 0.5999999999999999,
+            "recency": 0.880029879692,
+            "repeatDays": 0.6,
             "duration": 1,
             "continuity": 1
           },
@@ -27739,10 +27739,10 @@
           "kind": "context",
           "type": "streak",
           "appId": 2,
-          "score": 0.7706220608327669,
+          "score": 0.770622060833,
           "parts": {
-            "recency": 0.7265551520819169,
-            "repeatDays": 0.5999999999999999,
+            "recency": 0.726555152082,
+            "repeatDays": 0.6,
             "duration": 1,
             "continuity": 1
           },
@@ -30239,10 +30239,10 @@
           "kind": "context",
           "type": "streak",
           "appId": 3,
-          "score": 0.8639338283249482,
+          "score": 0.863933828325,
           "parts": {
-            "recency": 0.9598345708123704,
-            "repeatDays": 0.5999999999999999,
+            "recency": 0.959834570812,
+            "repeatDays": 0.6,
             "duration": 1,
             "continuity": 1
           },
@@ -30262,12 +30262,12 @@
           "kind": "context",
           "type": "streak",
           "appId": 4,
-          "score": 0.8360174166078864,
+          "score": 0.836017416608,
           "parts": {
-            "recency": 0.9733768748530491,
-            "repeatDays": 0.5999999999999999,
+            "recency": 0.973376874853,
+            "repeatDays": 0.6,
             "duration": 1,
-            "continuity": 0.6666666666666666
+            "continuity": 0.666666666667
           },
           "confidence": "medium",
           "evidence": [
@@ -30285,12 +30285,12 @@
           "kind": "context",
           "type": "streak",
           "appId": 1,
-          "score": 0.7191737535269378,
+          "score": 0.719173753527,
           "parts": {
-            "recency": 0.8855845227062333,
-            "repeatDays": 0.39999999999999997,
-            "duration": 0.8913663888888889,
-            "continuity": 0.6666666666666666
+            "recency": 0.885584522706,
+            "repeatDays": 0.4,
+            "duration": 0.891366388889,
+            "continuity": 0.666666666667
           },
           "confidence": "medium",
           "evidence": [
@@ -32854,10 +32854,10 @@
           "kind": "context",
           "type": "streak",
           "appId": 1,
-          "score": 0.9110751585182069,
+          "score": 0.911075158518,
           "parts": {
-            "recency": 0.9276878962955168,
-            "repeatDays": 0.7999999999999999,
+            "recency": 0.927687896296,
+            "repeatDays": 0.8,
             "duration": 1,
             "continuity": 1
           },
@@ -32877,10 +32877,10 @@
           "kind": "context",
           "type": "streak",
           "appId": 3,
-          "score": 0.8720554722993283,
+          "score": 0.872055472299,
           "parts": {
-            "recency": 0.9801386807483204,
-            "repeatDays": 0.5999999999999999,
+            "recency": 0.980138680748,
+            "repeatDays": 0.6,
             "duration": 1,
             "continuity": 1
           },
@@ -32900,10 +32900,10 @@
           "kind": "context",
           "type": "streak",
           "appId": 4,
-          "score": 0.8579851430028234,
+          "score": 0.857985143003,
           "parts": {
-            "recency": 0.944962857507058,
-            "repeatDays": 0.5999999999999999,
+            "recency": 0.944962857507,
+            "repeatDays": 0.6,
             "duration": 1,
             "continuity": 1
           },
@@ -35354,10 +35354,10 @@
           "kind": "context",
           "type": "streak",
           "appId": 2,
-          "score": 0.9271739113446834,
+          "score": 0.927173911345,
           "parts": {
-            "recency": 0.9679347783617083,
-            "repeatDays": 0.7999999999999999,
+            "recency": 0.967934778362,
+            "repeatDays": 0.8,
             "duration": 1,
             "continuity": 1
           },
@@ -35377,10 +35377,10 @@
           "kind": "context",
           "type": "streak",
           "appId": 3,
-          "score": 0.8208032581481612,
+          "score": 0.820803258148,
           "parts": {
-            "recency": 0.8520081453704027,
-            "repeatDays": 0.5999999999999999,
+            "recency": 0.85200814537,
+            "repeatDays": 0.6,
             "duration": 1,
             "continuity": 1
           },
@@ -35400,10 +35400,10 @@
           "kind": "context",
           "type": "streak",
           "appId": 4,
-          "score": 0.7710160127922907,
+          "score": 0.771016012792,
           "parts": {
-            "recency": 0.7275400319807265,
-            "repeatDays": 0.5999999999999999,
+            "recency": 0.727540031981,
+            "repeatDays": 0.6,
             "duration": 1,
             "continuity": 1
           },
@@ -35423,10 +35423,10 @@
           "kind": "context",
           "type": "streak",
           "appId": 1,
-          "score": 0.7622025594387885,
+          "score": 0.762202559439,
           "parts": {
-            "recency": 0.7055063985969711,
-            "repeatDays": 0.5999999999999999,
+            "recency": 0.705506398597,
+            "repeatDays": 0.6,
             "duration": 1,
             "continuity": 1
           },
@@ -37981,10 +37981,10 @@
           "kind": "context",
           "type": "streak",
           "appId": 3,
-          "score": 0.8685180828332796,
+          "score": 0.868518082833,
           "parts": {
-            "recency": 0.9712952070831986,
-            "repeatDays": 0.5999999999999999,
+            "recency": 0.971295207083,
+            "repeatDays": 0.6,
             "duration": 1,
             "continuity": 1
           },
@@ -38004,10 +38004,10 @@
           "kind": "context",
           "type": "streak",
           "appId": 2,
-          "score": 0.8623448486536677,
+          "score": 0.862344848654,
           "parts": {
-            "recency": 0.955862121634169,
-            "repeatDays": 0.5999999999999999,
+            "recency": 0.955862121634,
+            "repeatDays": 0.6,
             "duration": 1,
             "continuity": 1
           },
@@ -38027,10 +38027,10 @@
           "kind": "context",
           "type": "streak",
           "appId": 1,
-          "score": 0.8505431092854384,
+          "score": 0.850543109285,
           "parts": {
-            "recency": 0.9263577732135958,
-            "repeatDays": 0.5999999999999999,
+            "recency": 0.926357773214,
+            "repeatDays": 0.6,
             "duration": 1,
             "continuity": 1
           },
@@ -41032,10 +41032,10 @@
           "kind": "context",
           "type": "streak",
           "appId": 2,
-          "score": 0.9217926631222533,
+          "score": 0.921792663122,
           "parts": {
-            "recency": 0.9544816578056328,
-            "repeatDays": 0.7999999999999999,
+            "recency": 0.954481657806,
+            "repeatDays": 0.8,
             "duration": 1,
             "continuity": 1
           },
@@ -41055,10 +41055,10 @@
           "kind": "context",
           "type": "streak",
           "appId": 3,
-          "score": 0.8299611748696025,
+          "score": 0.82996117487,
           "parts": {
-            "recency": 0.8749029371740059,
-            "repeatDays": 0.5999999999999999,
+            "recency": 0.874902937174,
+            "repeatDays": 0.6,
             "duration": 1,
             "continuity": 1
           },
@@ -41078,12 +41078,12 @@
           "kind": "context",
           "type": "streak",
           "appId": 1,
-          "score": 0.560488462835924,
+          "score": 0.560488462836,
           "parts": {
-            "recency": 0.5512040506083283,
-            "repeatDays": 0.39999999999999997,
-            "duration": 0.7667008796296296,
-            "continuity": 0.6666666666666666
+            "recency": 0.551204050608,
+            "repeatDays": 0.4,
+            "duration": 0.76670087963,
+            "continuity": 0.666666666667
           },
           "confidence": "medium",
           "evidence": [
@@ -44241,10 +44241,10 @@
           "kind": "context",
           "type": "streak",
           "appId": 1,
-          "score": 0.9400000000000002,
+          "score": 0.94,
           "parts": {
             "recency": 1,
-            "repeatDays": 0.7999999999999999,
+            "repeatDays": 0.8,
             "duration": 1,
             "continuity": 1
           },
@@ -44264,10 +44264,10 @@
           "kind": "context",
           "type": "streak",
           "appId": 2,
-          "score": 0.9386440878465911,
+          "score": 0.938644087847,
           "parts": {
-            "recency": 0.9966102196164774,
-            "repeatDays": 0.7999999999999999,
+            "recency": 0.996610219616,
+            "repeatDays": 0.8,
             "duration": 1,
             "continuity": 1
           },
@@ -44287,10 +44287,10 @@
           "kind": "context",
           "type": "streak",
           "appId": 4,
-          "score": 0.9315697669255794,
+          "score": 0.931569766926,
           "parts": {
-            "recency": 0.9789244173139481,
-            "repeatDays": 0.7999999999999999,
+            "recency": 0.978924417314,
+            "repeatDays": 0.8,
             "duration": 1,
             "continuity": 1
           },
@@ -44310,12 +44310,12 @@
           "kind": "context",
           "type": "streak",
           "appId": 3,
-          "score": 0.8133333333333335,
+          "score": 0.813333333333,
           "parts": {
             "recency": 1,
-            "repeatDays": 0.5999999999999999,
+            "repeatDays": 0.6,
             "duration": 1,
-            "continuity": 0.3333333333333333
+            "continuity": 0.333333333333
           },
           "confidence": "medium",
           "evidence": [
@@ -46643,10 +46643,10 @@
           "kind": "context",
           "type": "streak",
           "appId": 2,
-          "score": 0.7563994715160098,
+          "score": 0.756399471516,
           "parts": {
-            "recency": 0.6909986787900245,
-            "repeatDays": 0.5999999999999999,
+            "recency": 0.69099867879,
+            "repeatDays": 0.6,
             "duration": 1,
             "continuity": 1
           },
@@ -46666,12 +46666,12 @@
           "kind": "context",
           "type": "streak",
           "appId": 1,
-          "score": 0.7554890218156518,
+          "score": 0.755489021816,
           "parts": {
-            "recency": 0.9220558878724627,
-            "repeatDays": 0.39999999999999997,
+            "recency": 0.922055887872,
+            "repeatDays": 0.4,
             "duration": 1,
-            "continuity": 0.6666666666666666
+            "continuity": 0.666666666667
           },
           "confidence": "medium",
           "evidence": [
@@ -46689,12 +46689,12 @@
           "kind": "context",
           "type": "streak",
           "appId": 4,
-          "score": 0.5516071302014023,
+          "score": 0.551607130201,
           "parts": {
-            "recency": 0.5758234273553574,
-            "repeatDays": 0.39999999999999997,
-            "duration": 0.8397221296296297,
-            "continuity": 0.3333333333333333
+            "recency": 0.575823427355,
+            "repeatDays": 0.4,
+            "duration": 0.83972212963,
+            "continuity": 0.333333333333
           },
           "confidence": "medium",
           "evidence": [
@@ -49577,10 +49577,10 @@
           "kind": "context",
           "type": "streak",
           "appId": 3,
-          "score": 0.91641687839767,
+          "score": 0.916416878398,
           "parts": {
-            "recency": 0.9410421959941748,
-            "repeatDays": 0.7999999999999999,
+            "recency": 0.941042195994,
+            "repeatDays": 0.8,
             "duration": 1,
             "continuity": 1
           },
@@ -49600,10 +49600,10 @@
           "kind": "context",
           "type": "streak",
           "appId": 1,
-          "score": 0.885319922225253,
+          "score": 0.885319922225,
           "parts": {
-            "recency": 0.8632998055631322,
-            "repeatDays": 0.7999999999999999,
+            "recency": 0.863299805563,
+            "repeatDays": 0.8,
             "duration": 1,
             "continuity": 1
           },
@@ -49623,10 +49623,10 @@
           "kind": "context",
           "type": "streak",
           "appId": 2,
-          "score": 0.825319922225253,
+          "score": 0.825319922225,
           "parts": {
-            "recency": 0.8632998055631322,
-            "repeatDays": 0.5999999999999999,
+            "recency": 0.863299805563,
+            "repeatDays": 0.6,
             "duration": 1,
             "continuity": 1
           },
@@ -52148,10 +52148,10 @@
           "kind": "context",
           "type": "streak",
           "appId": 2,
-          "score": 0.8795733648395746,
+          "score": 0.87957336484,
           "parts": {
-            "recency": 0.8489334120989362,
-            "repeatDays": 0.7999999999999999,
+            "recency": 0.848933412099,
+            "repeatDays": 0.8,
             "duration": 1,
             "continuity": 1
           },
@@ -52171,10 +52171,10 @@
           "kind": "context",
           "type": "streak",
           "appId": 3,
-          "score": 0.8195733648395747,
+          "score": 0.81957336484,
           "parts": {
-            "recency": 0.8489334120989362,
-            "repeatDays": 0.5999999999999999,
+            "recency": 0.848933412099,
+            "repeatDays": 0.6,
             "duration": 1,
             "continuity": 1
           },
@@ -52194,12 +52194,12 @@
           "kind": "context",
           "type": "streak",
           "appId": 4,
-          "score": 0.7812839937822829,
+          "score": 0.781283993782,
           "parts": {
-            "recency": 0.8365433177890402,
-            "repeatDays": 0.5999999999999999,
+            "recency": 0.836543317789,
+            "repeatDays": 0.6,
             "duration": 1,
-            "continuity": 0.6666666666666666
+            "continuity": 0.666666666667
           },
           "confidence": "medium",
           "evidence": [
@@ -53805,12 +53805,12 @@
           "kind": "context",
           "type": "streak",
           "appId": 4,
-          "score": 0.6917501344657382,
+          "score": 0.691750134466,
           "parts": {
-            "recency": 0.9469630676458266,
-            "repeatDays": 0.39999999999999997,
-            "duration": 0.7981578703703703,
-            "continuity": 0.3333333333333333
+            "recency": 0.946963067646,
+            "repeatDays": 0.4,
+            "duration": 0.79815787037,
+            "continuity": 0.333333333333
           },
           "confidence": "medium",
           "evidence": [
@@ -53828,11 +53828,11 @@
           "kind": "context",
           "type": "recent",
           "appId": 1,
-          "score": 0.4902279823917776,
+          "score": 0.490227982392,
           "parts": {
-            "recency": 0.7422366226461105,
-            "repeatDays": 0.19999999999999998,
-            "duration": 0.6666666666666666,
+            "recency": 0.742236622646,
+            "repeatDays": 0.2,
+            "duration": 0.666666666667,
             "continuity": 0
           },
           "confidence": "medium",
@@ -53851,11 +53851,11 @@
           "kind": "context",
           "type": "recent",
           "appId": 2,
-          "score": 0.4744960727770449,
+          "score": 0.474496072777,
           "parts": {
-            "recency": 0.7029068486092788,
-            "repeatDays": 0.19999999999999998,
-            "duration": 0.6666666666666666,
+            "recency": 0.702906848609,
+            "repeatDays": 0.2,
+            "duration": 0.666666666667,
             "continuity": 0
           },
           "confidence": "medium",
