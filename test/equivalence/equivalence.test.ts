@@ -24,6 +24,6 @@ beforeAll(async () => {
 describe("equivalence with the recorded fixtures", () => {
   it.each(["checks", "streams", "scenarios", "stores", "engine"])("matches %s.json", (name) => {
     const file = `${name}.json`;
-    expect(recorded[file] === readFileSync(join(folder, file), "utf8")).toBe(true);
+    expect(recorded[file]).toBe(readFileSync(join(folder, file), "utf8"));
   });
 });

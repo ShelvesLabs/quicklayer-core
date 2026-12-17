@@ -41,12 +41,12 @@
             "type": "streak",
             "appId": 910001,
             "name": "Starfall Tactics",
-            "score": 0.7003922040908613,
+            "score": 0.700392204091,
             "parts": {
-              "recency": 0.8725082880049309,
-              "repeatDays": 0.6249999999999999,
-              "duration": 0.4861111111111111,
-              "continuity": 0.6666666666666666
+              "recency": 0.872508288005,
+              "repeatDays": 0.625,
+              "duration": 0.486111111111,
+              "continuity": 0.666666666667
             },
             "confidence": "high",
             "evidence": [
@@ -65,12 +65,12 @@
             "type": "streak",
             "appId": 910005,
             "name": "Hollow Lantern",
-            "score": 0.6681878822588068,
+            "score": 0.668187882259,
             "parts": {
-              "recency": 0.8544974834247946,
-              "repeatDays": 0.6249999999999999,
-              "duration": 0.3611111111111111,
-              "continuity": 0.6666666666666666
+              "recency": 0.854497483425,
+              "repeatDays": 0.625,
+              "duration": 0.361111111111,
+              "continuity": 0.666666666667
             },
             "confidence": "high",
             "evidence": [
@@ -89,12 +89,12 @@
             "type": "streak",
             "appId": 910002,
             "name": "Moss Valley",
-            "score": 0.6365927092453074,
+            "score": 0.636592709245,
             "parts": {
-              "recency": 0.8866206620021573,
-              "repeatDays": 0.6249999999999999,
-              "duration": 0.3055555555555556,
-              "continuity": 0.3333333333333333
+              "recency": 0.886620662002,
+              "repeatDays": 0.625,
+              "duration": 0.305555555556,
+              "continuity": 0.333333333333
             },
             "confidence": "high",
             "evidence": [
@@ -113,12 +113,12 @@
             "type": "streak",
             "appId": 910004,
             "name": "Pocket Raceway",
-            "score": 0.5488303495734633,
+            "score": 0.548830349573,
             "parts": {
-              "recency": 0.6324925406003249,
-              "repeatDays": 0.6249999999999999,
-              "duration": 0.20833333333333334,
-              "continuity": 0.6666666666666666
+              "recency": 0.6324925406,
+              "repeatDays": 0.625,
+              "duration": 0.208333333333,
+              "continuity": 0.666666666667
             },
             "confidence": "high",
             "evidence": [
@@ -137,11 +137,11 @@
             "type": "streak",
             "appId": 910003,
             "name": "Night Courier",
-            "score": 0.5239738374000609,
+            "score": 0.5239738374,
             "parts": {
-              "recency": 0.6578512601668188,
+              "recency": 0.657851260167,
               "repeatDays": 0.425,
-              "duration": 0.6666666666666666,
+              "duration": 0.666666666667,
               "continuity": 0
             },
             "confidence": "medium",
@@ -944,12 +944,12 @@
             "type": "streak",
             "appId": 910001,
             "name": "Starfall Tactics",
-            "score": 0.6987163056475879,
+            "score": 0.698716305648,
             "parts": {
-              "recency": 0.8683185418967474,
-              "repeatDays": 0.6249999999999999,
-              "duration": 0.4861111111111111,
-              "continuity": 0.6666666666666666
+              "recency": 0.868318541897,
+              "repeatDays": 0.625,
+              "duration": 0.486111111111,
+              "continuity": 0.666666666667
             },
             "confidence": "high",
             "evidence": [
@@ -968,12 +968,12 @@
             "type": "streak",
             "appId": 910005,
             "name": "Hollow Lantern",
-            "score": 0.6665465786495,
+            "score": 0.666546578649,
             "parts": {
-              "recency": 0.8503942244015275,
-              "repeatDays": 0.6249999999999999,
-              "duration": 0.3611111111111111,
-              "continuity": 0.6666666666666666
+              "recency": 0.850394224402,
+              "repeatDays": 0.625,
+              "duration": 0.361111111111,
+              "continuity": 0.666666666667
             },
             "confidence": "high",
             "evidence": [
@@ -992,12 +992,12 @@
             "type": "streak",
             "appId": 910002,
             "name": "Moss Valley",
-            "score": 0.6348897040043818,
+            "score": 0.634889704004,
             "parts": {
-              "recency": 0.8823631488998432,
-              "repeatDays": 0.6249999999999999,
-              "duration": 0.3055555555555556,
-              "continuity": 0.3333333333333333
+              "recency": 0.8823631489,
+              "repeatDays": 0.625,
+              "duration": 0.305555555556,
+              "continuity": 0.333333333333
             },
             "confidence": "high",
             "evidence": [
@@ -1016,12 +1016,12 @@
             "type": "streak",
             "appId": 910004,
             "name": "Pocket Raceway",
-            "score": 0.5476154691204674,
+            "score": 0.54761546912,
             "parts": {
-              "recency": 0.6294553394678352,
-              "repeatDays": 0.6249999999999999,
-              "duration": 0.20833333333333334,
-              "continuity": 0.6666666666666666
+              "recency": 0.629455339468,
+              "repeatDays": 0.625,
+              "duration": 0.208333333333,
+              "continuity": 0.666666666667
             },
             "confidence": "high",
             "evidence": [
@@ -1040,11 +1040,11 @@
             "type": "streak",
             "appId": 910003,
             "name": "Night Courier",
-            "score": 0.5227102483683281,
+            "score": 0.522710248368,
             "parts": {
-              "recency": 0.6546922875874867,
+              "recency": 0.654692287587,
               "repeatDays": 0.425,
-              "duration": 0.6666666666666666,
+              "duration": 0.666666666667,
               "continuity": 0
             },
             "confidence": "medium",
@@ -1869,11 +1869,11 @@
             "type": "streak",
             "appId": 910001,
             "name": "Starfall Tactics",
-            "score": 0.8109385278698101,
+            "score": 0.81093852787,
             "parts": {
-              "recency": 0.8683185418967474,
-              "repeatDays": 0.6249999999999999,
-              "duration": 0.8805555555555555,
+              "recency": 0.868318541897,
+              "repeatDays": 0.625,
+              "duration": 0.880555555556,
               "continuity": 1
             },
             "confidence": "high",
@@ -1893,11 +1893,11 @@
             "type": "streak",
             "appId": 910005,
             "name": "Hollow Lantern",
-            "score": 0.7721021342050556,
+            "score": 0.772102134205,
             "parts": {
-              "recency": 0.8503942244015275,
-              "repeatDays": 0.6249999999999999,
-              "duration": 0.7222222222222222,
+              "recency": 0.850394224402,
+              "repeatDays": 0.625,
+              "duration": 0.722222222222,
               "continuity": 1
             },
             "confidence": "high",
@@ -1917,11 +1917,11 @@
             "type": "streak",
             "appId": 910002,
             "name": "Moss Valley",
-            "score": 0.7626674817821596,
+            "score": 0.762667481782,
             "parts": {
-              "recency": 0.8823631488998432,
-              "repeatDays": 0.6249999999999999,
-              "duration": 0.6111111111111112,
+              "recency": 0.8823631489,
+              "repeatDays": 0.625,
+              "duration": 0.611111111111,
               "continuity": 1
             },
             "confidence": "high",
@@ -1941,12 +1941,12 @@
             "type": "streak",
             "appId": 910003,
             "name": "Night Courier",
-            "score": 0.6560435817016614,
+            "score": 0.656043581702,
             "parts": {
-              "recency": 0.6546922875874867,
+              "recency": 0.654692287587,
               "repeatDays": 0.425,
               "duration": 1,
-              "continuity": 0.6666666666666666
+              "continuity": 0.666666666667
             },
             "confidence": "high",
             "evidence": [
@@ -1965,11 +1965,11 @@
             "type": "streak",
             "appId": 910004,
             "name": "Pocket Raceway",
-            "score": 0.6226154691204674,
+            "score": 0.62261546912,
             "parts": {
-              "recency": 0.6294553394678352,
-              "repeatDays": 0.6249999999999999,
-              "duration": 0.4166666666666667,
+              "recency": 0.629455339468,
+              "repeatDays": 0.625,
+              "duration": 0.416666666667,
               "continuity": 1
             },
             "confidence": "high",
@@ -3031,11 +3031,11 @@
             "type": "streak",
             "appId": 910001,
             "name": "Starfall Tactics",
-            "score": 0.8109385278698101,
+            "score": 0.81093852787,
             "parts": {
-              "recency": 0.8683185418967474,
-              "repeatDays": 0.6249999999999999,
-              "duration": 0.8805555555555555,
+              "recency": 0.868318541897,
+              "repeatDays": 0.625,
+              "duration": 0.880555555556,
               "continuity": 1
             },
             "confidence": "high",
@@ -3055,11 +3055,11 @@
             "type": "streak",
             "appId": 910005,
             "name": "Hollow Lantern",
-            "score": 0.7721021342050556,
+            "score": 0.772102134205,
             "parts": {
-              "recency": 0.8503942244015275,
-              "repeatDays": 0.6249999999999999,
-              "duration": 0.7222222222222222,
+              "recency": 0.850394224402,
+              "repeatDays": 0.625,
+              "duration": 0.722222222222,
               "continuity": 1
             },
             "confidence": "high",
@@ -3079,11 +3079,11 @@
             "type": "streak",
             "appId": 910002,
             "name": "Moss Valley",
-            "score": 0.7626674817821596,
+            "score": 0.762667481782,
             "parts": {
-              "recency": 0.8823631488998432,
-              "repeatDays": 0.6249999999999999,
-              "duration": 0.6111111111111112,
+              "recency": 0.8823631489,
+              "repeatDays": 0.625,
+              "duration": 0.611111111111,
               "continuity": 1
             },
             "confidence": "high",
@@ -3103,12 +3103,12 @@
             "type": "streak",
             "appId": 910003,
             "name": "Night Courier",
-            "score": 0.6560435817016614,
+            "score": 0.656043581702,
             "parts": {
-              "recency": 0.6546922875874867,
+              "recency": 0.654692287587,
               "repeatDays": 0.425,
               "duration": 1,
-              "continuity": 0.6666666666666666
+              "continuity": 0.666666666667
             },
             "confidence": "high",
             "evidence": [
@@ -3127,11 +3127,11 @@
             "type": "streak",
             "appId": 910004,
             "name": "Pocket Raceway",
-            "score": 0.6226154691204674,
+            "score": 0.62261546912,
             "parts": {
-              "recency": 0.6294553394678352,
-              "repeatDays": 0.6249999999999999,
-              "duration": 0.4166666666666667,
+              "recency": 0.629455339468,
+              "repeatDays": 0.625,
+              "duration": 0.416666666667,
               "continuity": 1
             },
             "confidence": "high",
@@ -5044,12 +5044,12 @@
             "type": "streak",
             "appId": 910001,
             "name": "Starfall Tactics",
-            "score": 0.5570490371183131,
+            "score": 0.557049037118,
             "parts": {
-              "recency": 0.8634559261291159,
-              "repeatDays": 0.39999999999999997,
-              "duration": 0.2916666666666667,
-              "continuity": 0.3333333333333333
+              "recency": 0.863455926129,
+              "repeatDays": 0.4,
+              "duration": 0.291666666667,
+              "continuity": 0.333333333333
             },
             "confidence": "medium",
             "evidence": [
@@ -5387,12 +5387,12 @@
             "type": "streak",
             "appId": 910001,
             "name": "Starfall Tactics",
-            "score": 0.5553905262911624,
+            "score": 0.555390526291,
             "parts": {
-              "recency": 0.859309649061239,
-              "repeatDays": 0.39999999999999997,
-              "duration": 0.2916666666666667,
-              "continuity": 0.3333333333333333
+              "recency": 0.859309649061,
+              "repeatDays": 0.4,
+              "duration": 0.291666666667,
+              "continuity": 0.333333333333
             },
             "confidence": "medium",
             "evidence": [
@@ -5752,11 +5752,11 @@
             "type": "streak",
             "appId": 910001,
             "name": "Starfall Tactics",
-            "score": 0.8320496389809213,
+            "score": 0.832049638981,
             "parts": {
-              "recency": 0.8683185418967474,
+              "recency": 0.868318541897,
               "repeatDays": 0.825,
-              "duration": 0.6861111111111111,
+              "duration": 0.686111111111,
               "continuity": 1
             },
             "confidence": "high",
@@ -5776,12 +5776,12 @@
             "type": "streak",
             "appId": 910005,
             "name": "Hollow Lantern",
-            "score": 0.6665465786495,
+            "score": 0.666546578649,
             "parts": {
-              "recency": 0.8503942244015275,
-              "repeatDays": 0.6249999999999999,
-              "duration": 0.3611111111111111,
-              "continuity": 0.6666666666666666
+              "recency": 0.850394224402,
+              "repeatDays": 0.625,
+              "duration": 0.361111111111,
+              "continuity": 0.666666666667
             },
             "confidence": "high",
             "evidence": [
@@ -5800,12 +5800,12 @@
             "type": "streak",
             "appId": 910002,
             "name": "Moss Valley",
-            "score": 0.6348897040043818,
+            "score": 0.634889704004,
             "parts": {
-              "recency": 0.8823631488998432,
-              "repeatDays": 0.6249999999999999,
-              "duration": 0.3055555555555556,
-              "continuity": 0.3333333333333333
+              "recency": 0.8823631489,
+              "repeatDays": 0.625,
+              "duration": 0.305555555556,
+              "continuity": 0.333333333333
             },
             "confidence": "high",
             "evidence": [
@@ -5824,12 +5824,12 @@
             "type": "streak",
             "appId": 910004,
             "name": "Pocket Raceway",
-            "score": 0.5476154691204674,
+            "score": 0.54761546912,
             "parts": {
-              "recency": 0.6294553394678352,
-              "repeatDays": 0.6249999999999999,
-              "duration": 0.20833333333333334,
-              "continuity": 0.6666666666666666
+              "recency": 0.629455339468,
+              "repeatDays": 0.625,
+              "duration": 0.208333333333,
+              "continuity": 0.666666666667
             },
             "confidence": "high",
             "evidence": [
@@ -6390,11 +6390,11 @@
             "type": "streak",
             "appId": 910001,
             "name": "Starfall Tactics",
-            "score": 0.8320496389809213,
+            "score": 0.832049638981,
             "parts": {
-              "recency": 0.8683185418967474,
+              "recency": 0.868318541897,
               "repeatDays": 0.825,
-              "duration": 0.6861111111111111,
+              "duration": 0.686111111111,
               "continuity": 1
             },
             "confidence": "high",
@@ -6414,12 +6414,12 @@
             "type": "streak",
             "appId": 910005,
             "name": "Hollow Lantern",
-            "score": 0.6665465786495,
+            "score": 0.666546578649,
             "parts": {
-              "recency": 0.8503942244015275,
-              "repeatDays": 0.6249999999999999,
-              "duration": 0.3611111111111111,
-              "continuity": 0.6666666666666666
+              "recency": 0.850394224402,
+              "repeatDays": 0.625,
+              "duration": 0.361111111111,
+              "continuity": 0.666666666667
             },
             "confidence": "high",
             "evidence": [
@@ -6438,12 +6438,12 @@
             "type": "streak",
             "appId": 910002,
             "name": "Moss Valley",
-            "score": 0.6348897040043818,
+            "score": 0.634889704004,
             "parts": {
-              "recency": 0.8823631488998432,
-              "repeatDays": 0.6249999999999999,
-              "duration": 0.3055555555555556,
-              "continuity": 0.3333333333333333
+              "recency": 0.8823631489,
+              "repeatDays": 0.625,
+              "duration": 0.305555555556,
+              "continuity": 0.333333333333
             },
             "confidence": "high",
             "evidence": [
@@ -6462,12 +6462,12 @@
             "type": "streak",
             "appId": 910004,
             "name": "Pocket Raceway",
-            "score": 0.5476154691204674,
+            "score": 0.54761546912,
             "parts": {
-              "recency": 0.6294553394678352,
-              "repeatDays": 0.6249999999999999,
-              "duration": 0.20833333333333334,
-              "continuity": 0.6666666666666666
+              "recency": 0.629455339468,
+              "repeatDays": 0.625,
+              "duration": 0.208333333333,
+              "continuity": 0.666666666667
             },
             "confidence": "high",
             "evidence": [
@@ -6486,11 +6486,11 @@
             "type": "streak",
             "appId": 910003,
             "name": "Night Courier",
-            "score": 0.5227102483683281,
+            "score": 0.522710248368,
             "parts": {
-              "recency": 0.6546922875874867,
+              "recency": 0.654692287587,
               "repeatDays": 0.425,
-              "duration": 0.6666666666666666,
+              "duration": 0.666666666667,
               "continuity": 0
             },
             "confidence": "medium",
@@ -7851,12 +7851,12 @@
             "type": "streak",
             "appId": 910001,
             "name": "Starfall Tactics",
-            "score": 0.6987163056475879,
+            "score": 0.698716305648,
             "parts": {
-              "recency": 0.8683185418967474,
-              "repeatDays": 0.6249999999999999,
-              "duration": 0.4861111111111111,
-              "continuity": 0.6666666666666666
+              "recency": 0.868318541897,
+              "repeatDays": 0.625,
+              "duration": 0.486111111111,
+              "continuity": 0.666666666667
             },
             "confidence": "high",
             "evidence": [
@@ -7875,12 +7875,12 @@
             "type": "streak",
             "appId": 910005,
             "name": "Hollow Lantern",
-            "score": 0.6665465786495,
+            "score": 0.666546578649,
             "parts": {
-              "recency": 0.8503942244015275,
-              "repeatDays": 0.6249999999999999,
-              "duration": 0.3611111111111111,
-              "continuity": 0.6666666666666666
+              "recency": 0.850394224402,
+              "repeatDays": 0.625,
+              "duration": 0.361111111111,
+              "continuity": 0.666666666667
             },
             "confidence": "high",
             "evidence": [
@@ -7899,12 +7899,12 @@
             "type": "streak",
             "appId": 910002,
             "name": "Moss Valley",
-            "score": 0.6348897040043818,
+            "score": 0.634889704004,
             "parts": {
-              "recency": 0.8823631488998432,
-              "repeatDays": 0.6249999999999999,
-              "duration": 0.3055555555555556,
-              "continuity": 0.3333333333333333
+              "recency": 0.8823631489,
+              "repeatDays": 0.625,
+              "duration": 0.305555555556,
+              "continuity": 0.333333333333
             },
             "confidence": "high",
             "evidence": [
@@ -7923,12 +7923,12 @@
             "type": "streak",
             "appId": 910004,
             "name": "Pocket Raceway",
-            "score": 0.5476154691204674,
+            "score": 0.54761546912,
             "parts": {
-              "recency": 0.6294553394678352,
-              "repeatDays": 0.6249999999999999,
-              "duration": 0.20833333333333334,
-              "continuity": 0.6666666666666666
+              "recency": 0.629455339468,
+              "repeatDays": 0.625,
+              "duration": 0.208333333333,
+              "continuity": 0.666666666667
             },
             "confidence": "high",
             "evidence": [
@@ -7947,11 +7947,11 @@
             "type": "streak",
             "appId": 910003,
             "name": "Night Courier",
-            "score": 0.5227102483683281,
+            "score": 0.522710248368,
             "parts": {
-              "recency": 0.6546922875874867,
+              "recency": 0.654692287587,
               "repeatDays": 0.425,
-              "duration": 0.6666666666666666,
+              "duration": 0.666666666667,
               "continuity": 0
             },
             "confidence": "medium",
@@ -8302,12 +8302,12 @@
             "type": "streak",
             "appId": 910001,
             "name": "Starfall Tactics",
-            "score": 0.6987163056475879,
+            "score": 0.698716305648,
             "parts": {
-              "recency": 0.8683185418967474,
-              "repeatDays": 0.6249999999999999,
-              "duration": 0.4861111111111111,
-              "continuity": 0.6666666666666666
+              "recency": 0.868318541897,
+              "repeatDays": 0.625,
+              "duration": 0.486111111111,
+              "continuity": 0.666666666667
             },
             "confidence": "high",
             "evidence": [
@@ -8326,12 +8326,12 @@
             "type": "streak",
             "appId": 910005,
             "name": "Hollow Lantern",
-            "score": 0.6665465786495,
+            "score": 0.666546578649,
             "parts": {
-              "recency": 0.8503942244015275,
-              "repeatDays": 0.6249999999999999,
-              "duration": 0.3611111111111111,
-              "continuity": 0.6666666666666666
+              "recency": 0.850394224402,
+              "repeatDays": 0.625,
+              "duration": 0.361111111111,
+              "continuity": 0.666666666667
             },
             "confidence": "high",
             "evidence": [
@@ -8350,12 +8350,12 @@
             "type": "streak",
             "appId": 910002,
             "name": "Moss Valley",
-            "score": 0.6348897040043818,
+            "score": 0.634889704004,
             "parts": {
-              "recency": 0.8823631488998432,
-              "repeatDays": 0.6249999999999999,
-              "duration": 0.3055555555555556,
-              "continuity": 0.3333333333333333
+              "recency": 0.8823631489,
+              "repeatDays": 0.625,
+              "duration": 0.305555555556,
+              "continuity": 0.333333333333
             },
             "confidence": "high",
             "evidence": [
@@ -8374,12 +8374,12 @@
             "type": "streak",
             "appId": 910004,
             "name": "Pocket Raceway",
-            "score": 0.5476154691204674,
+            "score": 0.54761546912,
             "parts": {
-              "recency": 0.6294553394678352,
-              "repeatDays": 0.6249999999999999,
-              "duration": 0.20833333333333334,
-              "continuity": 0.6666666666666666
+              "recency": 0.629455339468,
+              "repeatDays": 0.625,
+              "duration": 0.208333333333,
+              "continuity": 0.666666666667
             },
             "confidence": "high",
             "evidence": [
@@ -8398,11 +8398,11 @@
             "type": "streak",
             "appId": 910003,
             "name": "Night Courier",
-            "score": 0.5227102483683281,
+            "score": 0.522710248368,
             "parts": {
-              "recency": 0.6546922875874867,
+              "recency": 0.654692287587,
               "repeatDays": 0.425,
-              "duration": 0.6666666666666666,
+              "duration": 0.666666666667,
               "continuity": 0
             },
             "confidence": "medium",
@@ -9164,11 +9164,11 @@
             "type": "recent",
             "appId": 910003,
             "name": "Night Courier",
-            "score": 0.3690072867034113,
+            "score": 0.369007286703,
             "parts": {
-              "recency": 0.6891848834251949,
-              "repeatDays": 0.19999999999999998,
-              "duration": 0.16666666666666666,
+              "recency": 0.689184883425,
+              "repeatDays": 0.2,
+              "duration": 0.166666666667,
               "continuity": 0
             },
             "confidence": "medium",
@@ -9547,11 +9547,11 @@
             "type": "recent",
             "appId": 910003,
             "name": "Night Courier",
-            "score": 0.3676835126039115,
+            "score": 0.367683512604,
             "parts": {
-              "recency": 0.6858754481764454,
-              "repeatDays": 0.19999999999999998,
-              "duration": 0.16666666666666666,
+              "recency": 0.685875448176,
+              "repeatDays": 0.2,
+              "duration": 0.166666666667,
               "continuity": 0
             },
             "confidence": "medium",
@@ -9947,12 +9947,12 @@
             "type": "streak",
             "appId": 910001,
             "name": "Starfall Tactics",
-            "score": 0.6987163056475879,
+            "score": 0.698716305648,
             "parts": {
-              "recency": 0.8683185418967474,
-              "repeatDays": 0.6249999999999999,
-              "duration": 0.4861111111111111,
-              "continuity": 0.6666666666666666
+              "recency": 0.868318541897,
+              "repeatDays": 0.625,
+              "duration": 0.486111111111,
+              "continuity": 0.666666666667
             },
             "confidence": "high",
             "evidence": [
@@ -9971,12 +9971,12 @@
             "type": "streak",
             "appId": 910002,
             "name": "Moss Valley",
-            "score": 0.6860008151154929,
+            "score": 0.686000815115,
             "parts": {
-              "recency": 0.8823631488998432,
-              "repeatDays": 0.6249999999999999,
-              "duration": 0.39444444444444443,
-              "continuity": 0.6666666666666666
+              "recency": 0.8823631489,
+              "repeatDays": 0.625,
+              "duration": 0.394444444444,
+              "continuity": 0.666666666667
             },
             "confidence": "high",
             "evidence": [
@@ -9995,12 +9995,12 @@
             "type": "streak",
             "appId": 910005,
             "name": "Hollow Lantern",
-            "score": 0.6665465786495,
+            "score": 0.666546578649,
             "parts": {
-              "recency": 0.8503942244015275,
-              "repeatDays": 0.6249999999999999,
-              "duration": 0.3611111111111111,
-              "continuity": 0.6666666666666666
+              "recency": 0.850394224402,
+              "repeatDays": 0.625,
+              "duration": 0.361111111111,
+              "continuity": 0.666666666667
             },
             "confidence": "high",
             "evidence": [
@@ -10019,12 +10019,12 @@
             "type": "streak",
             "appId": 910003,
             "name": "Night Courier",
-            "score": 0.6018501792705783,
+            "score": 0.601850179271,
             "parts": {
-              "recency": 0.6858754481764454,
+              "recency": 0.685875448176,
               "repeatDays": 0.425,
-              "duration": 0.8333333333333334,
-              "continuity": 0.3333333333333333
+              "duration": 0.833333333333,
+              "continuity": 0.333333333333
             },
             "confidence": "high",
             "evidence": [
@@ -10043,12 +10043,12 @@
             "type": "streak",
             "appId": 910004,
             "name": "Pocket Raceway",
-            "score": 0.5476154691204674,
+            "score": 0.54761546912,
             "parts": {
-              "recency": 0.6294553394678352,
-              "repeatDays": 0.6249999999999999,
-              "duration": 0.20833333333333334,
-              "continuity": 0.6666666666666666
+              "recency": 0.629455339468,
+              "repeatDays": 0.625,
+              "duration": 0.208333333333,
+              "continuity": 0.666666666667
             },
             "confidence": "high",
             "evidence": [
@@ -10660,12 +10660,12 @@
             "type": "streak",
             "appId": 910001,
             "name": "Starfall Tactics",
-            "score": 0.6987163056475879,
+            "score": 0.698716305648,
             "parts": {
-              "recency": 0.8683185418967474,
-              "repeatDays": 0.6249999999999999,
-              "duration": 0.4861111111111111,
-              "continuity": 0.6666666666666666
+              "recency": 0.868318541897,
+              "repeatDays": 0.625,
+              "duration": 0.486111111111,
+              "continuity": 0.666666666667
             },
             "confidence": "high",
             "evidence": [
@@ -10684,12 +10684,12 @@
             "type": "streak",
             "appId": 910002,
             "name": "Moss Valley",
-            "score": 0.6860008151154929,
+            "score": 0.686000815115,
             "parts": {
-              "recency": 0.8823631488998432,
-              "repeatDays": 0.6249999999999999,
-              "duration": 0.39444444444444443,
-              "continuity": 0.6666666666666666
+              "recency": 0.8823631489,
+              "repeatDays": 0.625,
+              "duration": 0.394444444444,
+              "continuity": 0.666666666667
             },
             "confidence": "high",
             "evidence": [
@@ -10708,12 +10708,12 @@
             "type": "streak",
             "appId": 910005,
             "name": "Hollow Lantern",
-            "score": 0.6665465786495,
+            "score": 0.666546578649,
             "parts": {
-              "recency": 0.8503942244015275,
-              "repeatDays": 0.6249999999999999,
-              "duration": 0.3611111111111111,
-              "continuity": 0.6666666666666666
+              "recency": 0.850394224402,
+              "repeatDays": 0.625,
+              "duration": 0.361111111111,
+              "continuity": 0.666666666667
             },
             "confidence": "high",
             "evidence": [
@@ -10732,12 +10732,12 @@
             "type": "streak",
             "appId": 910003,
             "name": "Night Courier",
-            "score": 0.6018501792705783,
+            "score": 0.601850179271,
             "parts": {
-              "recency": 0.6858754481764454,
+              "recency": 0.685875448176,
               "repeatDays": 0.425,
-              "duration": 0.8333333333333334,
-              "continuity": 0.3333333333333333
+              "duration": 0.833333333333,
+              "continuity": 0.333333333333
             },
             "confidence": "high",
             "evidence": [
@@ -10756,12 +10756,12 @@
             "type": "streak",
             "appId": 910004,
             "name": "Pocket Raceway",
-            "score": 0.5476154691204674,
+            "score": 0.54761546912,
             "parts": {
-              "recency": 0.6294553394678352,
-              "repeatDays": 0.6249999999999999,
-              "duration": 0.20833333333333334,
-              "continuity": 0.6666666666666666
+              "recency": 0.629455339468,
+              "repeatDays": 0.625,
+              "duration": 0.208333333333,
+              "continuity": 0.666666666667
             },
             "confidence": "high",
             "evidence": [
@@ -11864,12 +11864,12 @@
             "type": "streak",
             "appId": 910002,
             "name": "Moss Valley",
-            "score": 0.5304784888814215,
+            "score": 0.530478488881,
             "parts": {
-              "recency": 0.7692517777591089,
-              "repeatDays": 0.39999999999999997,
-              "duration": 0.3472222222222222,
-              "continuity": 0.3333333333333333
+              "recency": 0.769251777759,
+              "repeatDays": 0.4,
+              "duration": 0.347222222222,
+              "continuity": 0.333333333333
             },
             "confidence": "medium",
             "evidence": [
@@ -12093,12 +12093,12 @@
             "type": "streak",
             "appId": 910002,
             "name": "Moss Valley",
-            "score": 0.5290009237114909,
+            "score": 0.529000923711,
             "parts": {
-              "recency": 0.7655578648342826,
-              "repeatDays": 0.39999999999999997,
-              "duration": 0.3472222222222222,
-              "continuity": 0.3333333333333333
+              "recency": 0.765557864834,
+              "repeatDays": 0.4,
+              "duration": 0.347222222222,
+              "continuity": 0.333333333333
             },
             "confidence": "medium",
             "evidence": [
@@ -12339,11 +12339,11 @@
             "type": "streak",
             "appId": 910002,
             "name": "Moss Valley",
-            "score": 0.8237785928932708,
+            "score": 0.823778592893,
             "parts": {
-              "recency": 0.8823631488998432,
+              "recency": 0.8823631489,
               "repeatDays": 0.825,
-              "duration": 0.6166666666666667,
+              "duration": 0.616666666667,
               "continuity": 1
             },
             "confidence": "high",
@@ -12363,12 +12363,12 @@
             "type": "streak",
             "appId": 910001,
             "name": "Starfall Tactics",
-            "score": 0.6987163056475879,
+            "score": 0.698716305648,
             "parts": {
-              "recency": 0.8683185418967474,
-              "repeatDays": 0.6249999999999999,
-              "duration": 0.4861111111111111,
-              "continuity": 0.6666666666666666
+              "recency": 0.868318541897,
+              "repeatDays": 0.625,
+              "duration": 0.486111111111,
+              "continuity": 0.666666666667
             },
             "confidence": "high",
             "evidence": [
@@ -12387,12 +12387,12 @@
             "type": "streak",
             "appId": 910005,
             "name": "Hollow Lantern",
-            "score": 0.6665465786495,
+            "score": 0.666546578649,
             "parts": {
-              "recency": 0.8503942244015275,
-              "repeatDays": 0.6249999999999999,
-              "duration": 0.3611111111111111,
-              "continuity": 0.6666666666666666
+              "recency": 0.850394224402,
+              "repeatDays": 0.625,
+              "duration": 0.361111111111,
+              "continuity": 0.666666666667
             },
             "confidence": "high",
             "evidence": [
@@ -12411,12 +12411,12 @@
             "type": "streak",
             "appId": 910004,
             "name": "Pocket Raceway",
-            "score": 0.5476154691204674,
+            "score": 0.54761546912,
             "parts": {
-              "recency": 0.6294553394678352,
-              "repeatDays": 0.6249999999999999,
-              "duration": 0.20833333333333334,
-              "continuity": 0.6666666666666666
+              "recency": 0.629455339468,
+              "repeatDays": 0.625,
+              "duration": 0.208333333333,
+              "continuity": 0.666666666667
             },
             "confidence": "high",
             "evidence": [
@@ -12435,11 +12435,11 @@
             "type": "streak",
             "appId": 910003,
             "name": "Night Courier",
-            "score": 0.5227102483683281,
+            "score": 0.522710248368,
             "parts": {
-              "recency": 0.6546922875874867,
+              "recency": 0.654692287587,
               "repeatDays": 0.425,
-              "duration": 0.6666666666666666,
+              "duration": 0.666666666667,
               "continuity": 0
             },
             "confidence": "medium",
@@ -12905,11 +12905,11 @@
             "type": "streak",
             "appId": 910002,
             "name": "Moss Valley",
-            "score": 0.8237785928932708,
+            "score": 0.823778592893,
             "parts": {
-              "recency": 0.8823631488998432,
+              "recency": 0.8823631489,
               "repeatDays": 0.825,
-              "duration": 0.6166666666666667,
+              "duration": 0.616666666667,
               "continuity": 1
             },
             "confidence": "high",
@@ -12929,12 +12929,12 @@
             "type": "streak",
             "appId": 910001,
             "name": "Starfall Tactics",
-            "score": 0.6987163056475879,
+            "score": 0.698716305648,
             "parts": {
-              "recency": 0.8683185418967474,
-              "repeatDays": 0.6249999999999999,
-              "duration": 0.4861111111111111,
-              "continuity": 0.6666666666666666
+              "recency": 0.868318541897,
+              "repeatDays": 0.625,
+              "duration": 0.486111111111,
+              "continuity": 0.666666666667
             },
             "confidence": "high",
             "evidence": [
@@ -12953,12 +12953,12 @@
             "type": "streak",
             "appId": 910005,
             "name": "Hollow Lantern",
-            "score": 0.6665465786495,
+            "score": 0.666546578649,
             "parts": {
-              "recency": 0.8503942244015275,
-              "repeatDays": 0.6249999999999999,
-              "duration": 0.3611111111111111,
-              "continuity": 0.6666666666666666
+              "recency": 0.850394224402,
+              "repeatDays": 0.625,
+              "duration": 0.361111111111,
+              "continuity": 0.666666666667
             },
             "confidence": "high",
             "evidence": [
@@ -12977,12 +12977,12 @@
             "type": "streak",
             "appId": 910004,
             "name": "Pocket Raceway",
-            "score": 0.5476154691204674,
+            "score": 0.54761546912,
             "parts": {
-              "recency": 0.6294553394678352,
-              "repeatDays": 0.6249999999999999,
-              "duration": 0.20833333333333334,
-              "continuity": 0.6666666666666666
+              "recency": 0.629455339468,
+              "repeatDays": 0.625,
+              "duration": 0.208333333333,
+              "continuity": 0.666666666667
             },
             "confidence": "high",
             "evidence": [
@@ -13001,11 +13001,11 @@
             "type": "streak",
             "appId": 910003,
             "name": "Night Courier",
-            "score": 0.5227102483683281,
+            "score": 0.522710248368,
             "parts": {
-              "recency": 0.6546922875874867,
+              "recency": 0.654692287587,
               "repeatDays": 0.425,
-              "duration": 0.6666666666666666,
+              "duration": 0.666666666667,
               "continuity": 0
             },
             "confidence": "medium",
@@ -14329,12 +14329,12 @@
             "type": "streak",
             "appId": 910001,
             "name": "Starfall Tactics",
-            "score": 0.6987163056475879,
+            "score": 0.698716305648,
             "parts": {
-              "recency": 0.8683185418967474,
-              "repeatDays": 0.6249999999999999,
-              "duration": 0.4861111111111111,
-              "continuity": 0.6666666666666666
+              "recency": 0.868318541897,
+              "repeatDays": 0.625,
+              "duration": 0.486111111111,
+              "continuity": 0.666666666667
             },
             "confidence": "high",
             "evidence": [
@@ -14353,12 +14353,12 @@
             "type": "streak",
             "appId": 910005,
             "name": "Hollow Lantern",
-            "score": 0.6665465786495,
+            "score": 0.666546578649,
             "parts": {
-              "recency": 0.8503942244015275,
-              "repeatDays": 0.6249999999999999,
-              "duration": 0.3611111111111111,
-              "continuity": 0.6666666666666666
+              "recency": 0.850394224402,
+              "repeatDays": 0.625,
+              "duration": 0.361111111111,
+              "continuity": 0.666666666667
             },
             "confidence": "high",
             "evidence": [
@@ -14377,12 +14377,12 @@
             "type": "streak",
             "appId": 910002,
             "name": "Moss Valley",
-            "score": 0.6348897040043818,
+            "score": 0.634889704004,
             "parts": {
-              "recency": 0.8823631488998432,
-              "repeatDays": 0.6249999999999999,
-              "duration": 0.3055555555555556,
-              "continuity": 0.3333333333333333
+              "recency": 0.8823631489,
+              "repeatDays": 0.625,
+              "duration": 0.305555555556,
+              "continuity": 0.333333333333
             },
             "confidence": "high",
             "evidence": [
@@ -14401,12 +14401,12 @@
             "type": "streak",
             "appId": 910003,
             "name": "Night Courier",
-            "score": 0.5788213594794391,
+            "score": 0.578821359479,
             "parts": {
-              "recency": 0.6546922875874867,
-              "repeatDays": 0.6249999999999999,
-              "duration": 0.48055555555555557,
-              "continuity": 0.3333333333333333
+              "recency": 0.654692287587,
+              "repeatDays": 0.625,
+              "duration": 0.480555555556,
+              "continuity": 0.333333333333
             },
             "confidence": "high",
             "evidence": [
@@ -14425,12 +14425,12 @@
             "type": "streak",
             "appId": 910004,
             "name": "Pocket Raceway",
-            "score": 0.5476154691204674,
+            "score": 0.54761546912,
             "parts": {
-              "recency": 0.6294553394678352,
-              "repeatDays": 0.6249999999999999,
-              "duration": 0.20833333333333334,
-              "continuity": 0.6666666666666666
+              "recency": 0.629455339468,
+              "repeatDays": 0.625,
+              "duration": 0.208333333333,
+              "continuity": 0.666666666667
             },
             "confidence": "high",
             "evidence": [
@@ -14932,12 +14932,12 @@
             "type": "streak",
             "appId": 910001,
             "name": "Starfall Tactics",
-            "score": 0.6987163056475879,
+            "score": 0.698716305648,
             "parts": {
-              "recency": 0.8683185418967474,
-              "repeatDays": 0.6249999999999999,
-              "duration": 0.4861111111111111,
-              "continuity": 0.6666666666666666
+              "recency": 0.868318541897,
+              "repeatDays": 0.625,
+              "duration": 0.486111111111,
+              "continuity": 0.666666666667
             },
             "confidence": "high",
             "evidence": [
@@ -14956,12 +14956,12 @@
             "type": "streak",
             "appId": 910005,
             "name": "Hollow Lantern",
-            "score": 0.6665465786495,
+            "score": 0.666546578649,
             "parts": {
-              "recency": 0.8503942244015275,
-              "repeatDays": 0.6249999999999999,
-              "duration": 0.3611111111111111,
-              "continuity": 0.6666666666666666
+              "recency": 0.850394224402,
+              "repeatDays": 0.625,
+              "duration": 0.361111111111,
+              "continuity": 0.666666666667
             },
             "confidence": "high",
             "evidence": [
@@ -14980,12 +14980,12 @@
             "type": "streak",
             "appId": 910002,
             "name": "Moss Valley",
-            "score": 0.6348897040043818,
+            "score": 0.634889704004,
             "parts": {
-              "recency": 0.8823631488998432,
-              "repeatDays": 0.6249999999999999,
-              "duration": 0.3055555555555556,
-              "continuity": 0.3333333333333333
+              "recency": 0.8823631489,
+              "repeatDays": 0.625,
+              "duration": 0.305555555556,
+              "continuity": 0.333333333333
             },
             "confidence": "high",
             "evidence": [
@@ -15004,12 +15004,12 @@
             "type": "streak",
             "appId": 910003,
             "name": "Night Courier",
-            "score": 0.5788213594794391,
+            "score": 0.578821359479,
             "parts": {
-              "recency": 0.6546922875874867,
-              "repeatDays": 0.6249999999999999,
-              "duration": 0.48055555555555557,
-              "continuity": 0.3333333333333333
+              "recency": 0.654692287587,
+              "repeatDays": 0.625,
+              "duration": 0.480555555556,
+              "continuity": 0.333333333333
             },
             "confidence": "high",
             "evidence": [
@@ -15028,12 +15028,12 @@
             "type": "streak",
             "appId": 910004,
             "name": "Pocket Raceway",
-            "score": 0.5476154691204674,
+            "score": 0.54761546912,
             "parts": {
-              "recency": 0.6294553394678352,
-              "repeatDays": 0.6249999999999999,
-              "duration": 0.20833333333333334,
-              "continuity": 0.6666666666666666
+              "recency": 0.629455339468,
+              "repeatDays": 0.625,
+              "duration": 0.208333333333,
+              "continuity": 0.666666666667
             },
             "confidence": "high",
             "evidence": [
@@ -15994,11 +15994,11 @@
             "type": "streak",
             "appId": 910001,
             "name": "Starfall Tactics",
-            "score": 0.8306699818686392,
+            "score": 0.830669981869,
             "parts": {
-              "recency": 0.8725082880049309,
-              "repeatDays": 0.7999999999999999,
-              "duration": 0.7083333333333334,
+              "recency": 0.872508288005,
+              "repeatDays": 0.8,
+              "duration": 0.708333333333,
               "continuity": 1
             },
             "confidence": "high",
@@ -16018,11 +16018,11 @@
             "type": "streak",
             "appId": 910002,
             "name": "Moss Valley",
-            "score": 0.5182593759119741,
+            "score": 0.518259375912,
             "parts": {
-              "recency": 0.8866206620021573,
+              "recency": 0.886620662002,
               "repeatDays": 0.425,
-              "duration": 0.18055555555555555,
+              "duration": 0.180555555556,
               "continuity": 0
             },
             "confidence": "medium",
@@ -16616,11 +16616,11 @@
             "type": "streak",
             "appId": 910001,
             "name": "Starfall Tactics",
-            "score": 0.8289940834253657,
+            "score": 0.828994083425,
             "parts": {
-              "recency": 0.8683185418967474,
-              "repeatDays": 0.7999999999999999,
-              "duration": 0.7083333333333334,
+              "recency": 0.868318541897,
+              "repeatDays": 0.8,
+              "duration": 0.708333333333,
               "continuity": 1
             },
             "confidence": "high",
@@ -16640,11 +16640,11 @@
             "type": "streak",
             "appId": 910002,
             "name": "Moss Valley",
-            "score": 0.5165563706710485,
+            "score": 0.516556370671,
             "parts": {
-              "recency": 0.8823631488998432,
+              "recency": 0.8823631489,
               "repeatDays": 0.425,
-              "duration": 0.18055555555555555,
+              "duration": 0.180555555556,
               "continuity": 0
             },
             "confidence": "medium",
@@ -17260,9 +17260,9 @@
             "type": "streak",
             "appId": 910001,
             "name": "Starfall Tactics",
-            "score": 0.9098274167586992,
+            "score": 0.909827416759,
             "parts": {
-              "recency": 0.8683185418967474,
+              "recency": 0.868318541897,
               "repeatDays": 0.875,
               "duration": 1,
               "continuity": 1
@@ -17284,11 +17284,11 @@
             "type": "streak",
             "appId": 910002,
             "name": "Moss Valley",
-            "score": 0.7451674817821596,
+            "score": 0.745167481782,
             "parts": {
-              "recency": 0.8823631488998432,
-              "repeatDays": 0.6499999999999999,
-              "duration": 0.4861111111111111,
+              "recency": 0.8823631489,
+              "repeatDays": 0.65,
+              "duration": 0.486111111111,
               "continuity": 1
             },
             "confidence": "high",
@@ -17308,12 +17308,12 @@
             "type": "streak",
             "appId": 910005,
             "name": "Hollow Lantern",
-            "score": 0.6740465786494999,
+            "score": 0.674046578649,
             "parts": {
-              "recency": 0.8503942244015275,
-              "repeatDays": 0.6499999999999999,
-              "duration": 0.3611111111111111,
-              "continuity": 0.6666666666666666
+              "recency": 0.850394224402,
+              "repeatDays": 0.65,
+              "duration": 0.361111111111,
+              "continuity": 0.666666666667
             },
             "confidence": "high",
             "evidence": [
@@ -17332,12 +17332,12 @@
             "type": "streak",
             "appId": 910003,
             "name": "Night Courier",
-            "score": 0.6060435817016614,
+            "score": 0.606043581702,
             "parts": {
-              "recency": 0.6546922875874867,
+              "recency": 0.654692287587,
               "repeatDays": 0.425,
-              "duration": 0.9166666666666666,
-              "continuity": 0.3333333333333333
+              "duration": 0.916666666667,
+              "continuity": 0.333333333333
             },
             "confidence": "high",
             "evidence": [
@@ -17356,12 +17356,12 @@
             "type": "streak",
             "appId": 910004,
             "name": "Pocket Raceway",
-            "score": 0.5476154691204674,
+            "score": 0.54761546912,
             "parts": {
-              "recency": 0.6294553394678352,
-              "repeatDays": 0.6249999999999999,
-              "duration": 0.20833333333333334,
-              "continuity": 0.6666666666666666
+              "recency": 0.629455339468,
+              "repeatDays": 0.625,
+              "duration": 0.208333333333,
+              "continuity": 0.666666666667
             },
             "confidence": "high",
             "evidence": [
@@ -18296,9 +18296,9 @@
             "type": "streak",
             "appId": 910001,
             "name": "Starfall Tactics",
-            "score": 0.9098274167586992,
+            "score": 0.909827416759,
             "parts": {
-              "recency": 0.8683185418967474,
+              "recency": 0.868318541897,
               "repeatDays": 0.875,
               "duration": 1,
               "continuity": 1
@@ -18320,11 +18320,11 @@
             "type": "streak",
             "appId": 910002,
             "name": "Moss Valley",
-            "score": 0.7451674817821596,
+            "score": 0.745167481782,
             "parts": {
-              "recency": 0.8823631488998432,
-              "repeatDays": 0.6499999999999999,
-              "duration": 0.4861111111111111,
+              "recency": 0.8823631489,
+              "repeatDays": 0.65,
+              "duration": 0.486111111111,
               "continuity": 1
             },
             "confidence": "high",
@@ -18344,12 +18344,12 @@
             "type": "streak",
             "appId": 910005,
             "name": "Hollow Lantern",
-            "score": 0.6740465786494999,
+            "score": 0.674046578649,
             "parts": {
-              "recency": 0.8503942244015275,
-              "repeatDays": 0.6499999999999999,
-              "duration": 0.3611111111111111,
-              "continuity": 0.6666666666666666
+              "recency": 0.850394224402,
+              "repeatDays": 0.65,
+              "duration": 0.361111111111,
+              "continuity": 0.666666666667
             },
             "confidence": "high",
             "evidence": [
@@ -18368,12 +18368,12 @@
             "type": "streak",
             "appId": 910003,
             "name": "Night Courier",
-            "score": 0.6060435817016614,
+            "score": 0.606043581702,
             "parts": {
-              "recency": 0.6546922875874867,
+              "recency": 0.654692287587,
               "repeatDays": 0.425,
-              "duration": 0.9166666666666666,
-              "continuity": 0.3333333333333333
+              "duration": 0.916666666667,
+              "continuity": 0.333333333333
             },
             "confidence": "high",
             "evidence": [
@@ -18392,12 +18392,12 @@
             "type": "streak",
             "appId": 910004,
             "name": "Pocket Raceway",
-            "score": 0.5476154691204674,
+            "score": 0.54761546912,
             "parts": {
-              "recency": 0.6294553394678352,
-              "repeatDays": 0.6249999999999999,
-              "duration": 0.20833333333333334,
-              "continuity": 0.6666666666666666
+              "recency": 0.629455339468,
+              "repeatDays": 0.625,
+              "duration": 0.208333333333,
+              "continuity": 0.666666666667
             },
             "confidence": "high",
             "evidence": [
