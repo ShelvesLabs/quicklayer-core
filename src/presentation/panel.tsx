@@ -40,11 +40,12 @@ import { CARD_MODES, type CardMode, type Display } from "./display";
 import { useFileDialog } from "./file-dialog";
 import type { HistoryFiles } from "./files";
 import { HiddenGames } from "./hidden-games";
-import { useStore } from "./hooks";
+import { useSettingsValues, useStore } from "./hooks";
 import type { GameNames } from "./names";
 import type { CardsReload } from "./overlay-root";
 import { OpenFileIcon, SaveFileIcon } from "./panel-icons";
-import { Section } from "./sections";
+import { changedSwitches, Section } from "./sections";
+import { IN } from "./theme";
 
 type Translate = TranslateOf<PresentationKey>;
 
@@ -92,6 +93,13 @@ const MODE_FIELD = "cardMode";
 /** The attribute that marks the element drawing one declared field. */
 const SETTING_MARKER = "data-sh-setting";
 
+// The choice shares the Cards header with the title, its count and the chevron; where they do not
+// all fit beside it, it takes a line of its own under them instead of covering the title.
+const HEADER = `${IN} .sh-collapsible__header:has([${SETTING_MARKER}="${MODE_FIELD}"])`;
+const MODE_CSS = `${HEADER}{flex-wrap:wrap;row-gap:6px}
+${HEADER}>.sh-collapsible__main{min-width:max-content}
+${HEADER}>.sh-collapsible__after{margin-inline-start:auto}`;
+
 /** The cards' mode as a choice of three, as wide as its texts. */
 function ModeChoice(props: { settings: PanelSettings; display: PanelDisplay; t: Translate }) {
   const { settings, t } = props;
@@ -102,6 +110,7 @@ function ModeChoice(props: { settings: PanelSettings; display: PanelDisplay; t: 
   };
   return (
     <span {...{ [SETTING_MARKER]: MODE_FIELD }}>
+      <style>{MODE_CSS}</style>
       <ShSegmented
         ariaLabel={t("panel.display.label")}
         value={mode}
@@ -170,9 +179,10 @@ function DeclaredFields(props: {
 /** The cards' section, which starts open and lists the hidden games. */
 const CARDS = "cards";
 
-/** One manifest section that folds, with only the fields shown now; the one holding the mode puts
- *  the choice at the end of its header, where it is reached while closed too. A section down to
- *  one row draws it alone, without folding. */
+/** One manifest section that folds, with only the fields shown now; closed, it counts its switches
+ *  away from their default. The one holding the mode puts the choice at the end of its header,
+ *  where it is reached while closed too. A section down to one row draws it alone, without
+ *  folding. */
 export function DeclaredSection(props: {
   section: ShDeclaredSection;
   settings: PanelSettings;
@@ -184,6 +194,7 @@ export function DeclaredSection(props: {
   names?: GameNames;
 }) {
   const { settings, section } = props;
+  const values = useSettingsValues(settings.port);
   const hasMode = section.fields.some((field) => field.id === MODE_FIELD);
   const fields = (
     <DeclaredFields section={section} settings={settings} locale={props.locale} t={props.t} />
@@ -195,6 +206,7 @@ export function DeclaredSection(props: {
       title={pickLocalizedText(section.label, props.locale)}
       sections={props.sections}
       initialOpen={section.id === CARDS}
+      summary={changedSwitches(section.fields, values)}
       after={
         hasMode ? <ModeChoice settings={settings} display={props.display} t={props.t} /> : undefined
       }

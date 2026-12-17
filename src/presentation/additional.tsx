@@ -13,7 +13,7 @@ import { createStore, type Store, type Translate as TranslateOf } from "../index
 import type { PresentationKey } from "./catalogs";
 import { useSettingsValues, useStore } from "./hooks";
 import type { PanelSettings } from "./panel";
-import { Section } from "./sections";
+import { changedSwitches, Section } from "./sections";
 import { ADDITIONAL_SECTION } from "./settings";
 
 type Translate = TranslateOf<PresentationKey>;
@@ -78,14 +78,6 @@ function shownFields(values: ShSettingsSnapshot, updates: boolean, ownTab: boole
   return [...check, ...channel, ...(ownTab ? ["ownTab"] : [])];
 }
 
-/** How many of these rows differ from their default. */
-function changed(values: ShSettingsSnapshot, ids: readonly string[]): number {
-  return ids.filter((id) => {
-    const field = FIELDS.get(id);
-    return field !== undefined && id in values && values[id] !== field.default;
-  }).length;
-}
-
 const NOT_OFFERED: OwnTabPort["state"] = /* @__PURE__ */ createStore({ offered: false });
 
 /** What the additional features section draws from. */
@@ -105,10 +97,11 @@ export function AdditionalSection(props: AdditionalSectionProps) {
   const { offered } = useStore(props.ownTab?.state ?? NOT_OFFERED);
   const ids = shownFields(values, props.updates !== undefined, offered);
   if (ids.length === 0) return null;
-  const rows = ids.map((id) => (
+  const fields = ids.map((id) => FIELDS.get(id) as ShDeclaredField);
+  const rows = fields.map((field) => (
     <ShDeclaredSetting
-      key={id}
-      field={FIELDS.get(id) as ShDeclaredField}
+      key={field.id}
+      field={field}
       port={settings.port}
       locale={locale}
       disabled={!settings.writable}
@@ -116,13 +109,12 @@ export function AdditionalSection(props: AdditionalSectionProps) {
     />
   ));
   if (ids.length === 1) return <>{rows}</>;
-  const count = changed(values, ids);
   return (
     <Section
       id={ADDITIONAL_SECTION.id}
       title={pickLocalizedText(ADDITIONAL_SECTION.label, locale)}
       sections={props.sections}
-      summary={count > 0 ? String(count) : undefined}
+      summary={changedSwitches(fields, values)}
     >
       {rows}
     </Section>
