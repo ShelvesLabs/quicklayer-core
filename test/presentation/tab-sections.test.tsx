@@ -370,7 +370,7 @@ describe("what the sections show in the client's tabs", () => {
     await settle();
     expect(engine.state.get().paused).toBe(true);
     await change("pt-BR");
-    expect(byText(view.container, "Pausar a captura")).toBeDefined();
+    expect(byText(view.container, "Capturar")).toBeDefined();
     await view.unmount();
     tabs.stop();
     await engine.dispose();

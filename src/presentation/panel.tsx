@@ -401,16 +401,16 @@ export function retentionText(days: number, t: Translate): string {
   return t("panel.history.days", { count: days });
 }
 
-/** Pauses the capture or resumes it. */
+/** The capture's switch: on while it records new sessions, off while capture is paused. */
 export function PauseRow(props: { engine: Pick<Engine, "state" | "setPaused">; t: Translate }) {
   const { t } = props;
   const { paused } = useStore(props.engine.state);
   return (
     <ShToggleRow
-      label={t("panel.pause.label")}
-      description={t("panel.pause.description")}
-      checked={paused}
-      onChange={(next) => void props.engine.setPaused(next)}
+      label={t("panel.capture.label")}
+      description={t("panel.capture.description")}
+      checked={!paused}
+      onChange={(on) => void props.engine.setPaused(!on)}
     />
   );
 }
@@ -424,7 +424,7 @@ export interface HistorySectionProps {
   /** Which sections are open. */
   readonly sections: ShSectionMemory;
   /** The declared history rules and the settings they are written through; without them the
-   *  section starts at the pause. */
+   *  section starts at the capture's switch. */
   readonly rules?: { readonly section: ShDeclaredSection; readonly settings: PanelSettings };
   /** Absent where files cannot be saved or opened: no export, import or backup action is drawn. */
   readonly files?: HistoryFiles;
@@ -434,9 +434,9 @@ export interface HistorySectionProps {
   readonly t: Translate;
 }
 
-/** The history's rules first, then the pause, where it is kept, its file, the full backup, the
- *  restore points and, last and apart, the deletion. Closed, the header says how long it is
- *  kept. */
+/** The history's rules first, then the capture's switch, where it is kept, its file, the full
+ *  backup, the restore points and, last and apart, the deletion. Closed, the header says how long
+ *  it is kept. */
 export function HistorySection(props: HistorySectionProps) {
   const { t, locale, rules } = props;
   const engine = useStore(props.engine.state);

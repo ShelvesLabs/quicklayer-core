@@ -16,9 +16,9 @@ export async function startedEngine(
   scenarioId = "week-of-play",
   settings?: Partial<EngineSettings>,
   data?: EngineOptions["data"],
+  kv = memoryKeyValue(),
 ) {
   const time = manualTime();
-  const kv = memoryKeyValue();
   const scenario = SCENARIOS[scenarioId];
   const engine = createEngine({
     kv,
