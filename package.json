@@ -1,6 +1,6 @@
 {
   "name": "@shelveslabs/quicklayer-core",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "QuickLayer's core: play sessions from app events, a bounded local history with export, import and backups, ranked context cards with their reasons, statistics summaries and the engine that joins them through small ports.",
   "type": "module",
   "main": "./dist/index.cjs",
