@@ -102,7 +102,9 @@ history holds, the most recently played first.
 It also answers Deck Shelves' history queries over any period, counted by the local days of the
 query's time zone: `quicklayer.sessions`, `activeTime`, `activeDays`, `longestStreak`,
 `hourOfDay`, `devices` and `topGames`, for the signed-in account or the whole device. A period the
-history covers only in part is `partial`, with the covered span; one before it is `unknown`.
+history covers only in part is `partial`, with the covered span; one before it is `unknown`. Time
+two games shared counts once, as on the statistics page, and an answer whose period holds time
+measured without being sure, shared or set by hand is `estimated` rather than `observed`.
 
 ```ts
 import { registerHabits } from "@shelveslabs/quicklayer-core/deck-shelves";

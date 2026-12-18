@@ -2,9 +2,11 @@ import type { HistoryResult, PeriodQuery, RankEntry } from "@deck-shelves/api";
 import { describe, expect, it } from "vitest";
 import { HISTORY_METRICS, historyProvider } from "../../src/deck-shelves/history";
 import type { Engine } from "../../src/engine/engine";
-import { DAY } from "../../src/shared/time";
+import { DAY, HOUR, MINUTE } from "../../src/shared/time";
+import { GAMES, play } from "../../src/testing/scenarios";
+import type { ScriptedEvent } from "../../src/testing/synthetic";
 import { T0 } from "../helpers";
-import { weekOfPlay } from "./week";
+import { played, weekOfPlay } from "./week";
 
 const ALL = HISTORY_METRICS.map((m) => m.id);
 
@@ -24,6 +26,21 @@ async function ask(engine: Engine, query: PeriodQuery, signal = new AbortControl
 
 const answered = (answers: Map<string, HistoryResult>, name: string) =>
   answers.get(`quicklayer.${name}`)?.value;
+
+const today = () => period({ from: T0 - 12 * HOUR });
+
+/** A play measured whole: the first input comes with the start. */
+const whole = (game: (typeof GAMES)[keyof typeof GAMES], startMs: number, minutes: number) =>
+  play(game, startMs, minutes).map((e) =>
+    e.signal.kind === "idle" ? { ...e, offsetMs: startMs } : e,
+  );
+
+/** An engine whose history holds these signals, as if captured before it started. */
+const playing = (...signals: ScriptedEvent[]) =>
+  played({ id: "test", description: "", history: [signals], live: [] });
+
+const confidences = async (engine: Engine) =>
+  new Set([...(await ask(engine, today())).values()].map((a) => a.confidence));
 
 describe("the Deck Shelves history provider", () => {
   it("declares every metric under its own id, for both scopes", () => {
@@ -117,5 +134,42 @@ describe("the Deck Shelves history provider", () => {
     await engine.purge();
     expect(changes).toBeGreaterThan(0);
     stop?.();
+  });
+
+  it("counts time two games shared once, as the statistics page does", async () => {
+    const { engine } = await playing(
+      ...whole(GAMES.starfall, -3 * HOUR, 60),
+      ...whole(GAMES.moss, -150 * MINUTE, 60),
+    );
+    const page = engine.summary("today");
+    expect(page).toMatchObject({ activeMs: 90 * MINUTE, overlapMs: 30 * MINUTE });
+    expect(answered(await ask(engine, today()), "activeTime")).toBe(page.activeMs / MINUTE);
+    expect(page.quality).toBe("estimated");
+    expect(await confidences(engine)).toEqual(new Set(["estimated"]));
+  });
+
+  it("calls a period observed only when every session was", async () => {
+    const { engine } = await playing(...whole(GAMES.starfall, -3 * HOUR, 60));
+    expect(engine.summary("today").quality).toBe("exact");
+    expect(await confidences(engine)).toEqual(new Set(["observed"]));
+  });
+
+  it("estimates a period with a session of uncertain time", async () => {
+    const [start, ...rest] = whole(GAMES.starfall, -3 * HOUR, 60);
+    const { engine } = await playing(
+      { ...start, signal: { kind: "app.start", appId: GAMES.starfall.appId, snapshot: true } },
+      ...rest,
+    );
+    expect(engine.summary("today").quality).toBe("estimated");
+    expect(await confidences(engine)).toEqual(new Set(["estimated"]));
+  });
+
+  it("estimates a period with a time the user set by hand", async () => {
+    const { engine } = await playing(...whole(GAMES.starfall, -3 * HOUR, 60));
+    const [session] = engine.historyView()?.view.sessions ?? [];
+    expect(await engine.correct(session?.id ?? "", 45 * MINUTE)).toBe(true);
+    const answers = await ask(engine, today());
+    expect(answered(answers, "activeTime")).toBe(45);
+    expect(await confidences(engine)).toEqual(new Set(["estimated"]));
   });
 });

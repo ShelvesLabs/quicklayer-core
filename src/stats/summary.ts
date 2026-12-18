@@ -1,9 +1,9 @@
 // What the statistics page reads: the session running now and a summary of a period, pure
 // functions of the history's view at a time.
 import type { DailyAggregate } from "../history/records";
-import { totalActiveMs } from "../sessions/sessions";
 import type { Session } from "../sessions/sessions";
 import { DAY, dayIndex, MINUTE } from "../shared/time";
+import { timePlayed } from "./time-played";
 
 /** The calendar day of now, or the 7, 30 or 90 days ending today. */
 export type StatsPeriod = "today" | "week" | "month" | "quarter";
@@ -163,19 +163,6 @@ interface Entry {
   readonly longestMs: number;
 }
 
-function uncertain(s: Session): boolean {
-  if (s.corrected) return false;
-  const f = s.flags;
-  return (
-    s.uncertainMs > 0 ||
-    f.startUncertain === true ||
-    f.endUncertain === true ||
-    f.capped === true ||
-    f.clockAdjusted === true ||
-    f.suspendUncertain === true
-  );
-}
-
 function addGame(games: Map<number, Acc>, e: Entry): void {
   const game: Acc = games.get(e.appId) ?? {
     appId: e.appId,
@@ -231,20 +218,18 @@ export function summarize(input: SummaryInput): PeriodSummary {
       activeMs: d.activeMs,
       longestMs: d.longestMs,
     });
-  const total = totalActiveMs(sessions);
-  const folded = daily.reduce((sum, d) => sum + d.activeMs, 0);
+  const time = timePlayed(sessions, daily);
   const uncertainMs = sessions.reduce((sum, s) => sum + s.uncertainMs, 0);
-  const estimated = total.overlapMs > 0 || sessions.some(uncertain);
   return {
     ...base,
     sessions: sessions.length + daily.reduce((sum, d) => sum + d.sessions, 0),
-    activeMs: total.activeMs + folded,
-    overlapMs: total.overlapMs,
+    activeMs: time.activeMs,
+    overlapMs: time.overlapMs,
     uncertainMs,
     games: [...games.values()]
       .map(({ days, ...game }) => ({ ...game, days: days.size }))
       .sort((a, b) => b.activeMs - a.activeMs || b.lastPlayed - a.lastPlayed || a.appId - b.appId),
-    quality: estimated ? "estimated" : "exact",
+    quality: time.estimated ? "estimated" : "exact",
   };
 }
 
