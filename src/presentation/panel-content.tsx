@@ -2,7 +2,7 @@
 // and the edition's own lines, the recovery offer and a newer version, the statistics with whose
 // play they show, and the cards' reload. Under it the sections fold: the cards (open at first, the
 // look last), the notifications, the history with its data, and the additional features and the
-// native integrations where the edition offers them.
+// native integrations where the edition offers them. The version the edition gives closes it.
 import { type ShSectionMemory, useShShownSections } from "@shelveslabs/ui";
 import { type ReactNode, useState } from "react";
 import type {
@@ -35,6 +35,7 @@ import {
 } from "./panel";
 import { type PlayingEngine, PlayingNow } from "./playing-now";
 import { panelSections } from "./sections";
+import { PanelFooter } from "./panel-footer";
 
 type Translate = TranslateOf<PresentationKey>;
 
@@ -58,7 +59,7 @@ export interface PanelContentProps {
   /** Who records play in this client. */
   readonly lease?: Store<{ readonly state: LeaseState | null }>;
   readonly display: PanelDisplay;
-  /** Absent on a host without settings: the history's section starts at the pause. */
+  /** Absent on a host without settings: the history's section starts at the capture's switch. */
   readonly settings?: PanelSettings;
   /** Absent where files cannot be saved or opened. */
   readonly files?: HistoryFiles;
@@ -83,6 +84,11 @@ export interface PanelContentProps {
   readonly status?: ReactNode;
   /** The product's name. */
   readonly name: string;
+  /**
+   * The installed version, on a line after everything else; none leaves the line out.
+   * @since 0.2.0
+   */
+  readonly version?: string;
   /** The language texts and dates are written in. */
   readonly locale: string;
   readonly t: Translate;
@@ -143,7 +149,7 @@ function SettingsSections(
   );
 }
 
-/** The whole panel: the top block, then the sections that fold, then `children`. */
+/** The whole panel: the top block, then the sections that fold, then `children` and the version. */
 export function PanelContent(props: PanelContentProps) {
   const [own] = useState(() => panelSections());
   const sections = props.sections ?? own;
@@ -176,6 +182,7 @@ export function PanelContent(props: PanelContentProps) {
         />
       ) : null}
       {props.children}
+      <PanelFooter name={props.name} version={props.version} t={props.t} />
     </>
   );
 }

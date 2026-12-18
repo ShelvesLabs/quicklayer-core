@@ -19,6 +19,7 @@ export * from "./overlay-root";
 export * from "./overlay-styles";
 export * from "./panel";
 export * from "./panel-content";
+export * from "./panel-footer";
 export * from "./panel-title";
 export * from "./playing-now";
 export * from "./pt-br";

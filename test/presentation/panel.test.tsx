@@ -1,7 +1,13 @@
 import { ShProvider, type ShSettingsPort, type ShSettingValue } from "@shelveslabs/ui";
 import { act, type ReactNode } from "react";
 import { describe, expect, it } from "vitest";
-import { createStore, type Engine, type KeyValue, type LeaseState } from "../../src/index";
+import {
+  createStore,
+  type Engine,
+  type KeyValue,
+  type LeaseState,
+  memoryKeyValue,
+} from "../../src/index";
 import {
   CaptureStatus,
   createDisplay,
@@ -123,6 +129,10 @@ const unwritable: KeyValue = {
   remove: async () => undefined,
 };
 
+/** Whether the capture's switch is on, as it says to assistive technology. */
+const captureSwitch = (c: HTMLElement) =>
+  c.querySelector("[role=switch]")?.getAttribute("aria-checked");
+
 /** The History section alone, open, without declared rules. */
 async function history(engine: Engine, files?: HistoryFiles) {
   const sections = panelSections();
@@ -237,19 +247,46 @@ describe("panel pieces", () => {
     await engine.dispose();
   });
 
-  it("pauses capture and deletes the history after a confirmation", async () => {
-    const { engine } = await startedEngine("week-of-play");
+  it("turns the capture off and deletes the history after a confirmation", async () => {
+    const { engine, kv } = await startedEngine("week-of-play");
     const view = await history(engine);
     const c = view.container;
     expect(byText(c, "On this device")).toBeDefined();
+    expect(captureSwitch(c)).toBe("true");
     await click(c.querySelector("[role=switch]"));
     await settle();
     expect(engine.state.get().paused).toBe(true);
+    expect(kv.dump().prefs).toEqual({ paused: true });
+    expect(captureSwitch(c)).toBe("false");
     await click(button(c, "Delete history"));
     expect(byText(c, "Delete QuickLayer history?")).toBeDefined();
     await click(button(c, "Delete"));
     await settle();
     expect(engine.state.get().sessions30).toBe(0);
+    await view.unmount();
+    await engine.dispose();
+  });
+
+  it("keeps the capture off for a history that had it off, without writing", async () => {
+    const kv = memoryKeyValue();
+    const before = await startedEngine("week-of-play", undefined, undefined, kv);
+    await before.engine.setPaused(true);
+    await before.engine.dispose();
+    const kept = kv.dump();
+    const written: string[] = [];
+    const counted = {
+      ...kv,
+      set: async (key: string, value: unknown) => {
+        written.push(key);
+        await kv.set(key, value);
+      },
+    };
+    const { engine } = await startedEngine("week-of-play", undefined, undefined, counted);
+    const view = await history(engine);
+    expect(captureSwitch(view.container)).toBe("false");
+    expect(engine.state.get().capture).toBe("paused");
+    expect(written).not.toContain("prefs");
+    expect(kv.dump().prefs).toEqual(kept.prefs);
     await view.unmount();
     await engine.dispose();
   });

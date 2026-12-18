@@ -149,7 +149,8 @@ in the press's own turn and draw no picker.
 statistics with the account choice and the cards' reload at the top, then sections that fold (Cards
 open; Notifications, History, Additional features and Native integrations closed). Closed, a section
 counts its switches away from their default, and History says how long it keeps sessions. A section
-down to one row draws that row alone. `panelSections` keeps which are open on a key-value of the
+down to one row draws that row alone. With `version`, a last line gives the product's name and the
+installed version. `panelSections` keeps which are open on a key-value of the
 device, outside the history, its exports and its backups, as the UI library's section memory under
 `panel-sections`. `ReloadCards` draws the cards anew through the `createCardsReload` the edition
 also hands to `OverlayCardRoot`; the cards leave for a moment and come back. `PanelTitle` is the
@@ -167,7 +168,7 @@ on one game's detail with `game`, and back from it leaves the page. The hidden g
 setting (`hideGame`), listed in Cards with the way to show each again.
 
 The native integrations are a section in two of the client's tabs: the running game in the
-performance tab and the capture's pause in Quick Settings. Each has its own switch and its own consent, and shows only in
+performance tab and the capture's switch in Quick Settings. Each has its own switch and its own consent, and shows only in
 the copy that records play. Given the panel's `art`, the running game's row carries its icon; given its `openStats`,
 the row opens what the panel's card opens and is the section's one focus stop. In the performance tab
 the section's title and rows line up with the client's own rows; in Quick Settings the next block starts a little after
@@ -262,6 +263,9 @@ carry, so a theme can reach each part by its class.
 | `--ql-title-pad` | the panel title's padding |
 | `--ql-title-size` | the panel title's text size |
 | `--ql-title-weight` | the panel title's weight |
+| `--ql-version-pad` | the version line's padding at the end of the panel |
+| `--ql-version-size` | its text size |
+| `--ql-version-color` | its text colour |
 | `--ql-tab-reach` | how far the performance tab's section reaches out on each side to line up with the client's rows |
 | `--ql-tab-end-space` | the space after the Quick Settings section, before the client's next block |
 | `--ql-tab-icon-fit` | how the running game's icon fills its square in the performance tab |
@@ -289,6 +293,7 @@ from the number of cards and that space; a theme changes the block through `--ql
 | `.ql-playing` | the running game's card in the panel |
 | `.ql-title-row` | the panel's title, from `PanelTitle` |
 | `.ql-title-row__name` | the product's name in it |
+| `.ql-version` | the product's name and version at the end of the panel, from `PanelFooter` |
 | `.ql-tab-performance` | the performance tab's section |
 | `.ql-tab-quick-settings` | the Quick Settings section |
 | `.ql-tab-icon` | the running game's icon in the performance tab |

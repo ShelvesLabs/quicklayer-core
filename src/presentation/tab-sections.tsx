@@ -1,5 +1,5 @@
 // What QuickLayer's sections show inside the client's own tabs: the running game in the
-// performance tab and the capture's pause in Quick Settings, each drawn with the panel's own
+// performance tab and the capture's switch in Quick Settings, each drawn with the panel's own
 // pieces and texts.
 import {
   type HostUiPort,

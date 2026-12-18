@@ -13,16 +13,18 @@ import {
   displayOptions,
   PanelContent,
   type PanelContentEngine,
+  PanelIcon,
   PanelTitle,
   type PanelContentProps,
   panelSections,
   SECTIONS_KEY,
   SETTINGS_DECLARATION,
   TITLE_CSS,
+  FOOTER_CSS,
   viewsInEnglish,
 } from "../../src/presentation/index";
 import { flush, T0 } from "../helpers";
-import { startedEngine } from "./kit";
+import { languages, startedEngine } from "./kit";
 import { byText, click, mount } from "./render";
 
 const t = viewsInEnglish;
@@ -296,22 +298,60 @@ describe("the panel", () => {
 
   it("shows a newer version at the top, with the way to it and the way to leave it", async () => {
     const { engine } = await startedEngine("first-run");
-    const updates = updatesPort({ version: "1.2.0", notes: "Faster cards" });
+    const updates = updatesPort({ version: "1.2.0" });
     const view = await panel(engine, { updates, openStats: () => undefined });
     const c = view.container;
-    const title = byText(c, "QuickLayer 1.2.0 is available");
-    expect(title?.closest(".sh-collapsible")).toBeNull();
-    expect(byText(c, "Faster cards")).toBeDefined();
-    const order = [...c.textContent.matchAll(/is available|Statistics/g)].map((m) => m[0]);
-    expect(order).toEqual(["is available", "Statistics"]);
-    await click([...c.querySelectorAll(".sh-btn")].find((b) => b.textContent === "Get it"));
-    await click([...c.querySelectorAll(".sh-btn")].find((b) => b.textContent === "Not now"));
+    const banner = byText(c, "Update available — v1.2.0")?.closest(".sh-banner");
+    expect(banner?.closest(".sh-collapsible")).toBeNull();
+    expect(banner?.querySelector(".sh-banner__body")).toBeNull();
+    const buttons = [...(banner?.querySelectorAll(".sh-btn-set > .sh-btn") ?? [])];
+    expect(buttons.map((b) => b.textContent)).toEqual(["Download", "Dismiss"]);
+    const order = [...c.textContent.matchAll(/Update available|Statistics/g)].map((m) => m[0]);
+    expect(order).toEqual(["Update available", "Statistics"]);
+    await click(buttons[0]);
+    await click(buttons[1]);
     expect(updates.opened).toEqual([1]);
     expect(updates.dismissed).toEqual(["1.2.0"]);
     await act(() => updates.state.set({ found: null }));
-    expect(byText(c, "QuickLayer 1.2.0 is available")).toBeUndefined();
+    expect(byText(c, "Update available — v1.2.0")).toBeUndefined();
     await view.unmount();
     await engine.dispose();
+  });
+
+  it("leaves only the dismiss on a newer version the edition cannot open", async () => {
+    const { engine } = await startedEngine("first-run");
+    const updates = { ...updatesPort({ version: "1.2.0" }), open: undefined };
+    const view = await panel(engine, { updates });
+    const banner = byText(view.container, "Update available — v1.2.0")?.closest(".sh-banner");
+    const buttons = [...(banner?.querySelectorAll(".sh-btn") ?? [])];
+    expect(buttons.map((b) => b.textContent)).toEqual(["Dismiss"]);
+    await click(buttons[0]);
+    expect(updates.dismissed).toEqual(["1.2.0"]);
+    await view.unmount();
+    await engine.dispose();
+  });
+
+  it("marks the panel's icon while a newer version is out, in the language shown", async () => {
+    const updates = updatesPort();
+    const { i18n, change } = languages();
+    const view = await mount(<PanelIcon icon={<svg />} updates={updates} i18n={i18n} />);
+    const c = view.container;
+    const icon = c.querySelector('[data-sh-surface="strip"] .sh-marked-icon[data-sh-size="strip"]');
+    expect(icon?.querySelector("svg")).not.toBeNull();
+    expect(c.querySelector(".sh-marked-icon__mark")).toBeNull();
+    await act(() => updates.state.set({ found: { version: "1.2.0" } }));
+    const mark = c.querySelector(".sh-dot.sh-marked-icon__mark");
+    expect(mark?.getAttribute("data-sh-state")).toBe("update");
+    expect(mark?.getAttribute("title")).toBe("Update available — v1.2.0");
+    expect(c.querySelector(".sh-marked-icon__icon")?.hasAttribute("data-sh-cut")).toBe(true);
+    expect(c.querySelector(".sh-sr-only")).toBeNull();
+    await change("pt-BR");
+    expect(c.querySelector(".sh-marked-icon__mark")?.getAttribute("title")).toBe(
+      "Atualização disponível — v1.2.0",
+    );
+    await act(() => updates.state.set({ found: null }));
+    expect(c.querySelector(".sh-marked-icon__mark")).toBeNull();
+    await view.unmount();
   });
 
   it("offers the update rows and the own tab only with their ports, counting what left its default", async () => {
@@ -424,7 +464,21 @@ describe("the panel", () => {
     await engine.dispose();
   });
 
-  it("draws the history's section without settings, from the pause on", async () => {
+  it("ends with the name and version given, and leaves the line out without one", async () => {
+    const { engine } = await startedEngine("first-run");
+    const view = await panel(engine, { version: "0.2.0", children: <p>More</p> });
+    const line = view.container.querySelector(".ql-version");
+    expect(line?.lastChild?.textContent).toBe("QuickLayer · Version 0.2.0");
+    expect(line?.querySelector("style")?.textContent).toBe(FOOTER_CSS);
+    expect(view.container.firstElementChild?.lastElementChild).toBe(line);
+    await view.unmount();
+    const none = await panel(engine);
+    expect(none.container.querySelector(".ql-version")).toBeNull();
+    await none.unmount();
+    await engine.dispose();
+  });
+
+  it("draws the history's section without settings, from the capture's switch on", async () => {
     const { engine } = await startedEngine("first-run");
     const sections = panelSections();
     sections.keep("history", true);
@@ -443,7 +497,7 @@ describe("the panel", () => {
     const c = view.container;
     expect(headers(c)).toEqual([{ title: "History", open: true }]);
     expect(c.querySelector("[data-sh-setting]")).toBeNull();
-    expect(byText(c, "Pause capture")).toBeDefined();
+    expect(byText(c, "Capture")).toBeDefined();
     await view.unmount();
     await engine.dispose();
   });
