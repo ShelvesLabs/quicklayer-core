@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1 - 2026-12-18
+
+- Count shared play time once and mark estimated history answers
+
 ## 0.1.0 - 2026-12-17
 
 - The QuickLayer core
