@@ -49,7 +49,9 @@ function sessionEntry(s: Session, device: string) {
     source: s.corrected ? "manual" : "observed",
     account: s.account ?? null,
     marks: marks(s),
-    ...(s.battery ? { battery: s.battery } : {}),
+    ...(s.battery
+      ? { battery: { state: s.battery.state, from: s.battery.from, to: s.battery.to } }
+      : {}),
   };
 }
 

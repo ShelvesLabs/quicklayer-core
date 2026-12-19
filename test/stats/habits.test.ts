@@ -132,4 +132,14 @@ describe("battery per hour", () => {
     expect(use).toEqual({ percent: 20, playedMs: 60 * MINUTE });
     expect(batteryUse([played({ battery: { state: "charge", from: 10, to: 30 } })])).toBeNull();
   });
+
+  it("counts a session that charged in between for its use and its time off power", () => {
+    const mixed = played({
+      activeMs: 60 * MINUTE,
+      battery: { state: "charge", from: 80, to: 72, used: 17, usedMs: 28 * MINUTE },
+    });
+    expect(batteryUse([mixed])).toEqual({ percent: 17, playedMs: 28 * MINUTE });
+    const rates = batteryPerHour([mixed, played({ appId: 7 })], 0);
+    expect(rates.get(7)).toBeCloseTo(((17 + 10) / (28 + 30)) * 60, 1);
+  });
 });

@@ -5,7 +5,7 @@ import { ShMediaCard } from "@shelveslabs/ui";
 import type { BatteryReading, CurrentSession, Engine, Translate as TranslateOf } from "../index";
 import { formatDuration, MINUTE } from "../index";
 import type { GameArt } from "./art";
-import { batteryPercent } from "./battery";
+import { batteryUsedText } from "./battery";
 import type { PresentationKey } from "./catalogs";
 import { type PageArt, useGamesArt } from "./game-art";
 import { type ClientPlaytime, useClientMinutes } from "./game-detail";
@@ -68,9 +68,7 @@ export function runningText(current: CurrentSession, t: Translate): string {
 }
 
 function batteryLine(battery: BatteryReading | null, t: Translate): string[] {
-  if (!battery) return [];
-  if (battery.state === "charge") return [t("stats.battery.charging")];
-  return [t("stats.battery.used", { percent: batteryPercent(battery.from - battery.to) })];
+  return battery ? [batteryUsedText(battery, t)] : [];
 }
 
 /** The lines under the game: the week's place from the second session on, the average, the battery. */

@@ -66,10 +66,14 @@ export const BATTERY_MIN_MS = 30 * MINUTE;
 
 const HOUR = 60 * MINUTE;
 
-/** A session played on this device's battery and read as draining, with no absence long enough
- *  to count as idle: the battery it used would then be spread over time nobody played. */
+/** A session played on this device's battery that used some of it, with no absence long enough
+ *  to count as idle: the battery it used would then be spread over time nobody played. A session
+ *  that charged counts only for what it used off power, over the time it played off power. */
 const drained = (s: Session, since: number) =>
-  s.start >= since && s.device === undefined && s.idleMs === 0 && s.battery?.state === "discharge";
+  s.start >= since &&
+  s.device === undefined &&
+  s.idleMs === 0 &&
+  (s.battery?.state === "discharge" || (s.battery?.used ?? 0) > 0);
 
 /** Battery spent over some play. */
 export interface BatteryUse {
@@ -79,7 +83,10 @@ export interface BatteryUse {
   readonly playedMs: number;
 }
 
-const used = (s: Session) => (s.battery?.from ?? 0) - (s.battery?.to ?? 0);
+const used = (s: Session) => s.battery?.used ?? (s.battery?.from ?? 0) - (s.battery?.to ?? 0);
+
+/** The play time the battery use was spread over: off power only, when the session charged. */
+const playedOnBattery = (s: Session) => s.battery?.usedMs ?? s.activeMs;
 
 /** What this device's sessions read as draining used, or null when none did. */
 export function batteryUse(sessions: readonly Session[]): BatteryUse | null {
@@ -87,7 +94,7 @@ export function batteryUse(sessions: readonly Session[]): BatteryUse | null {
   if (draining.length === 0) return null;
   return {
     percent: draining.reduce((n, s) => n + used(s), 0),
-    playedMs: draining.reduce((n, s) => n + s.activeMs, 0),
+    playedMs: draining.reduce((n, s) => n + playedOnBattery(s), 0),
   };
 }
 
@@ -104,7 +111,7 @@ export function batteryPerHour(
     if (!drained(s, since)) continue;
     const total = totals.get(s.appId) ?? { used: 0, ms: 0 };
     total.used += used(s);
-    total.ms += s.activeMs;
+    total.ms += playedOnBattery(s);
     totals.set(s.appId, total);
   }
   const rates = [...totals].filter(([, t]) => t.ms >= BATTERY_MIN_MS);

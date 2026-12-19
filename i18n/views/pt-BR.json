@@ -196,6 +196,7 @@
   "stats.mark.end": "Fim não capturado",
   "stats.mark.sleep": "Suspensão não vista com clareza",
   "stats.battery.used": "Bateria: usou {percent}%",
+  "stats.battery.used-and-charged": "Bateria: usou {percent}% e carregou no meio",
   "stats.battery.charging": "Bateria: carregando",
   "stats.battery.none": "Sem leitura de bateria",
   "stats.correct.title": "Corrigir duração",
