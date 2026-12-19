@@ -93,12 +93,15 @@ const MODE_FIELD = "cardMode";
 /** The attribute that marks the element drawing one declared field. */
 const SETTING_MARKER = "data-sh-setting";
 
-// The choice shares the Cards header with the title, its count and the chevron; where they do not
-// all fit beside it, it takes a line of its own under them instead of covering the title.
+// The choice shares the Cards header's line with the title and the chevron: its options take a
+// narrower padding than other section headers give them, so all three fit beside the title in a
+// Quick Access panel in every language, and the title is cut short rather than the line broken.
 const HEADER = `${IN} .sh-collapsible__header:has([${SETTING_MARKER}="${MODE_FIELD}"])`;
-const MODE_CSS = `${HEADER}{flex-wrap:wrap;row-gap:6px}
-${HEADER}>.sh-collapsible__main{min-width:max-content}
-${HEADER}>.sh-collapsible__after{margin-inline-start:auto}`;
+const MODE_CSS = `${HEADER}{flex-wrap:nowrap}
+${HEADER}>.sh-collapsible__main{min-width:0}
+${HEADER} .sh-collapsible__title>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+${HEADER}>.sh-collapsible__after{margin-inline-start:auto}
+${HEADER} .sh-segmented__opt{padding:0 8px}`;
 
 /** The cards' mode as a choice of three, as wide as its texts. */
 function ModeChoice(props: { settings: PanelSettings; display: PanelDisplay; t: Translate }) {
