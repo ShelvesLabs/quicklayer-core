@@ -92,7 +92,8 @@ await engine.dispose();
 `quicklayer.sessions30`, `quicklayer.activeDays30`, `quicklayer.capturedWeek`,
 `quicklayer.captured30`, `quicklayer.averageSession` (minutes), `quicklayer.lastSession` and
 `quicklayer.batteryPerHour` (percent per hour played, from the last 30 days of sessions this device
-played on battery; unknown under 30 minutes of them). A game the history holds nothing of is
+played on battery, where a session charged midway counts only its time off power; unknown under 30
+minutes of them). A game the history holds nothing of is
 unknown in every field; only captured time counts, summed over every account on the device,
 imported history included.
 
