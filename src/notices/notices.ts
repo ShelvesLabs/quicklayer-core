@@ -2,7 +2,7 @@
 // session length and the battery come at the next change after they are due.
 import type { Engine } from "../engine/engine";
 import { NATIVE_CONSENT, NATIVE_MASTER } from "../native/native";
-import type { Session } from "../sessions/sessions";
+import type { BatteryReading, Session } from "../sessions/sessions";
 import { MINUTE } from "../shared/time";
 import type { CurrentSession } from "../stats/summary";
 
@@ -122,12 +122,21 @@ type RunningKind = "duration" | "battery";
 
 type Due = (engine: NoticeEngine, current: CurrentSession, rules: NoticeRules) => Notice | null;
 
+function runningBattery(engine: NoticeEngine, current: CurrentSession): BatteryReading | undefined {
+  return engine.detail(current.appId, "today").sessions.find((s) => s.start === current.start)
+    ?.battery;
+}
+
+/** The level while the device runs on battery, also after it charged and was unplugged. */
 function batteryLevel(engine: NoticeEngine, current: CurrentSession): number | null {
-  const running = engine
-    .detail(current.appId, "today")
-    .sessions.find((s) => s.start === current.start);
-  const battery = running?.battery;
-  return battery?.state === "discharge" ? battery.to : null;
+  const battery = runningBattery(engine, current);
+  return battery?.state === "discharge" || battery?.unplugged ? battery.to : null;
+}
+
+/** On the charger the low battery notice may come again, once the device is unplugged. */
+function rearmOnPower(f: Followed, current: CurrentSession): void {
+  const battery = runningBattery(f.engine, current);
+  if (battery?.state === "charge" && !battery.unplugged) f.given.delete("battery");
 }
 
 const DUE: Readonly<Record<RunningKind, Due>> = {
@@ -217,8 +226,10 @@ function check(f: Followed, on: NoticeRules | null): void {
   const current = f.engine.current();
   ended(f, current, on);
   f.last = current;
-  if (current)
+  if (current) {
+    rearmOnPower(f, current);
     for (const kind of ["duration", "battery"] as const) runningKind(f, kind, current, on);
+  }
   saveFailed(f, on);
 }
 

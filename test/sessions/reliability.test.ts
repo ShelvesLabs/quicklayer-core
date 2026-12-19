@@ -279,6 +279,54 @@ describe("battery", () => {
     expect(session([1, sample(50)], [59, sample(60)]).battery?.state).toBe("charge");
   });
 
+  it("counts only what was used off power when the charger came and went mid-session", () => {
+    const battery = session(
+      [1, sample(80)],
+      [10, sample(74)],
+      [20, sample(76, true)],
+      [30, sample(85, true)],
+      [40, sample(83)],
+      [59, sample(72)],
+    ).battery;
+    expect(battery).toEqual({
+      state: "charge",
+      from: 80,
+      to: 72,
+      used: 17,
+      usedMs: 28 * MINUTE,
+      unplugged: true,
+    });
+  });
+
+  it("leaves out a rise between samples off power, a charger plugged in between them", () => {
+    const battery = session(
+      [1, sample(80)],
+      [20, sample(75)],
+      [40, sample(79)],
+      [59, sample(70)],
+    ).battery;
+    expect(battery).toEqual({
+      state: "discharge",
+      from: 80,
+      to: 70,
+      used: 14,
+      usedMs: 38 * MINUTE,
+    });
+  });
+
+  it("is not unplugged while the last sample is on the charger", () => {
+    const battery = session([1, sample(60)], [30, sample(50)], [59, sample(55, true)]).battery;
+    expect(battery).toEqual({ state: "charge", from: 60, to: 55, used: 10, usedMs: 29 * MINUTE });
+  });
+
+  it("keeps a whole session on the charger as a charge with no use", () => {
+    expect(session([1, sample(40, true)], [59, sample(58, true)]).battery).toEqual({
+      state: "charge",
+      from: 40,
+      to: 58,
+    });
+  });
+
   it("has no reading with one sample or none", () => {
     expect(session([1, sample(80)]).battery).toBeUndefined();
     expect(session().battery).toBeUndefined();

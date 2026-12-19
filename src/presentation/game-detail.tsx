@@ -19,7 +19,7 @@ import {
   type Session,
   type Translate as TranslateOf,
 } from "../index";
-import { batteryPercent } from "./battery";
+import { batteryPercent, batteryUsedText } from "./battery";
 import type { PresentationKey } from "./catalogs";
 
 type Translate = TranslateOf<PresentationKey>;
@@ -62,9 +62,7 @@ function startLabel(at: number, tag: string): string {
 /** What the session's battery says: used percent, charging, or none. */
 export function batteryText(session: Session, t: Translate): string {
   const battery = session.battery;
-  if (!battery) return t("stats.battery.none");
-  if (battery.state === "charge") return t("stats.battery.charging");
-  return t("stats.battery.used", { percent: batteryPercent(battery.from - battery.to) });
+  return battery ? batteryUsedText(battery, t) : t("stats.battery.none");
 }
 
 function accountText(account: string | undefined, current: string | null, t: Translate): string {

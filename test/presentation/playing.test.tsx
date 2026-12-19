@@ -73,6 +73,14 @@ describe("playing now", () => {
     expect(lines).toEqual(["Battery: used 18.36%"]);
   });
 
+  it("says what was used on battery when the device charged in between", () => {
+    const lines = playingLines(
+      facts({ battery: { state: "charge", from: 80, to: 72, used: 17, usedMs: 1 } }),
+      viewsInEnglish,
+    );
+    expect(lines).toEqual(["Battery: used 17% and charged in between"]);
+  });
+
   it("says charging rather than a use while the device charged", () => {
     const lines = playingLines(
       facts({ battery: { state: "charge", from: 40, to: 55 } }),

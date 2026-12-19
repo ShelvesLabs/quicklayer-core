@@ -180,6 +180,28 @@ describe("the notices", () => {
     expect(f.told).toEqual([{ kind: "battery", appId: 7, name: "Moss", level: 20 }]);
   });
 
+  it("tell a low battery after the device charged and was unplugged mid-session", () => {
+    const f = following();
+    f.run(MINUTE, draining(60));
+    f.run(2 * MINUTE, { state: "charge", from: 80, to: 70 });
+    f.run(3 * MINUTE, { state: "charge", from: 80, to: 30, unplugged: true });
+    f.run(4 * MINUTE, { state: "charge", from: 80, to: 19, unplugged: true });
+    expect(f.told).toEqual([{ kind: "battery", appId: 7, name: "Moss", level: 19 }]);
+  });
+
+  it("tell a low battery again once the device charged and was unplugged after it", () => {
+    const f = following();
+    f.run(MINUTE, draining(40));
+    f.run(2 * MINUTE, draining(20));
+    f.run(3 * MINUTE, { state: "charge", from: 80, to: 50 });
+    f.run(4 * MINUTE, { state: "charge", from: 80, to: 45, unplugged: true });
+    f.run(5 * MINUTE, { state: "charge", from: 80, to: 18, unplugged: true });
+    expect(f.told).toEqual([
+      { kind: "battery", appId: 7, name: "Moss", level: 20 },
+      { kind: "battery", appId: 7, name: "Moss", level: 18 },
+    ]);
+  });
+
   it("give nothing for a session already past the length or the level when first seen", () => {
     const f = following();
     f.run(90 * MINUTE, draining(5));

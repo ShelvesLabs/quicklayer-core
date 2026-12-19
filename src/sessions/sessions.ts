@@ -67,6 +67,16 @@ export interface BatteryReading {
   readonly from: number;
   /** The level at the last sample, in percent. */
   readonly to: number;
+  /**
+   * Percent used on battery, summed over the stretches between samples off external power. Set
+   * only when a stretch was left out (on power, or its level rose) and some battery was used;
+   * otherwise the use is `from - to`.
+   */
+  readonly used?: number;
+  /** The play time of those stretches, in ms; set with `used`. */
+  readonly usedMs?: number;
+  /** Set on a `charge` whose last sample was off external power: it charged and was unplugged. */
+  readonly unplugged?: true;
 }
 
 /** One play of a game, from its start to its end. */
@@ -143,6 +153,16 @@ interface BatterySamples {
   last: number;
   count: number;
   charged: boolean;
+  /** Whether the last sample was on external power. */
+  lastOnPower: boolean;
+  /** The session's play time at the last sample. */
+  lastActiveMs: number;
+  /** Percent dropped over the stretches between samples off power. */
+  used: number;
+  /** Play time of those stretches. */
+  usedMs: number;
+  /** Whether a stretch was left out of `used`: on power, or its level rose. */
+  skipped: boolean;
 }
 
 type Draft = Mutable<Omit<Session, "flags" | "battery">> & {
@@ -449,17 +469,52 @@ function wakes(e: RawEvent): boolean {
   return (e.kind === "idle" && e.state === "active") || e.kind === "app.start";
 }
 
+// A stretch between two samples counts toward the battery used only when both were off power and
+// the level did not rise: a charger plugged in between, even briefly, makes its drop unknown.
 function sample(d: Draft, level: number, charging: boolean): void {
-  if (!d.samples) d.samples = { first: level, last: level, count: 0, charged: false };
-  d.samples.last = level;
-  d.samples.count++;
-  d.samples.charged ||= charging;
+  const s = d.samples;
+  if (!s) {
+    d.samples = {
+      first: level,
+      last: level,
+      count: 1,
+      charged: charging,
+      lastOnPower: charging,
+      lastActiveMs: d.activeMs,
+      used: 0,
+      usedMs: 0,
+      skipped: false,
+    };
+    return;
+  }
+  if (s.lastOnPower || charging || level > s.last) s.skipped = true;
+  else {
+    s.used += s.last - level;
+    s.usedMs += d.activeMs - s.lastActiveMs;
+  }
+  s.last = level;
+  s.count++;
+  s.charged ||= charging;
+  s.lastOnPower = charging;
+  s.lastActiveMs = d.activeMs;
 }
 
 function reading(samples: BatterySamples | null): BatteryReading | undefined {
   if (!samples || samples.count < 2) return undefined;
   const charge = samples.charged || samples.last > samples.first;
-  return { state: charge ? "charge" : "discharge", from: samples.first, to: samples.last };
+  const state = charge ? "charge" : "discharge";
+  return { state, from: samples.first, to: samples.last, ...offPower(samples, charge) };
+}
+
+/** The use off power, when a stretch was left out and some battery was used, and whether a
+ *  charge ended unplugged. */
+function offPower(
+  samples: BatterySamples,
+  charge: boolean,
+): Pick<BatteryReading, "used" | "usedMs" | "unplugged"> {
+  const unplugged = charge && !samples.lastOnPower ? { unplugged: true as const } : {};
+  if (!samples.skipped || samples.used <= 0) return unplugged;
+  return { used: samples.used, usedMs: samples.usedMs, ...unplugged };
 }
 
 function newDraft(

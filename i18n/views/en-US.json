@@ -195,6 +195,7 @@
   "stats.mark.end": "End not captured",
   "stats.mark.sleep": "Sleep not seen cleanly",
   "stats.battery.used": "Battery: used {percent}%",
+  "stats.battery.used-and-charged": "Battery: used {percent}% and charged in between",
   "stats.battery.charging": "Battery: charging",
   "stats.battery.none": "No battery reading",
   "stats.correct.title": "Correct duration",
