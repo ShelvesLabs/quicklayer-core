@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1 - 2026-12-19
+
+- Count the battery off power and keep the cards choice on one line
+
 ## 0.2.0 - 2026-12-18
 
 - **Breaking:** Version line, capture switch, short update notice, update mark
