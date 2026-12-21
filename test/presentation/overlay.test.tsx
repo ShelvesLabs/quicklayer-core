@@ -163,11 +163,14 @@ describe("overlay cards", () => {
     };
     const third = async (patch: Partial<DisplayOptions>) => (await iconsOf(options(patch), art))[2];
     expect(await third({ mode: "stack", picture: "cover" })).toBe("/3/cover.jpg");
-    expect(await third({ mode: "list", picture: "banner" })).toBe("/3/banner.jpg");
+    expect(await third({ mode: "list", listPicture: "banner" })).toBe("/3/banner.jpg");
     expect(await third({ mode: "grid", gridSize: 6, gridPicture: "banner" })).toBe("/3/banner.jpg");
     expect(await third({ mode: "grid", gridSize: 6, gridPicture: "icon" })).toBe("/3/icon.jpg");
-    // The grid's choice holds in the grid, the other one stacked and in the list.
+    // Each layout's choice holds in that layout alone.
     expect(await third({ mode: "stack", gridPicture: "banner" })).toBe("/3/icon.jpg");
+    expect(await third({ mode: "stack", listPicture: "cover" })).toBe("/3/icon.jpg");
+    expect(await third({ mode: "list", picture: "cover" })).toBe("/3/icon.jpg");
+    expect(await third({ mode: "list", gridPicture: "banner" })).toBe("/3/icon.jpg");
     expect(await third({ mode: "stack", picture: "kind" })).toBe("streak");
     expect(await third({ mode: "grid", gridSize: 6, gridPicture: "kind" })).toBe("streak");
   });
