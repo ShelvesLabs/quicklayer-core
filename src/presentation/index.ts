@@ -12,6 +12,7 @@ export * from "./game-detail";
 export * from "./hidden-games";
 export * from "./hooks";
 export * from "./names";
+export * from "./notice-image";
 export * from "./native";
 export * from "./overlay-cards";
 export * from "./overlay-icons";

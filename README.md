@@ -32,6 +32,8 @@ know where it runs.
   save, each off until turned on under one switch, through a `NoticePort` the edition binds. Only
   the edition holding the capture gives them. `carryNotices` turns them on where the stored
   `nativeNotices` switch, with the native integrations' master and `notices` consent, says they are.
+  `noticeImage` gives each notice its picture: the game's icon with the kind marked at its corner,
+  or the kind's icon alone, drawn without hooks and with inline styles for any host's toast.
 
 ## Entries
 
