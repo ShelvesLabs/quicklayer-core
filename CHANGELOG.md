@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.2 - 2026-12-21
+
+- Pin reusable workflows
+- Fit the native tab section and follow the theme's corner
+
 ## 0.2.1 - 2026-12-19
 
 - Count the battery off power and keep the cards choice on one line
