@@ -690,8 +690,8 @@
               "pt-BR": "Imagem em cada cartão"
             },
             "description": {
-              "en-US": "Stacked or in the list: which of the game's pictures the card shows",
-              "pt-BR": "Empilhados ou na lista: qual imagem do jogo o cartão mostra"
+              "en-US": "Stacked: which of the game's pictures the card shows",
+              "pt-BR": "Empilhados: qual imagem do jogo o cartão mostra"
             },
             "default": "icon",
             "shownWhen": [
@@ -710,7 +710,62 @@
               {
                 "field": "cardMode",
                 "is": [
-                  "stack",
+                  "stack"
+                ]
+              }
+            ],
+            "options": [
+              {
+                "value": "icon",
+                "label": {
+                  "en-US": "The game's icon",
+                  "pt-BR": "O ícone do jogo"
+                }
+              },
+              {
+                "value": "cover",
+                "label": {
+                  "en-US": "The game's cover",
+                  "pt-BR": "A capa do jogo"
+                }
+              },
+              {
+                "value": "kind",
+                "label": {
+                  "en-US": "An icon for the kind of card",
+                  "pt-BR": "Um ícone do tipo de cartão"
+                }
+              }
+            ]
+          },
+          {
+            "id": "listPicture",
+            "type": "select",
+            "label": {
+              "en-US": "Picture in the list",
+              "pt-BR": "Imagem na lista"
+            },
+            "description": {
+              "en-US": "Which of the game's pictures each row shows",
+              "pt-BR": "Qual imagem do jogo cada linha mostra"
+            },
+            "default": "icon",
+            "shownWhen": [
+              {
+                "field": "showCards",
+                "is": [
+                  true
+                ]
+              },
+              {
+                "field": "showIcons",
+                "is": [
+                  true
+                ]
+              },
+              {
+                "field": "cardMode",
+                "is": [
                   "list"
                 ]
               }

@@ -309,11 +309,26 @@ export const SETTINGS_DECLARATION: ShSettingsDeclaration = {
             "pt-BR": "Imagem em cada cartão",
           },
           description: {
-            "en-US": "Stacked or in the list: which of the game's pictures the card shows",
-            "pt-BR": "Empilhados ou na lista: qual imagem do jogo o cartão mostra",
+            "en-US": "Stacked: which of the game's pictures the card shows",
+            "pt-BR": "Empilhados: qual imagem do jogo o cartão mostra",
           },
           default: "icon",
-          shownWhen: [...ICONS_ON, { field: "cardMode", is: ["stack", "list"] }],
+          shownWhen: [...ICONS_ON, { field: "cardMode", is: ["stack"] }],
+          options: [GAME_ICON, GAME_COVER, KIND_ICON],
+        },
+        {
+          id: "listPicture",
+          type: "select",
+          label: {
+            "en-US": "Picture in the list",
+            "pt-BR": "Imagem na lista",
+          },
+          description: {
+            "en-US": "Which of the game's pictures each row shows",
+            "pt-BR": "Qual imagem do jogo cada linha mostra",
+          },
+          default: "icon",
+          shownWhen: [...ICONS_ON, { field: "cardMode", is: ["list"] }],
           options: [GAME_ICON, GAME_COVER, KIND_ICON],
         },
         {

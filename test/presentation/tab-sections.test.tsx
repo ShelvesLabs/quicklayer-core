@@ -198,7 +198,7 @@ describe("what the sections show in the client's tabs", () => {
     const root = (c: HTMLElement) => c.querySelector(".sh-root");
     expect(root(performance.container)?.classList.contains("ql-tab-performance")).toBe(true);
     expect(performance.container.querySelector("style")?.textContent).toContain(
-      ".ql-tab-performance",
+      ":has(> .sh-section-rows > .ql-tab-performance){padding-inline:0;margin-top:var(--ql-tab-title-space)}",
     );
     expect(root(settings.container)?.classList.contains("ql-tab-performance")).toBe(false);
     expect(root(settings.container)?.classList.contains("ql-tab-quick-settings")).toBe(true);

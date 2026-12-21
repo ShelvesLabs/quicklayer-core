@@ -73,16 +73,21 @@ interface RowsProps {
 }
 
 // The performance tab places the section that far inside the client's own rows, so its title and
-// its rows reach out to line up with theirs.
-/** The sections' fit in the client's tabs: the performance one's reach to the client's rows and
- *  the running game's icon, the Quick Settings one's space before the next block. */
+// its rows reach out to line up with theirs. The client's group the section is drawn in sits inside
+// that inset already, so a rule takes off the side inset it would add, and gives its title the room
+// the client leaves between two groups.
+/** The sections' fit in the client's tabs: the performance one's reach to the client's rows, its
+ *  title's room and the running game's icon, the Quick Settings one's space before the next
+ *  block. */
 export const TAB_CSS = `${tokens(`
 --ql-tab-reach:var(--sh-pad-x);
+--ql-tab-title-space:var(--sh-group-gap);
 --ql-tab-icon-fit:cover;
 --ql-tab-end-space:8px;
 `)}
 ${IN}.ql-tab-performance{margin-inline:calc(-1 * var(--ql-tab-reach))}
 ${IN} .sh-section:has(.ql-tab-performance) > .sh-section__header{margin-inline:calc(-1 * var(--ql-tab-reach))}
+${IN} :has(> .sh-section-rows > .ql-tab-performance){padding-inline:0;margin-top:var(--ql-tab-title-space)}
 ${IN}.ql-tab-quick-settings{padding-bottom:var(--ql-tab-end-space)}
 ${IN} .ql-tab-icon{width:100%;height:100%;border-radius:inherit;object-fit:var(--ql-tab-icon-fit)}
 `;

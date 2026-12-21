@@ -182,13 +182,16 @@ describe("panel pieces", () => {
       all.filter((id) => !ids.includes(id) && !NOT_DRAWN.includes(id)).sort();
     const set = (id: string, value: ShSettingValue) => act(() => void settings.port.set(id, value));
     await openSection(c, "History");
-    expect(marked(c)).toEqual(without("gridSize", "gridText", "gridPicture"));
+    expect(marked(c)).toEqual(without("gridSize", "gridText", "listPicture", "gridPicture"));
     expect(titles()).toEqual(["Cards", "History"]);
+    await click(byText(c, "List")?.closest("button"));
+    expect(settings.values().cardMode).toBe("list");
+    expect(marked(c)).toEqual(without("gridSize", "gridText", "cardPicture", "gridPicture"));
     await click(byText(c, "Grid")?.closest("button"));
     expect(settings.values().cardMode).toBe("grid");
-    expect(marked(c)).toEqual(without("cardPicture"));
+    expect(marked(c)).toEqual(without("cardPicture", "listPicture"));
     await set("showIcons", false);
-    expect(marked(c)).toEqual(without("cardPicture", "gridPicture"));
+    expect(marked(c)).toEqual(without("cardPicture", "listPicture", "gridPicture"));
     await set("showCards", false);
     expect(marked(c)).toEqual(["minSessionMinutes", "retentionDays", "showCards", "showNotices"]);
     await view.unmount();
@@ -238,9 +241,9 @@ describe("panel pieces", () => {
     const locked = await wholePanel(engine, "", false);
     await openSection(locked.view.container, "History");
     const fields = [...locked.view.container.querySelectorAll("[data-sh-setting]")];
-    // The grid's own settings are left out in the stacked mode, the notices' while they are off,
-    // and the hidden games are not a field.
-    expect(fields).toHaveLength(Object.keys(DEFAULT_SETTINGS).length - 3 - NOT_DRAWN.length);
+    // The grid's and the list's own settings are left out in the stacked mode, the notices' while
+    // they are off, and the hidden games are not a field.
+    expect(fields).toHaveLength(Object.keys(DEFAULT_SETTINGS).length - 4 - NOT_DRAWN.length);
     const enabled = fields.filter((f) => !f.querySelector('[aria-disabled="true"], :disabled'));
     expect(enabled).toEqual([]);
     await locked.view.unmount();

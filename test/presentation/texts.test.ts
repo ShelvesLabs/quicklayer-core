@@ -51,6 +51,7 @@ describe("the views' texts", () => {
       gridText: "below",
       showIcons: true,
       cardPicture: "icon",
+      listPicture: "icon",
       gridPicture: "cover",
       showCurrentSession: true,
       appearance: "native",
@@ -79,6 +80,7 @@ describe("display options", () => {
         gridText: "beside",
         showIcons: false,
         cardPicture: "kind",
+        listPicture: "cover",
         gridPicture: "banner",
       }),
     ).toEqual({
@@ -88,6 +90,7 @@ describe("display options", () => {
       gridText: "beside",
       icons: false,
       picture: "kind",
+      listPicture: "cover",
       gridPicture: "banner",
       appearance: "native",
     });
@@ -99,6 +102,7 @@ describe("display options", () => {
         gridText: "left",
         showIcons: "no",
         cardPicture: "hero",
+        listPicture: "hero",
         gridPicture: 2,
         appearance: "plain",
       }),

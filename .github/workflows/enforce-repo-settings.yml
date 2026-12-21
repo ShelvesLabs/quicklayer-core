@@ -2,6 +2,11 @@ name: Enforce repository settings
 
 on:
   workflow_dispatch:
+    inputs:
+      dry-run:
+        description: Read the current settings and print what would change; change nothing.
+        type: boolean
+        default: true
   schedule:
     - cron: "7 5 * * 1" # Mondays at 05:07, Brasília time
       timezone: America/Sao_Paulo
@@ -17,5 +22,6 @@ jobs:
       # JSON array of extra labels, e.g. area labels.
       extra-labels: "[]"
       app-client-id: ${{ vars.ORG_BOT_CLIENT_ID }}
+      dry-run: ${{ github.event_name == 'workflow_dispatch' && inputs.dry-run }}
     secrets:
       app-private-key: ${{ secrets.ORG_BOT_PRIVATE_KEY }}

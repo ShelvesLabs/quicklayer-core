@@ -55,6 +55,7 @@ const TOKENS = tokens(`
  * The arrangement's own stylesheet text, which `OverlayCardRoot` mounts beside the UI library's.
  */
 export const OVERLAY_CSS = `${TOKENS}
+${IN}{--ql-card-radius:var(--sh-look-radius-md,var(--ql-radius-md));--ql-icon-radius:var(--sh-look-radius-sm,var(--ql-radius-sm))}
 ${IN} .ql-layer{--sh-layer-gap:var(--ql-gap);--sh-layer-cards-gap:var(--ql-items-gap);--sh-layer-stack-width:var(--ql-stack-width);--sh-layer-list-width:var(--ql-list-width);--sh-layer-featured-width:var(--ql-lead-width);--sh-layer-block-max:var(--ql-block-max);--sh-layer-featured-row:var(--ql-lead-height);--sh-layer-featured-min:var(--ql-lead-grid-min)}
 ${IN} .ql-layer{--sh-layer-card-bg:var(--ql-card-bg);--sh-layer-card-pad:var(--ql-card-pad);--sh-layer-card-shadow:var(--ql-card-shadow);--sh-layer-list-bg:var(--ql-layer-bg);--sh-layer-list-pad:var(--ql-layer-pad);--sh-layer-list-divider:var(--ql-list-divider);--sh-layer-text-shadow:var(--ql-text-shadow,none)}
 ${IN} .ql-layer{--sh-layer-name:var(--ql-name-color);--sh-layer-detail:var(--ql-why-color);--sh-layer-accent:var(--ql-lead-accent);--sh-layer-featured-bg:var(--ql-lead-bg)}

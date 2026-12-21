@@ -199,7 +199,8 @@ const BACK = ["right"] as const;
 function cardsOf(props: OverlayCardsProps & { cards: readonly ContextCard[] }) {
   const { display = DEFAULT_DISPLAY, art = NO_ART, t = viewsInEnglish } = props;
   const grid = display.mode === "grid";
-  const kind = ART_OF[grid ? display.gridPicture : display.picture];
+  const picture = { stack: display.picture, list: display.listPicture, grid: display.gridPicture };
+  const kind = ART_OF[picture[display.mode]];
   return props.cards.map((card) => (
     <Card
       key={card.appId}

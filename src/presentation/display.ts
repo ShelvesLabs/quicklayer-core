@@ -26,8 +26,10 @@ export interface DisplayOptions {
   readonly gridText: TextPosition;
   /** Whether the cards carry pictures. */
   readonly icons: boolean;
-  /** The picture stacked and in the list. */
+  /** The picture stacked. */
   readonly picture: Picture;
+  /** The picture in the list. */
+  readonly listPicture: Picture;
   /** The picture in the grid. */
   readonly gridPicture: Picture;
   /** The look of the cards. */
@@ -51,6 +53,7 @@ export const DEFAULT_DISPLAY: DisplayOptions = {
   gridText: "below",
   icons: true,
   picture: "icon",
+  listPicture: "icon",
   gridPicture: "cover",
   appearance: "native",
 };
@@ -93,6 +96,7 @@ export function displayOptions(
     gridText: oneOf(TEXT_POSITIONS, values.gridText, DEFAULT_DISPLAY.gridText),
     icons: values.showIcons !== false,
     picture: oneOf(PICTURES, values.cardPicture, DEFAULT_DISPLAY.picture),
+    listPicture: oneOf(PICTURES, values.listPicture, DEFAULT_DISPLAY.listPicture),
     gridPicture: oneOf(PICTURES, values.gridPicture, DEFAULT_DISPLAY.gridPicture),
     appearance: imposed ?? oneOf(APPEARANCES, values.appearance, DEFAULT_DISPLAY.appearance),
   };
@@ -129,6 +133,7 @@ const same = (a: DisplayOptions, b: DisplayOptions) =>
   a.gridText === b.gridText &&
   a.icons === b.icons &&
   a.picture === b.picture &&
+  a.listPicture === b.listPicture &&
   a.gridPicture === b.gridPicture &&
   a.appearance === b.appearance;
 

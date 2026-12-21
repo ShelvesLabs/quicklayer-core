@@ -54,6 +54,12 @@ describe.each([
     expect(rules.filter((rule) => LITERAL.test(declarations(rule)))).toEqual([]);
   });
 
+  it("sets the corners again on QuickLayer's root, where the client theme's corner is read", () => {
+    expect(rest).toContain(
+      `${SCOPE}{--ql-radius-sm:var(--sh-radius-sm);--ql-radius-md:var(--sh-radius-md);--ql-radius-lg:var(--sh-radius-lg)}`,
+    );
+  });
+
   it("reaches nothing outside QuickLayer's root", () => {
     const outside = rules.flatMap(selectors).filter((selector) => !selector.startsWith(SCOPE));
     expect(outside).toEqual([]);
@@ -64,5 +70,14 @@ describe.each([
     const classes = new Set(rest.match(/\.ql-[\w-]+/g));
     const missing = [...names, ...classes].filter((name) => !readme.includes(`\`${name}\``));
     expect(missing).toEqual([]);
+  });
+});
+
+describe("the corners of the cards and the statistics page's pictures", () => {
+  it("follow the corners on QuickLayer's root", () => {
+    expect(OVERLAY_CSS).toContain(
+      `${SCOPE}{--ql-card-radius:var(--sh-look-radius-md,var(--ql-radius-md));--ql-icon-radius:var(--sh-look-radius-sm,var(--ql-radius-sm))}`,
+    );
+    expect(STATS_CSS).toContain(`${SCOPE}{--ql-game-art-radius:var(--ql-radius-sm)}`);
   });
 });
