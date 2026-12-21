@@ -1,6 +1,7 @@
 // QuickLayer's tokens and the scope of its rules. Every colour and size of the core's stylesheets
 // is a --ql-* token: they sit under :where(:root), with zero specificity, so a theme that sets
-// them on :root wins. The rules sit under the plugin's id, so they reach nothing else on the page.
+// them on :root wins; the corners are set again on the plugin's root, where a theme sets them
+// instead. The rules sit under the plugin's id, so they reach nothing else on the page.
 
 /** The id the core's rules and a theme's selectors are scoped to. */
 export const QUICKLAYER_ID = "io.github.shelveslabs.quicklayer";
@@ -35,5 +36,10 @@ const GENERAL = `
 --ql-pad-x:var(--sh-pad-x);
 `;
 
-/** The root block: the general tokens over the UI library's, then a stylesheet's own. */
-export const tokens = (own: string) => `:where(:root){${GENERAL}${own.trim()}\n}`;
+// The corners again on the plugin's root, where the UI library reads the client theme's corner: on
+// :root they would keep the corner of a client with no theme.
+const CORNERS = `${IN}{--ql-radius-sm:var(--sh-radius-sm);--ql-radius-md:var(--sh-radius-md);--ql-radius-lg:var(--sh-radius-lg)}`;
+
+/** The root block: the general tokens over the UI library's, then a stylesheet's own; and the
+ *  corners on the plugin's root. */
+export const tokens = (own: string) => `:where(:root){${GENERAL}${own.trim()}\n}\n${CORNERS}`;

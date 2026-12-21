@@ -53,6 +53,7 @@ export const STATS_CSS = `${tokens(`
 --ql-game-art-radius:var(--ql-radius-sm);
 --ql-game-art-bg:var(--ql-surface-raised);
 `)}
+${IN}{--ql-game-art-radius:var(--ql-radius-sm)}
 ${IN} .ql-level{height:100%}
 ${IN} .ql-game-art{display:block;flex:0 0 auto;width:var(--ql-game-art-size);height:var(--ql-game-art-size);border-radius:var(--ql-game-art-radius);object-fit:cover;background:var(--ql-game-art-bg)}
 ${IN} .ql-game-art--capsule{height:var(--ql-game-art-capsule-height)}

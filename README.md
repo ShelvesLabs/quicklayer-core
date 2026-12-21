@@ -183,7 +183,10 @@ The core's stylesheets, for the cards beside the Quick Access menu, the statisti
 running game's card in the panel, the panel's title and the running game's icon in the performance tab,
 draw every colour and size through a `--ql-*` token. The tokens
 are set under `:where(:root)`, with no specificity, so a theme that sets one on `:root` wins; the
-first group follows the UI library's `--sh-*` tokens. The cards are the UI library's card layer
+first group follows the UI library's `--sh-*` tokens. The corners (`--ql-radius-*`,
+`--ql-card-radius`, `--ql-icon-radius`, `--ql-game-art-radius`) are set again on the plugin's
+root, where they follow the corner of the client's theme as the library's do, so a theme changes
+those on that root. The cards are the UI library's card layer
 (`@shelveslabs/ui/card-layer`), and `.ql-layer` sets the layer's `--sh-layer-*` tokens from its
 own, so the `--ql-*` ones below reach them. The rules are scoped to
 `:where([data-sh-plugin="io.github.shelveslabs.quicklayer"])` (`QUICKLAYER_ID`), the id
@@ -270,6 +273,7 @@ carry, so a theme can reach each part by its class.
 | `--ql-version-size` | its text size |
 | `--ql-version-color` | its text colour |
 | `--ql-tab-reach` | how far the performance tab's section reaches out on each side to line up with the client's rows |
+| `--ql-tab-title-space` | the room above the performance tab's section title, as between two of the client's groups |
 | `--ql-tab-end-space` | the space after the Quick Settings section, before the client's next block |
 | `--ql-tab-icon-fit` | how the running game's icon fills its square in the performance tab |
 
