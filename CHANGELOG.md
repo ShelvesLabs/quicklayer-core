@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.3 - 2026-12-22
+
+- Show the art set for a game as soon as Steam saves it
+
 ## 0.2.2 - 2026-12-21
 
 - Pin reusable workflows
