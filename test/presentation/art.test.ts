@@ -81,6 +81,26 @@ describe("art", () => {
     expect(art.lastLoaded(1, "capsule")).toBeUndefined();
   });
 
+  it("forgets what loaded for a game once its art reads otherwise", async () => {
+    const copy = "/assets/1/library.jpg";
+    let capsule = [copy];
+    const art = createArt({ source: { read: async () => ({ capsule, icon: [] }) } });
+    art.request([1, 2]);
+    await flush();
+    art.loaded(1, "capsule", copy);
+    art.loaded(2, "capsule", copy);
+    art.drawingEnded();
+    art.request([1]);
+    await flush();
+    expect(art.lastLoaded(1, "capsule")).toBe(copy);
+    capsule = ["/customimages/1p.png?v=2", copy];
+    art.drawingEnded();
+    art.request([1]);
+    await flush();
+    expect(art.lastLoaded(1, "capsule")).toBeUndefined();
+    expect(art.lastLoaded(2, "capsule")).toBe(copy);
+  });
+
   it("asks the source which addresses are the store's and keeps the newest misses", () => {
     const art = createArt({
       source: {

@@ -3,7 +3,8 @@ import { createStore, type Store } from "../index";
 
 // The games' art as an observable, read once per game and per drawing: the next showing reads
 // again, since a local address changes when its image may have changed. What loaded and what did
-// not is remembered while the plugin runs, so a picture starts from the address that worked.
+// not is remembered until the plugin stops, so a picture starts from the address that worked while
+// the game's art reads the same.
 
 /** The art read so far. */
 export interface ArtState {
@@ -77,6 +78,9 @@ function warmWhenIdle(images: ArtStore): void {
   later(() => void images.warm(FIRST_SCREEN).then(() => images.expire()));
 }
 
+const readsOtherwise = (known: GameArt | undefined, art: GameArt) =>
+  known !== undefined && JSON.stringify(known) !== JSON.stringify(art);
+
 function forgetAsked(asked: Set<number>, apps: ReadonlySet<number> | undefined): void {
   if (!apps) asked.clear();
   else for (const appId of apps) asked.delete(appId);
@@ -109,7 +113,13 @@ export function createArt(config: ArtConfig): Art {
       icon: addressesIn(found?.icon),
       header: addressesIn(found?.header),
     };
+    if (readsOtherwise(state.get().art[appId], art)) forgetShown(appId);
     state.set({ art: { ...state.get().art, [appId]: art } });
+  }
+
+  // An image the user just set comes before the one that loaded last, which is still a candidate.
+  function forgetShown(appId: number): void {
+    for (const key of [...shown.keys()]) if (key.startsWith(`${appId} `)) shown.delete(key);
   }
 
   function ask(source: ArtSource, appId: number): void {
