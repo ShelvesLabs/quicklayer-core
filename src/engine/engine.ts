@@ -10,7 +10,12 @@ import {
 import { exportHistory } from "../history/export";
 import { type ExportFile, readExport } from "../history/import";
 import { type HistoryView, HistoryStore, type MergeReport } from "../history/store";
-import { type DataPlaces, type KeyValue, openHistoryData } from "../history/storage";
+import {
+  type DataPlaces,
+  type KeyValue,
+  openHistoryData,
+  type SettingsValues,
+} from "../history/storage";
 import {
   DEFAULT_RETENTION,
   type Migrations,
@@ -41,7 +46,7 @@ import {
   restoreFirst,
   takePoint,
 } from "./points";
-import { DEFAULT_ENGINE_SETTINGS, type EngineSettings } from "./settings";
+import { DEFAULT_ENGINE_SETTINGS, type EngineSettings, engineSettings } from "./settings";
 
 // Event-driven: work happens when a signal arrives. The only timer is the checkpoint, armed only
 // while a game runs, and the battery is read only beside a signal. Idle and focus changes stay in
@@ -351,6 +356,20 @@ function dataClock(clock: Clock): DataClock {
 /** The local date of an instant, `YYYY-MM-DD`, for file names. */
 function localDate(now: number, tzOffsetMin: number): string {
   return new Date(now - tzOffsetMin * MINUTE).toISOString().slice(0, 10);
+}
+
+interface BackupSettings {
+  readonly values: Readonly<Record<string, unknown>>;
+  readonly place: SettingsValues;
+}
+
+/** The settings the history is kept by, those the values have. */
+function historySettings(values: Readonly<Record<string, unknown>>): Partial<EngineSettings> {
+  const { retentionDays, minSessionMinutes } = engineSettings(values);
+  return {
+    ...(values.retentionDays !== undefined && { retentionDays }),
+    ...(values.minSessionMinutes !== undefined && { minSessionMinutes }),
+  };
 }
 
 function previewOf(
@@ -708,24 +727,75 @@ export function createEngine(options: EngineOptions): Engine {
     arm();
   }
 
+  /** A backup's history as its device showed it: with its settings, or what is known of them. */
+  function historyIn(contents: BackupContents, now: number): Promise<ExportFile | null> {
+    const minSessionMinutes = contents.settings
+      ? engineSettings(contents.settings).minSessionMinutes
+      : Math.min(settings.minSessionMinutes, DEFAULT_ENGINE_SETTINGS.minSessionMinutes);
+    const built = builderOptions({ ...settings, minSessionMinutes });
+    return backupHistory(contents, now, clock.tzOffsetMin(now), built);
+  }
+
+  /** The backup's settings and where they go, when they were asked for and both exist. */
+  function settingsAsked(contents: BackupContents, asked: boolean): BackupSettings | null {
+    const [values, place] = [contents.settings, places.settings];
+    return asked && values && place ? { values, place } : null;
+  }
+
   async function restoreFrom(
     store: HistoryStore,
     contents: BackupContents,
     withSettings: boolean,
   ): Promise<RestoreOutcome> {
-    const now = clock.now();
-    const file = await backupHistory(contents, now, clock.tzOffsetMin(now));
+    const file = await historyIn(contents, clock.now());
     if (!file) return "unreadable";
-    const merged = await mergeFile(store, file);
-    if (typeof merged === "string") return merged;
-    return { ...merged, settings: await restoreSettings(contents, withSettings) };
+    const asked = settingsAsked(contents, withSettings);
+    return asked && store.writable ? restoreBoth(store, file, asked) : restoreHistory(store, file);
   }
 
-  /** The backup's settings in place of the edition's, where both exist. */
-  async function restoreSettings(contents: BackupContents, asked: boolean): Promise<boolean> {
-    if (!asked || !contents.settings || !places.settings) return false;
-    await places.settings.set(contents.settings);
-    return true;
+  async function restoreHistory(store: HistoryStore, file: ExportFile): Promise<RestoreOutcome> {
+    const merged = await mergeFile(store, file);
+    return typeof merged === "string" ? merged : { ...merged, settings: false };
+  }
+
+  /**
+   * The settings go first, or a history cut before them would open folding what just came back.
+   * It joins keeping as many days as the backup or this device does, whichever is more. When it
+   * cannot be kept, the settings go back to what they were. The other settings are the edition's
+   * to give, as it does whenever they change.
+   */
+  async function restoreBoth(
+    store: HistoryStore,
+    file: ExportFile,
+    { values, place }: BackupSettings,
+  ): Promise<RestoreOutcome> {
+    const stored = place.get();
+    const before = {
+      retentionDays: settings.retentionDays,
+      minSessionMinutes: settings.minSessionMinutes,
+    };
+    const next = { ...before, ...historySettings(values) };
+    const retentionDays = Math.max(before.retentionDays, next.retentionDays);
+    try {
+      await place.set(values);
+      applySettings({ ...next, retentionDays });
+      const restored = await restoreHistory(store, file);
+      applySettings(next);
+      return Object.assign(restored, { settings: true });
+    } catch (error) {
+      const undo = async () => place.set(stored ?? {});
+      await undo().catch((failed) => report("settings", failed));
+      applySettings(before);
+      throw error;
+    }
+  }
+
+  function applySettings(next: Partial<EngineSettings>): void {
+    settings = { ...settings, ...next };
+    cache.clear();
+    history?.setPolicy(retention(settings));
+    state.set({ retentionDays: settings.retentionDays });
+    refresh();
   }
 
   function spanOf(span: SummarySpan, now: number): SummarySpan {
@@ -856,7 +926,7 @@ export function createEngine(options: EngineOptions): Engine {
       const contents = await readBackup(text);
       if (typeof contents === "string") return contents;
       const now = clock.now();
-      const file = await backupHistory(contents, now, clock.tzOffsetMin(now));
+      const file = await historyIn(contents, now);
       return previewOf(contents, file, places.settings !== undefined);
     },
     async restoreBackup(text, choice = {}) {
@@ -913,13 +983,7 @@ export function createEngine(options: EngineOptions): Engine {
       arm();
       return true;
     },
-    updateSettings(next) {
-      settings = { ...settings, ...next };
-      cache.clear();
-      history?.setPolicy(retention(settings));
-      state.set({ retentionDays: settings.retentionDays });
-      refresh();
-    },
+    updateSettings: applySettings,
     async dispose() {
       if (disposed) return;
       stopCapture();

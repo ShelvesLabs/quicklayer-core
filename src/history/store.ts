@@ -7,8 +7,9 @@ import {
 } from "../sessions/sessions";
 import { isRawEvent, type CaptureSignal, type RawEvent } from "../sessions/events";
 import { DEFAULT_BUILDER_OPTIONS } from "../sessions/sessions";
-import { DAY, dayIndex, MINUTE } from "../shared/time";
-import type { ExportFile, ImportedSession } from "./import";
+import { DAY, MINUTE } from "../shared/time";
+import type { ExportFile } from "./import";
+import { type Missing, missingFrom } from "./missing";
 import {
   applyCorrection,
   correctedIds,
@@ -288,7 +289,7 @@ export class HistoryStore {
     );
     store.corrections = read(KEYS.corrections, isCorrection);
     store.prefs = readPrefs(data[KEYS.prefs]);
-    const maxSeq = store.raw.reduce((m, e) => Math.max(m, e.seq), 0);
+    const maxSeq = store.raw.reduce((m, e) => Math.max(m, e.seq), lastNumbered(store.stored));
     store.meta.nextSeq = Math.max(store.meta.nextSeq, maxSeq + 1);
     return store;
   }
@@ -458,53 +459,50 @@ export class HistoryStore {
   ): Promise<MergeReport | null> {
     if (!this.writable) return null;
     await this.compact(now, options, tzOffsetMin);
-    const { sessions, daily } = this.missing(file, now, options, tzOffsetMin);
+    const missing = this.missing(file, now, options, tzOffsetMin);
+    const { sessions, daily } = missing;
     const report = { sessions: sessions.length, daily: daily.length, malformed: file.malformed };
     if (sessions.length + daily.length === 0) return report;
-    this.adopt(sessions, daily, now);
+    this.adopt(missing, now);
     await this.compact(now, options, tzOffsetMin);
     return report;
   }
 
-  /** The entries of a file this history lacks, by their export ids and their days. */
+  /** The entries of a file this history lacks. */
   private missing(
     file: ExportFile,
     now: number,
     options: Partial<BuilderOptions>,
     tzOffsetMin: number,
-  ): Pick<ExportFile, "sessions" | "daily"> {
-    const own = this.meta.device;
+  ): Missing {
     const built = buildSessions(this.raw, now, options, this.liveRun);
-    const held = [...this.stored, ...built.sessions, ...built.open];
-    const ids = new Set(held.map((s) => exportId(s, own)));
-    const dayOf = (s: Session) => sessionDay(s, own, tzOffsetMin);
-    const heldDays = new Set(held.map(dayOf));
-    const days = new Map(this.daily.map((d) => [dailyKey(d), d]));
-    const oldest = now - this.policy.aggregateDays * DAY;
-    // A session whose day is already an aggregate was folded into it.
-    const newSession = (s: Session) => !ids.has(s.id) && !days.has(dayOf(s));
-    const newDay = (d: DailyAggregate) =>
-      !heldDays.has(dailyKey(d)) && d.sessions > (days.get(dailyKey(d))?.sessions ?? 0);
-    return {
-      sessions: file.sessions.filter(({ session }) => session.end >= oldest && newSession(session)),
-      daily: file.daily.filter((d) => d.end >= oldest && newDay(d)),
+    const byId = new Map(this.corrections.map((c) => [c.sessionId, c]));
+    const held = {
+      sessions: mergeSessions(this.stored, [...built.sessions, ...built.open]).map((s) =>
+        applyCorrection(s, byId.get(s.id)),
+      ),
+      daily: this.daily,
+      device: this.meta.device,
     };
+    const oldest = now - this.policy.aggregateDays * DAY;
+    const whole = now - this.policy.retentionDays * DAY;
+    return missingFrom(file, held, { tzOffsetMin, oldest, whole });
   }
 
   /** Takes in a file's missing entries, the time the user set on its sessions included. */
-  private adopt(
-    sessions: readonly ImportedSession[],
-    daily: readonly DailyAggregate[],
-    now: number,
-  ): void {
+  private adopt({ sessions, daily, dropped }: Missing, now: number): void {
+    const own = this.meta.device;
+    const taken = sessions.map((s) => ({ ...s, session: backHome(s.session, own) }));
     this.stored = mergeSessions(
       this.stored,
-      sessions.map((s) => s.session),
+      taken.map((s) => s.session),
     );
-    for (const { session, correctedMs } of sessions)
+    this.meta.nextSeq = Math.max(this.meta.nextSeq, lastNumbered(this.stored) + 1);
+    for (const { session, correctedMs, correctedAt = now } of taken)
       if (correctedMs !== undefined)
-        this.corrections.push({ sessionId: session.id, activeMs: correctedMs, at: now });
-    const days = new Map(this.daily.map((d) => [dailyKey(d), d]));
+        this.corrections.push({ sessionId: session.id, activeMs: correctedMs, at: correctedAt });
+    const staying = this.daily.filter((d) => !dropped.has(dailyKey(d)));
+    const days = new Map(staying.map((d) => [dailyKey(d), d]));
     for (const d of daily) days.set(dailyKey(d), d);
     this.daily = [...days.values()].sort(
       (a, b) => a.start - b.start || dailyKey(a).localeCompare(dailyKey(b)),
@@ -683,13 +681,21 @@ export class HistoryStore {
   }
 }
 
-/** How an export names a session: an imported one by its own id, this device's under its id. */
-const exportId = (s: Session, own: string) => (s.device ? s.id : `${own}/${s.id}`);
-
-function sessionDay(s: Session, own: string, tzOffsetMin: number): string {
-  const day = dayIndex(s.start, tzOffsetMin);
-  return dailyKey({ appId: s.appId, day, account: s.account, device: s.device ?? own });
+/** A file's session as this history holds it: one of this device's is its own again, under the id
+ *  it had, with no device named. */
+function backHome(s: Session, own: string): Session {
+  if (s.device !== own) return s;
+  const { device: _own, ...rest } = s;
+  return { ...rest, id: s.id.slice(own.length + 1) };
 }
+
+/** The highest event number in the ids of this device's sessions: the next one stays past it, so
+ *  no session recorded later takes the id of one a file brought back. */
+function lastNumbered(sessions: readonly Session[]): number {
+  return sessions.reduce((last, s) => Math.max(last, s.device ? 0 : numberIn(s.id)), 0);
+}
+
+const numberIn = (id: string) => Number(/@(\d{1,12})$/.exec(id)?.[1] ?? 0);
 
 interface Place {
   readonly data: Data;

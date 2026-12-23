@@ -1814,7 +1814,7 @@
     "wakeups": 1,
     "file": {
       "name": "quicklayer-history-2026-10-15.json",
-      "text": "{\n  \"format\": \"quicklayer-history\",\n  \"version\": 1,\n  \"exportedAt\": \"2026-10-15T12:30:00.000Z\",\n  \"timeZone\": null,\n  \"utcOffsetMinutes\": 0,\n  \"durationUnit\": \"seconds\",\n  \"device\": \"0123456789abcdef0123456789abcdef\",\n  \"entries\": [\n    {\n      \"id\": \"0123456789abcdef0123456789abcdef/910005@1\",\n      \"kind\": \"session\",\n      \"appId\": 910005,\n      \"name\": \"Hollow Lantern\",\n      \"start\": \"2026-09-25T19:00:00.000Z\",\n      \"end\": \"2026-09-25T19:50:00.000Z\",\n      \"activeSeconds\": 3000,\n      \"observedSeconds\": 3000,\n      \"source\": \"observed\",\n      \"account\": null,\n      \"marks\": []\n    },\n    {\n      \"id\": \"0123456789abcdef0123456789abcdef/910003@4\",\n      \"kind\": \"session\",\n      \"appId\": 910003,\n      \"name\": \"Night Courier\",\n      \"start\": \"2026-09-29T14:00:00.000Z\",\n      \"end\": \"2026-09-29T16:00:00.000Z\",\n      \"activeSeconds\": 7200,\n      \"observedSeconds\": 7200,\n      \"source\": \"observed\",\n      \"account\": null,\n      \"marks\": []\n    },\n    {\n      \"id\": \"0123456789abcdef0123456789abcdef/910002@7\",\n      \"kind\": \"session\",\n      \"appId\": 910002,\n      \"name\": \"Moss Valley\",\n      \"start\": \"2026-10-03T20:00:00.000Z\",\n      \"end\": \"2026-10-03T20:40:00.000Z\",\n      \"activeSeconds\": 2400,\n      \"observedSeconds\": 2400,\n      \"source\": \"observed\",\n      \"account\": null,\n      \"marks\": []\n    },\n    {\n      \"id\": \"0123456789abcdef0123456789abcdef/910001@10\",\n      \"kind\": \"session\",\n      \"appId\": 910001,\n      \"name\": \"Starfall Tactics\",\n      \"start\": \"2026-10-05T21:00:00.000Z\",\n      \"end\": \"2026-10-05T22:00:00.000Z\",\n      \"activeSeconds\": 3600,\n      \"observedSeconds\": 3600,\n      \"source\": \"observed\",\n      \"account\": null,\n      \"marks\": []\n    },\n    {\n      \"id\": \"0123456789abcdef0123456789abcdef/910004@13\",\n      \"kind\": \"session\",\n      \"appId\": 910004,\n      \"name\": \"Pocket Raceway\",\n      \"start\": \"2026-10-06T18:00:00.000Z\",\n      \"end\": \"2026-10-06T18:25:00.000Z\",\n      \"activeSeconds\": 1500,\n      \"observedSeconds\": 1500,\n      \"source\": \"observed\",\n      \"account\": null,\n      \"marks\": []\n    },\n    {\n      \"id\": \"0123456789abcdef0123456789abcdef/910003@16\",\n      \"kind\": \"session\",\n      \"appId\": 910003,\n      \"name\": \"Night Courier\",\n      \"start\": \"2026-10-10T14:00:00.000Z\",\n      \"end\": \"2026-10-10T16:30:00.000Z\",\n      \"activeSeconds\": 9000,\n      \"observedSeconds\": 9000,\n      \"source\": \"observed\",\n      \"account\": null,\n      \"marks\": []\n    },\n    {\n      \"id\": \"0123456789abcdef0123456789abcdef/910002@19\",\n      \"kind\": \"session\",\n      \"appId\": 910002,\n      \"name\": \"Moss Valley\",\n      \"start\": \"2026-10-10T19:00:00.000Z\",\n      \"end\": \"2026-10-10T19:45:00.000Z\",\n      \"activeSeconds\": 2700,\n      \"observedSeconds\": 2700,\n      \"source\": \"observed\",\n      \"account\": null,\n      \"marks\": []\n    },\n    {\n      \"id\": \"0123456789abcdef0123456789abcdef/910001@22\",\n      \"kind\": \"session\",\n      \"appId\": 910001,\n      \"name\": \"Starfall Tactics\",\n      \"start\": \"2026-10-10T21:00:00.000Z\",\n      \"end\": \"2026-10-10T22:10:00.000Z\",\n      \"activeSeconds\": 4200,\n      \"observedSeconds\": 4200,\n      \"source\": \"observed\",\n      \"account\": null,\n      \"marks\": []\n    },\n    {\n      \"id\": \"0123456789abcdef0123456789abcdef/910004@25\",\n      \"kind\": \"session\",\n      \"appId\": 910004,\n      \"name\": \"Pocket Raceway\",\n      \"start\": \"2026-10-11T13:00:00.000Z\",\n      \"end\": \"2026-10-11T13:20:00.000Z\",\n      \"activeSeconds\": 1200,\n      \"observedSeconds\": 1200,\n      \"source\": \"observed\",\n      \"account\": null,\n      \"marks\": []\n    },\n    {\n      \"id\": \"0123456789abcdef0123456789abcdef/910005@28\",\n      \"kind\": \"session\",\n      \"appId\": 910005,\n      \"name\": \"Hollow Lantern\",\n      \"start\": \"2026-10-11T21:00:00.000Z\",\n      \"end\": \"2026-10-11T21:40:00.000Z\",\n      \"activeSeconds\": 2400,\n      \"observedSeconds\": 2400,\n      \"source\": \"observed\",\n      \"account\": null,\n      \"marks\": []\n    },\n    {\n      \"id\": \"0123456789abcdef0123456789abcdef/910004@31\",\n      \"kind\": \"session\",\n      \"appId\": 910004,\n      \"name\": \"Pocket Raceway\",\n      \"start\": \"2026-10-12T13:00:00.000Z\",\n      \"end\": \"2026-10-12T13:30:00.000Z\",\n      \"activeSeconds\": 1800,\n      \"observedSeconds\": 1800,\n      \"source\": \"observed\",\n      \"account\": null,\n      \"marks\": []\n    },\n    {\n      \"id\": \"0123456789abcdef0123456789abcdef/910001@34\",\n      \"kind\": \"session\",\n      \"appId\": 910001,\n      \"name\": \"Starfall Tactics\",\n      \"start\": \"2026-10-12T21:00:00.000Z\",\n      \"end\": \"2026-10-12T21:55:00.000Z\",\n      \"activeSeconds\": 3300,\n      \"observedSeconds\": 3300,\n      \"source\": \"observed\",\n      \"account\": null,\n      \"marks\": []\n    },\n    {\n      \"id\": \"0123456789abcdef0123456789abcdef/910002@37\",\n      \"kind\": \"session\",\n      \"appId\": 910002,\n      \"name\": \"Moss Valley\",\n      \"start\": \"2026-10-12T23:00:00.000Z\",\n      \"end\": \"2026-10-12T23:35:00.000Z\",\n      \"activeSeconds\": 2100,\n      \"observedSeconds\": 2100,\n      \"source\": \"observed\",\n      \"account\": null,\n      \"marks\": []\n    },\n    {\n      \"id\": \"0123456789abcdef0123456789abcdef/910004@40\",\n      \"kind\": \"session\",\n      \"appId\": 910004,\n      \"name\": \"Pocket Raceway\",\n      \"start\": \"2026-10-13T12:00:00.000Z\",\n      \"end\": \"2026-10-13T12:25:00.000Z\",\n      \"activeSeconds\": 1500,\n      \"observedSeconds\": 1500,\n      \"source\": \"observed\",\n      \"account\": null,\n      \"marks\": []\n    },\n    {\n      \"id\": \"0123456789abcdef0123456789abcdef/910003@43\",\n      \"kind\": \"session\",\n      \"appId\": 910003,\n      \"name\": \"Night Courier\",\n      \"start\": \"2026-10-13T15:00:00.000Z\",\n      \"end\": \"2026-10-13T16:30:00.000Z\",\n      \"activeSeconds\": 5400,\n      \"observedSeconds\": 5400,\n      \"source\": \"observed\",\n      \"account\": null,\n      \"marks\": []\n    },\n    {\n      \"id\": \"0123456789abcdef0123456789abcdef/910005@46\",\n      \"kind\": \"session\",\n      \"appId\": 910005,\n      \"name\": \"Hollow Lantern\",\n      \"start\": \"2026-10-13T20:00:00.000Z\",\n      \"end\": \"2026-10-13T20:50:00.000Z\",\n      \"activeSeconds\": 3000,\n      \"observedSeconds\": 3000,\n      \"source\": \"observed\",\n      \"account\": null,\n      \"marks\": []\n    },\n    {\n      \"id\": \"0123456789abcdef0123456789abcdef/910005@49\",\n      \"kind\": \"session\",\n      \"appId\": 910005,\n      \"name\": \"Hollow Lantern\",\n      \"start\": \"2026-10-14T19:00:00.000Z\",\n      \"end\": \"2026-10-14T19:40:00.000Z\",\n      \"activeSeconds\": 2400,\n      \"observedSeconds\": 2400,\n      \"source\": \"observed\",\n      \"account\": null,\n      \"marks\": []\n    },\n    {\n      \"id\": \"0123456789abcdef0123456789abcdef/910001@52\",\n      \"kind\": \"session\",\n      \"appId\": 910001,\n      \"name\": \"Starfall Tactics\",\n      \"start\": \"2026-10-14T21:00:00.000Z\",\n      \"end\": \"2026-10-14T21:50:00.000Z\",\n      \"activeSeconds\": 3000,\n      \"observedSeconds\": 3000,\n      \"source\": \"observed\",\n      \"account\": null,\n      \"marks\": []\n    },\n    {\n      \"id\": \"0123456789abcdef0123456789abcdef/910002@55\",\n      \"kind\": \"session\",\n      \"appId\": 910002,\n      \"name\": \"Moss Valley\",\n      \"start\": \"2026-10-14T23:00:00.000Z\",\n      \"end\": \"2026-10-14T23:30:00.000Z\",\n      \"activeSeconds\": 1800,\n      \"observedSeconds\": 1800,\n      \"source\": \"observed\",\n      \"account\": null,\n      \"marks\": []\n    }\n  ]\n}\n"
+      "text": "{\n  \"format\": \"quicklayer-history\",\n  \"version\": 1,\n  \"exportedAt\": \"2026-10-15T12:30:00.000Z\",\n  \"timeZone\": null,\n  \"utcOffsetMinutes\": 0,\n  \"durationUnit\": \"seconds\",\n  \"device\": \"0123456789abcdef0123456789abcdef\",\n  \"entries\": [\n    {\n      \"id\": \"0123456789abcdef0123456789abcdef/910005@1\",\n      \"kind\": \"session\",\n      \"appId\": 910005,\n      \"name\": \"Hollow Lantern\",\n      \"start\": \"2026-09-25T19:00:00.000Z\",\n      \"end\": \"2026-09-25T19:50:00.000Z\",\n      \"activeSeconds\": 3000,\n      \"observedSeconds\": 3000,\n      \"source\": \"observed\",\n      \"account\": null,\n      \"marks\": [],\n      \"uncertainSeconds\": 1\n    },\n    {\n      \"id\": \"0123456789abcdef0123456789abcdef/910003@4\",\n      \"kind\": \"session\",\n      \"appId\": 910003,\n      \"name\": \"Night Courier\",\n      \"start\": \"2026-09-29T14:00:00.000Z\",\n      \"end\": \"2026-09-29T16:00:00.000Z\",\n      \"activeSeconds\": 7200,\n      \"observedSeconds\": 7200,\n      \"source\": \"observed\",\n      \"account\": null,\n      \"marks\": []\n    },\n    {\n      \"id\": \"0123456789abcdef0123456789abcdef/910002@7\",\n      \"kind\": \"session\",\n      \"appId\": 910002,\n      \"name\": \"Moss Valley\",\n      \"start\": \"2026-10-03T20:00:00.000Z\",\n      \"end\": \"2026-10-03T20:40:00.000Z\",\n      \"activeSeconds\": 2400,\n      \"observedSeconds\": 2400,\n      \"source\": \"observed\",\n      \"account\": null,\n      \"marks\": []\n    },\n    {\n      \"id\": \"0123456789abcdef0123456789abcdef/910001@10\",\n      \"kind\": \"session\",\n      \"appId\": 910001,\n      \"name\": \"Starfall Tactics\",\n      \"start\": \"2026-10-05T21:00:00.000Z\",\n      \"end\": \"2026-10-05T22:00:00.000Z\",\n      \"activeSeconds\": 3600,\n      \"observedSeconds\": 3600,\n      \"source\": \"observed\",\n      \"account\": null,\n      \"marks\": []\n    },\n    {\n      \"id\": \"0123456789abcdef0123456789abcdef/910004@13\",\n      \"kind\": \"session\",\n      \"appId\": 910004,\n      \"name\": \"Pocket Raceway\",\n      \"start\": \"2026-10-06T18:00:00.000Z\",\n      \"end\": \"2026-10-06T18:25:00.000Z\",\n      \"activeSeconds\": 1500,\n      \"observedSeconds\": 1500,\n      \"source\": \"observed\",\n      \"account\": null,\n      \"marks\": []\n    },\n    {\n      \"id\": \"0123456789abcdef0123456789abcdef/910003@16\",\n      \"kind\": \"session\",\n      \"appId\": 910003,\n      \"name\": \"Night Courier\",\n      \"start\": \"2026-10-10T14:00:00.000Z\",\n      \"end\": \"2026-10-10T16:30:00.000Z\",\n      \"activeSeconds\": 9000,\n      \"observedSeconds\": 9000,\n      \"source\": \"observed\",\n      \"account\": null,\n      \"marks\": [],\n      \"uncertainSeconds\": 1\n    },\n    {\n      \"id\": \"0123456789abcdef0123456789abcdef/910002@19\",\n      \"kind\": \"session\",\n      \"appId\": 910002,\n      \"name\": \"Moss Valley\",\n      \"start\": \"2026-10-10T19:00:00.000Z\",\n      \"end\": \"2026-10-10T19:45:00.000Z\",\n      \"activeSeconds\": 2700,\n      \"observedSeconds\": 2700,\n      \"source\": \"observed\",\n      \"account\": null,\n      \"marks\": []\n    },\n    {\n      \"id\": \"0123456789abcdef0123456789abcdef/910001@22\",\n      \"kind\": \"session\",\n      \"appId\": 910001,\n      \"name\": \"Starfall Tactics\",\n      \"start\": \"2026-10-10T21:00:00.000Z\",\n      \"end\": \"2026-10-10T22:10:00.000Z\",\n      \"activeSeconds\": 4200,\n      \"observedSeconds\": 4200,\n      \"source\": \"observed\",\n      \"account\": null,\n      \"marks\": []\n    },\n    {\n      \"id\": \"0123456789abcdef0123456789abcdef/910004@25\",\n      \"kind\": \"session\",\n      \"appId\": 910004,\n      \"name\": \"Pocket Raceway\",\n      \"start\": \"2026-10-11T13:00:00.000Z\",\n      \"end\": \"2026-10-11T13:20:00.000Z\",\n      \"activeSeconds\": 1200,\n      \"observedSeconds\": 1200,\n      \"source\": \"observed\",\n      \"account\": null,\n      \"marks\": []\n    },\n    {\n      \"id\": \"0123456789abcdef0123456789abcdef/910005@28\",\n      \"kind\": \"session\",\n      \"appId\": 910005,\n      \"name\": \"Hollow Lantern\",\n      \"start\": \"2026-10-11T21:00:00.000Z\",\n      \"end\": \"2026-10-11T21:40:00.000Z\",\n      \"activeSeconds\": 2400,\n      \"observedSeconds\": 2400,\n      \"source\": \"observed\",\n      \"account\": null,\n      \"marks\": []\n    },\n    {\n      \"id\": \"0123456789abcdef0123456789abcdef/910004@31\",\n      \"kind\": \"session\",\n      \"appId\": 910004,\n      \"name\": \"Pocket Raceway\",\n      \"start\": \"2026-10-12T13:00:00.000Z\",\n      \"end\": \"2026-10-12T13:30:00.000Z\",\n      \"activeSeconds\": 1800,\n      \"observedSeconds\": 1800,\n      \"source\": \"observed\",\n      \"account\": null,\n      \"marks\": []\n    },\n    {\n      \"id\": \"0123456789abcdef0123456789abcdef/910001@34\",\n      \"kind\": \"session\",\n      \"appId\": 910001,\n      \"name\": \"Starfall Tactics\",\n      \"start\": \"2026-10-12T21:00:00.000Z\",\n      \"end\": \"2026-10-12T21:55:00.000Z\",\n      \"activeSeconds\": 3300,\n      \"observedSeconds\": 3300,\n      \"source\": \"observed\",\n      \"account\": null,\n      \"marks\": []\n    },\n    {\n      \"id\": \"0123456789abcdef0123456789abcdef/910002@37\",\n      \"kind\": \"session\",\n      \"appId\": 910002,\n      \"name\": \"Moss Valley\",\n      \"start\": \"2026-10-12T23:00:00.000Z\",\n      \"end\": \"2026-10-12T23:35:00.000Z\",\n      \"activeSeconds\": 2100,\n      \"observedSeconds\": 2100,\n      \"source\": \"observed\",\n      \"account\": null,\n      \"marks\": []\n    },\n    {\n      \"id\": \"0123456789abcdef0123456789abcdef/910004@40\",\n      \"kind\": \"session\",\n      \"appId\": 910004,\n      \"name\": \"Pocket Raceway\",\n      \"start\": \"2026-10-13T12:00:00.000Z\",\n      \"end\": \"2026-10-13T12:25:00.000Z\",\n      \"activeSeconds\": 1500,\n      \"observedSeconds\": 1500,\n      \"source\": \"observed\",\n      \"account\": null,\n      \"marks\": [],\n      \"uncertainSeconds\": 1\n    },\n    {\n      \"id\": \"0123456789abcdef0123456789abcdef/910003@43\",\n      \"kind\": \"session\",\n      \"appId\": 910003,\n      \"name\": \"Night Courier\",\n      \"start\": \"2026-10-13T15:00:00.000Z\",\n      \"end\": \"2026-10-13T16:30:00.000Z\",\n      \"activeSeconds\": 5400,\n      \"observedSeconds\": 5400,\n      \"source\": \"observed\",\n      \"account\": null,\n      \"marks\": []\n    },\n    {\n      \"id\": \"0123456789abcdef0123456789abcdef/910005@46\",\n      \"kind\": \"session\",\n      \"appId\": 910005,\n      \"name\": \"Hollow Lantern\",\n      \"start\": \"2026-10-13T20:00:00.000Z\",\n      \"end\": \"2026-10-13T20:50:00.000Z\",\n      \"activeSeconds\": 3000,\n      \"observedSeconds\": 3000,\n      \"source\": \"observed\",\n      \"account\": null,\n      \"marks\": []\n    },\n    {\n      \"id\": \"0123456789abcdef0123456789abcdef/910005@49\",\n      \"kind\": \"session\",\n      \"appId\": 910005,\n      \"name\": \"Hollow Lantern\",\n      \"start\": \"2026-10-14T19:00:00.000Z\",\n      \"end\": \"2026-10-14T19:40:00.000Z\",\n      \"activeSeconds\": 2400,\n      \"observedSeconds\": 2400,\n      \"source\": \"observed\",\n      \"account\": null,\n      \"marks\": []\n    },\n    {\n      \"id\": \"0123456789abcdef0123456789abcdef/910001@52\",\n      \"kind\": \"session\",\n      \"appId\": 910001,\n      \"name\": \"Starfall Tactics\",\n      \"start\": \"2026-10-14T21:00:00.000Z\",\n      \"end\": \"2026-10-14T21:50:00.000Z\",\n      \"activeSeconds\": 3000,\n      \"observedSeconds\": 3000,\n      \"source\": \"observed\",\n      \"account\": null,\n      \"marks\": []\n    },\n    {\n      \"id\": \"0123456789abcdef0123456789abcdef/910002@55\",\n      \"kind\": \"session\",\n      \"appId\": 910002,\n      \"name\": \"Moss Valley\",\n      \"start\": \"2026-10-14T23:00:00.000Z\",\n      \"end\": \"2026-10-14T23:30:00.000Z\",\n      \"activeSeconds\": 1800,\n      \"observedSeconds\": 1800,\n      \"source\": \"observed\",\n      \"account\": null,\n      \"marks\": []\n    }\n  ]\n}\n"
     },
     "reimported": {
       "sessions": 0,
@@ -1842,7 +1842,7 @@
         "account": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
         "scope": "signed-in",
         "accountNames": {},
-        "historyBytes": 12226,
+        "historyBytes": 12235,
         "revision": 8
       },
       "today": 20741,
@@ -2026,7 +2026,7 @@
           "sessions": 29,
           "activeMs": 45120000,
           "overlapMs": 43800000,
-          "uncertainMs": 2,
+          "uncertainMs": 2002,
           "games": [
             {
               "appId": 910003,
@@ -2093,7 +2093,7 @@
           "sessions": 39,
           "activeMs": 62820000,
           "overlapMs": 61500000,
-          "uncertainMs": 3,
+          "uncertainMs": 3003,
           "games": [
             {
               "appId": 910003,
@@ -2160,7 +2160,7 @@
           "sessions": 39,
           "activeMs": 62820000,
           "overlapMs": 61500000,
-          "uncertainMs": 3,
+          "uncertainMs": 3003,
           "games": [
             {
               "appId": 910003,
@@ -2227,7 +2227,7 @@
           "sessions": 29,
           "activeMs": 45120000,
           "overlapMs": 43800000,
-          "uncertainMs": 2,
+          "uncertainMs": 2002,
           "games": [
             {
               "appId": 910003,
@@ -2294,7 +2294,7 @@
           "sessions": 39,
           "activeMs": 62820000,
           "overlapMs": 61500000,
-          "uncertainMs": 3,
+          "uncertainMs": 3003,
           "games": [
             {
               "appId": 910003,
@@ -2685,7 +2685,7 @@
               "end": 1791649800000,
               "activeMs": 9000000,
               "idleMs": 0,
-              "uncertainMs": 0,
+              "uncertainMs": 1000,
               "interruptions": 0,
               "restarts": 0,
               "resumed": false,
@@ -2739,7 +2739,7 @@
               "end": 1791894300000,
               "activeMs": 1500000,
               "idleMs": 0,
-              "uncertainMs": 0,
+              "uncertainMs": 1000,
               "interruptions": 0,
               "restarts": 0,
               "resumed": false,
@@ -3020,7 +3020,7 @@
         "account": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
         "scope": "signed-in",
         "accountNames": {},
-        "historyBytes": 12226,
+        "historyBytes": 12235,
         "revision": 13
       },
       "today": 20741,
@@ -3188,7 +3188,7 @@
           "sessions": 29,
           "activeMs": 45120000,
           "overlapMs": 43800000,
-          "uncertainMs": 2,
+          "uncertainMs": 2002,
           "games": [
             {
               "appId": 910003,
@@ -3255,7 +3255,7 @@
           "sessions": 39,
           "activeMs": 80520000,
           "overlapMs": 43800000,
-          "uncertainMs": 2,
+          "uncertainMs": 2002,
           "games": [
             {
               "appId": 910003,
@@ -3322,7 +3322,7 @@
           "sessions": 39,
           "activeMs": 80520000,
           "overlapMs": 43800000,
-          "uncertainMs": 2,
+          "uncertainMs": 2002,
           "games": [
             {
               "appId": 910003,
@@ -3389,7 +3389,7 @@
           "sessions": 29,
           "activeMs": 45120000,
           "overlapMs": 43800000,
-          "uncertainMs": 2,
+          "uncertainMs": 2002,
           "games": [
             {
               "appId": 910003,
@@ -3456,7 +3456,7 @@
           "sessions": 39,
           "activeMs": 80520000,
           "overlapMs": 43800000,
-          "uncertainMs": 2,
+          "uncertainMs": 2002,
           "games": [
             {
               "appId": 910003,
@@ -3847,7 +3847,7 @@
               "end": 1791649800000,
               "activeMs": 9000000,
               "idleMs": 0,
-              "uncertainMs": 0,
+              "uncertainMs": 1000,
               "interruptions": 0,
               "restarts": 0,
               "resumed": false,
@@ -3901,7 +3901,7 @@
               "end": 1791894300000,
               "activeMs": 1500000,
               "idleMs": 0,
-              "uncertainMs": 0,
+              "uncertainMs": 1000,
               "interruptions": 0,
               "restarts": 0,
               "resumed": false,
@@ -4312,7 +4312,7 @@
           "end": 1790365800000,
           "activeMs": 3000000,
           "idleMs": 0,
-          "uncertainMs": 0,
+          "uncertainMs": 1000,
           "interruptions": 0,
           "restarts": 0,
           "resumed": false,
@@ -4497,7 +4497,7 @@
           "end": 1791649800000,
           "activeMs": 9000000,
           "idleMs": 0,
-          "uncertainMs": 0,
+          "uncertainMs": 1000,
           "interruptions": 0,
           "restarts": 0,
           "resumed": false,
@@ -4793,7 +4793,7 @@
           "end": 1791894300000,
           "activeMs": 1500000,
           "idleMs": 0,
-          "uncertainMs": 0,
+          "uncertainMs": 1000,
           "interruptions": 0,
           "restarts": 0,
           "resumed": false,
@@ -5697,7 +5697,7 @@
     "wakeups": 1,
     "file": {
       "name": "quicklayer-history-2026-10-15.json",
-      "text": "{\n  \"format\": \"quicklayer-history\",\n  \"version\": 1,\n  \"exportedAt\": \"2026-10-15T12:30:00.000Z\",\n  \"timeZone\": null,\n  \"utcOffsetMinutes\": 0,\n  \"durationUnit\": \"seconds\",\n  \"device\": \"0123456789abcdef0123456789abcdef\",\n  \"entries\": [\n    {\n      \"id\": \"0123456789abcdef0123456789abcdef/910001@1\",\n      \"kind\": \"session\",\n      \"appId\": 910001,\n      \"name\": \"Starfall Tactics\",\n      \"start\": \"2026-10-13T20:00:00.000Z\",\n      \"end\": \"2026-10-13T21:00:00.000Z\",\n      \"activeSeconds\": 3600,\n      \"observedSeconds\": 3600,\n      \"source\": \"observed\",\n      \"account\": null,\n      \"marks\": []\n    },\n    {\n      \"id\": \"0123456789abcdef0123456789abcdef/910001@4\",\n      \"kind\": \"session\",\n      \"appId\": 910001,\n      \"name\": \"Starfall Tactics\",\n      \"start\": \"2026-10-14T20:00:00.000Z\",\n      \"end\": \"2026-10-14T20:45:00.000Z\",\n      \"activeSeconds\": 2700,\n      \"observedSeconds\": 2700,\n      \"source\": \"observed\",\n      \"account\": null,\n      \"marks\": []\n    }\n  ]\n}\n"
+      "text": "{\n  \"format\": \"quicklayer-history\",\n  \"version\": 1,\n  \"exportedAt\": \"2026-10-15T12:30:00.000Z\",\n  \"timeZone\": null,\n  \"utcOffsetMinutes\": 0,\n  \"durationUnit\": \"seconds\",\n  \"device\": \"0123456789abcdef0123456789abcdef\",\n  \"entries\": [\n    {\n      \"id\": \"0123456789abcdef0123456789abcdef/910001@1\",\n      \"kind\": \"session\",\n      \"appId\": 910001,\n      \"name\": \"Starfall Tactics\",\n      \"start\": \"2026-10-13T20:00:00.000Z\",\n      \"end\": \"2026-10-13T21:00:00.000Z\",\n      \"activeSeconds\": 3600,\n      \"observedSeconds\": 3600,\n      \"source\": \"observed\",\n      \"account\": null,\n      \"marks\": [],\n      \"uncertainSeconds\": 1\n    },\n    {\n      \"id\": \"0123456789abcdef0123456789abcdef/910001@4\",\n      \"kind\": \"session\",\n      \"appId\": 910001,\n      \"name\": \"Starfall Tactics\",\n      \"start\": \"2026-10-14T20:00:00.000Z\",\n      \"end\": \"2026-10-14T20:45:00.000Z\",\n      \"activeSeconds\": 2700,\n      \"observedSeconds\": 2700,\n      \"source\": \"observed\",\n      \"account\": null,\n      \"marks\": []\n    }\n  ]\n}\n"
     },
     "reimported": {
       "sessions": 0,
@@ -5725,7 +5725,7 @@
         "account": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
         "scope": "signed-in",
         "accountNames": {},
-        "historyBytes": 8398,
+        "historyBytes": 8407,
         "revision": 7
       },
       "today": 20741,
@@ -5885,7 +5885,7 @@
           "sessions": 17,
           "activeMs": 49920000,
           "overlapMs": 3000000,
-          "uncertainMs": 2,
+          "uncertainMs": 2002,
           "games": [
             {
               "appId": 910003,
@@ -5943,7 +5943,7 @@
           "sessions": 22,
           "activeMs": 67620000,
           "overlapMs": 3000000,
-          "uncertainMs": 2,
+          "uncertainMs": 3002,
           "games": [
             {
               "appId": 910003,
@@ -6001,7 +6001,7 @@
           "sessions": 22,
           "activeMs": 67620000,
           "overlapMs": 3000000,
-          "uncertainMs": 2,
+          "uncertainMs": 3002,
           "games": [
             {
               "appId": 910003,
@@ -6059,7 +6059,7 @@
           "sessions": 17,
           "activeMs": 49920000,
           "overlapMs": 3000000,
-          "uncertainMs": 2,
+          "uncertainMs": 2002,
           "games": [
             {
               "appId": 910003,
@@ -6117,7 +6117,7 @@
           "sessions": 22,
           "activeMs": 67620000,
           "overlapMs": 3000000,
-          "uncertainMs": 2,
+          "uncertainMs": 3002,
           "games": [
             {
               "appId": 910003,
@@ -6341,7 +6341,7 @@
               "end": 1791649800000,
               "activeMs": 9000000,
               "idleMs": 0,
-              "uncertainMs": 0,
+              "uncertainMs": 1000,
               "interruptions": 0,
               "restarts": 0,
               "resumed": false,
@@ -6379,7 +6379,7 @@
         "account": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
         "scope": "signed-in",
         "accountNames": {},
-        "historyBytes": 8398,
+        "historyBytes": 8407,
         "revision": 11
       },
       "today": 20741,
@@ -6547,7 +6547,7 @@
           "sessions": 17,
           "activeMs": 49920000,
           "overlapMs": 3000000,
-          "uncertainMs": 2,
+          "uncertainMs": 2002,
           "games": [
             {
               "appId": 910003,
@@ -6605,7 +6605,7 @@
           "sessions": 22,
           "activeMs": 67620000,
           "overlapMs": 3000000,
-          "uncertainMs": 2,
+          "uncertainMs": 2002,
           "games": [
             {
               "appId": 910003,
@@ -6663,7 +6663,7 @@
           "sessions": 22,
           "activeMs": 67620000,
           "overlapMs": 3000000,
-          "uncertainMs": 2,
+          "uncertainMs": 2002,
           "games": [
             {
               "appId": 910003,
@@ -6721,7 +6721,7 @@
           "sessions": 17,
           "activeMs": 49920000,
           "overlapMs": 3000000,
-          "uncertainMs": 2,
+          "uncertainMs": 2002,
           "games": [
             {
               "appId": 910003,
@@ -6779,7 +6779,7 @@
           "sessions": 22,
           "activeMs": 67620000,
           "overlapMs": 3000000,
-          "uncertainMs": 2,
+          "uncertainMs": 2002,
           "games": [
             {
               "appId": 910003,
@@ -7003,7 +7003,7 @@
               "end": 1791649800000,
               "activeMs": 9000000,
               "idleMs": 0,
-              "uncertainMs": 0,
+              "uncertainMs": 1000,
               "interruptions": 0,
               "restarts": 0,
               "resumed": false,
@@ -7204,7 +7204,7 @@
           "end": 1790365800000,
           "activeMs": 3000000,
           "idleMs": 0,
-          "uncertainMs": 0,
+          "uncertainMs": 1000,
           "interruptions": 0,
           "restarts": 0,
           "resumed": false,
@@ -7299,7 +7299,7 @@
           "end": 1791649800000,
           "activeMs": 9000000,
           "idleMs": 0,
-          "uncertainMs": 0,
+          "uncertainMs": 1000,
           "interruptions": 0,
           "restarts": 0,
           "resumed": false,
@@ -7451,7 +7451,7 @@
           "end": 1791894300000,
           "activeMs": 1500000,
           "idleMs": 0,
-          "uncertainMs": 0,
+          "uncertainMs": 1000,
           "interruptions": 0,
           "restarts": 0,
           "resumed": false,
@@ -7840,7 +7840,7 @@
         "account": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
         "scope": "signed-in",
         "accountNames": {},
-        "historyBytes": 6652,
+        "historyBytes": 6661,
         "revision": 4
       },
       "today": 20741,
@@ -7991,7 +7991,7 @@
           "sessions": 14,
           "activeMs": 43800000,
           "overlapMs": 0,
-          "uncertainMs": 0,
+          "uncertainMs": 2000,
           "games": [
             {
               "appId": 910003,
@@ -8039,7 +8039,7 @@
               "days": 3
             }
           ],
-          "quality": "exact",
+          "quality": "estimated",
           "asOf": 1792067400000
         },
         {
@@ -8049,7 +8049,7 @@
           "sessions": 19,
           "activeMs": 61500000,
           "overlapMs": 0,
-          "uncertainMs": 0,
+          "uncertainMs": 3000,
           "games": [
             {
               "appId": 910003,
@@ -8097,7 +8097,7 @@
               "days": 4
             }
           ],
-          "quality": "exact",
+          "quality": "estimated",
           "asOf": 1792067400000
         },
         {
@@ -8107,7 +8107,7 @@
           "sessions": 19,
           "activeMs": 61500000,
           "overlapMs": 0,
-          "uncertainMs": 0,
+          "uncertainMs": 3000,
           "games": [
             {
               "appId": 910003,
@@ -8155,7 +8155,7 @@
               "days": 4
             }
           ],
-          "quality": "exact",
+          "quality": "estimated",
           "asOf": 1792067400000
         },
         {
@@ -8165,7 +8165,7 @@
           "sessions": 14,
           "activeMs": 43800000,
           "overlapMs": 0,
-          "uncertainMs": 0,
+          "uncertainMs": 2000,
           "games": [
             {
               "appId": 910003,
@@ -8213,7 +8213,7 @@
               "days": 3
             }
           ],
-          "quality": "exact",
+          "quality": "estimated",
           "asOf": 1792067400000
         },
         {
@@ -8223,7 +8223,7 @@
           "sessions": 19,
           "activeMs": 61500000,
           "overlapMs": 0,
-          "uncertainMs": 0,
+          "uncertainMs": 3000,
           "games": [
             {
               "appId": 910003,
@@ -8271,7 +8271,7 @@
               "days": 4
             }
           ],
-          "quality": "exact",
+          "quality": "estimated",
           "asOf": 1792067400000
         }
       ],
@@ -8291,7 +8291,7 @@
         "account": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
         "scope": "signed-in",
         "accountNames": {},
-        "historyBytes": 6652,
+        "historyBytes": 6661,
         "revision": 7
       },
       "today": 20741,
@@ -8442,7 +8442,7 @@
           "sessions": 14,
           "activeMs": 43800000,
           "overlapMs": 0,
-          "uncertainMs": 0,
+          "uncertainMs": 2000,
           "games": [
             {
               "appId": 910003,
@@ -8490,7 +8490,7 @@
               "days": 3
             }
           ],
-          "quality": "exact",
+          "quality": "estimated",
           "asOf": 1792067400000
         },
         {
@@ -8500,7 +8500,7 @@
           "sessions": 19,
           "activeMs": 61500000,
           "overlapMs": 0,
-          "uncertainMs": 0,
+          "uncertainMs": 2000,
           "games": [
             {
               "appId": 910003,
@@ -8548,7 +8548,7 @@
               "days": 4
             }
           ],
-          "quality": "exact",
+          "quality": "estimated",
           "asOf": 1792067400000
         },
         {
@@ -8558,7 +8558,7 @@
           "sessions": 19,
           "activeMs": 61500000,
           "overlapMs": 0,
-          "uncertainMs": 0,
+          "uncertainMs": 2000,
           "games": [
             {
               "appId": 910003,
@@ -8606,7 +8606,7 @@
               "days": 4
             }
           ],
-          "quality": "exact",
+          "quality": "estimated",
           "asOf": 1792067400000
         },
         {
@@ -8616,7 +8616,7 @@
           "sessions": 14,
           "activeMs": 43800000,
           "overlapMs": 0,
-          "uncertainMs": 0,
+          "uncertainMs": 2000,
           "games": [
             {
               "appId": 910003,
@@ -8664,7 +8664,7 @@
               "days": 3
             }
           ],
-          "quality": "exact",
+          "quality": "estimated",
           "asOf": 1792067400000
         },
         {
@@ -8674,7 +8674,7 @@
           "sessions": 19,
           "activeMs": 61500000,
           "overlapMs": 0,
-          "uncertainMs": 0,
+          "uncertainMs": 2000,
           "games": [
             {
               "appId": 910003,
@@ -8722,7 +8722,7 @@
               "days": 4
             }
           ],
-          "quality": "exact",
+          "quality": "estimated",
           "asOf": 1792067400000
         }
       ],
@@ -8778,7 +8778,7 @@
           "end": 1790365800000,
           "activeMs": 3000000,
           "idleMs": 0,
-          "uncertainMs": 0,
+          "uncertainMs": 1000,
           "interruptions": 0,
           "restarts": 0,
           "resumed": false,
@@ -8873,7 +8873,7 @@
           "end": 1791649800000,
           "activeMs": 9000000,
           "idleMs": 0,
-          "uncertainMs": 0,
+          "uncertainMs": 1000,
           "interruptions": 0,
           "restarts": 0,
           "resumed": false,
@@ -9025,7 +9025,7 @@
           "end": 1791894300000,
           "activeMs": 1500000,
           "idleMs": 0,
-          "uncertainMs": 0,
+          "uncertainMs": 1000,
           "interruptions": 0,
           "restarts": 0,
           "resumed": false,
@@ -9908,7 +9908,7 @@
     "wakeups": 0,
     "file": {
       "name": "quicklayer-history-2026-10-15.json",
-      "text": "{\n  \"format\": \"quicklayer-history\",\n  \"version\": 1,\n  \"exportedAt\": \"2026-10-15T12:30:00.000Z\",\n  \"timeZone\": null,\n  \"utcOffsetMinutes\": 0,\n  \"durationUnit\": \"seconds\",\n  \"device\": \"0123456789abcdef0123456789abcdef\",\n  \"entries\": [\n    {\n      \"id\": \"0123456789abcdef0123456789abcdef/910003@1\",\n      \"kind\": \"session\",\n      \"appId\": 910003,\n      \"name\": \"Night Courier\",\n      \"start\": \"2026-10-13T20:00:00.000Z\",\n      \"end\": \"2026-10-13T21:20:00.000Z\",\n      \"activeSeconds\": 3600,\n      \"observedSeconds\": 3600,\n      \"source\": \"observed\",\n      \"account\": null,\n      \"marks\": [\n        \"sleep-uncertain\"\n      ]\n    },\n    {\n      \"id\": \"0123456789abcdef0123456789abcdef/4241608999@6\",\n      \"kind\": \"session\",\n      \"appId\": 4241608999,\n      \"name\": \"Pixel Garden\",\n      \"start\": \"2026-10-14T19:00:00.000Z\",\n      \"end\": \"2026-10-14T19:50:00.000Z\",\n      \"activeSeconds\": 3000,\n      \"observedSeconds\": 3000,\n      \"source\": \"observed\",\n      \"account\": null,\n      \"marks\": [],\n      \"battery\": {\n        \"state\": \"discharge\",\n        \"from\": 80,\n        \"to\": 62\n      }\n    },\n    {\n      \"id\": \"0123456789abcdef0123456789abcdef/910002@12\",\n      \"kind\": \"session\",\n      \"appId\": 910002,\n      \"name\": \"Moss Valley\",\n      \"start\": \"2026-10-14T21:00:00.000Z\",\n      \"end\": \"2026-10-14T21:45:00.000Z\",\n      \"activeSeconds\": 2700,\n      \"observedSeconds\": 2700,\n      \"source\": \"observed\",\n      \"account\": null,\n      \"marks\": [],\n      \"battery\": {\n        \"state\": \"charge\",\n        \"from\": 40,\n        \"to\": 58\n      }\n    }\n  ]\n}\n"
+      "text": "{\n  \"format\": \"quicklayer-history\",\n  \"version\": 1,\n  \"exportedAt\": \"2026-10-15T12:30:00.000Z\",\n  \"timeZone\": null,\n  \"utcOffsetMinutes\": 0,\n  \"durationUnit\": \"seconds\",\n  \"device\": \"0123456789abcdef0123456789abcdef\",\n  \"entries\": [\n    {\n      \"id\": \"0123456789abcdef0123456789abcdef/910003@1\",\n      \"kind\": \"session\",\n      \"appId\": 910003,\n      \"name\": \"Night Courier\",\n      \"start\": \"2026-10-13T20:00:00.000Z\",\n      \"end\": \"2026-10-13T21:20:00.000Z\",\n      \"activeSeconds\": 3600,\n      \"observedSeconds\": 3600,\n      \"source\": \"observed\",\n      \"account\": null,\n      \"marks\": [\n        \"sleep-uncertain\"\n      ],\n      \"uncertainSeconds\": 1,\n      \"interruptions\": 1\n    },\n    {\n      \"id\": \"0123456789abcdef0123456789abcdef/4241608999@6\",\n      \"kind\": \"session\",\n      \"appId\": 4241608999,\n      \"name\": \"Pixel Garden\",\n      \"start\": \"2026-10-14T19:00:00.000Z\",\n      \"end\": \"2026-10-14T19:50:00.000Z\",\n      \"activeSeconds\": 3000,\n      \"observedSeconds\": 3000,\n      \"source\": \"observed\",\n      \"account\": null,\n      \"marks\": [],\n      \"uncertainSeconds\": 1,\n      \"battery\": {\n        \"state\": \"discharge\",\n        \"from\": 80,\n        \"to\": 62\n      }\n    },\n    {\n      \"id\": \"0123456789abcdef0123456789abcdef/910002@12\",\n      \"kind\": \"session\",\n      \"appId\": 910002,\n      \"name\": \"Moss Valley\",\n      \"start\": \"2026-10-14T21:00:00.000Z\",\n      \"end\": \"2026-10-14T21:45:00.000Z\",\n      \"activeSeconds\": 2700,\n      \"observedSeconds\": 2700,\n      \"source\": \"observed\",\n      \"account\": null,\n      \"marks\": [],\n      \"battery\": {\n        \"state\": \"charge\",\n        \"from\": 40,\n        \"to\": 58\n      }\n    }\n  ]\n}\n"
     },
     "reimported": {
       "sessions": 0,
@@ -9936,7 +9936,7 @@
         "account": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
         "scope": "signed-in",
         "accountNames": {},
-        "historyBytes": 7654,
+        "historyBytes": 7663,
         "revision": 5
       },
       "today": 20741,
@@ -10087,7 +10087,7 @@
           "sessions": 17,
           "activeMs": 44220000,
           "overlapMs": 8100000,
-          "uncertainMs": 2,
+          "uncertainMs": 2002,
           "games": [
             {
               "appId": 910003,
@@ -10154,7 +10154,7 @@
           "sessions": 22,
           "activeMs": 61920000,
           "overlapMs": 8100000,
-          "uncertainMs": 2,
+          "uncertainMs": 3002,
           "games": [
             {
               "appId": 910003,
@@ -10221,7 +10221,7 @@
           "sessions": 22,
           "activeMs": 61920000,
           "overlapMs": 8100000,
-          "uncertainMs": 2,
+          "uncertainMs": 3002,
           "games": [
             {
               "appId": 910003,
@@ -10288,7 +10288,7 @@
           "sessions": 17,
           "activeMs": 44220000,
           "overlapMs": 8100000,
-          "uncertainMs": 2,
+          "uncertainMs": 2002,
           "games": [
             {
               "appId": 910003,
@@ -10355,7 +10355,7 @@
           "sessions": 22,
           "activeMs": 61920000,
           "overlapMs": 8100000,
-          "uncertainMs": 2,
+          "uncertainMs": 3002,
           "games": [
             {
               "appId": 910003,
@@ -10571,7 +10571,7 @@
               "end": 1791649800000,
               "activeMs": 9000000,
               "idleMs": 0,
-              "uncertainMs": 0,
+              "uncertainMs": 1000,
               "interruptions": 0,
               "restarts": 0,
               "resumed": false,
@@ -10649,7 +10649,7 @@
         "account": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
         "scope": "signed-in",
         "accountNames": {},
-        "historyBytes": 7654,
+        "historyBytes": 7663,
         "revision": 8
       },
       "today": 20741,
@@ -10800,7 +10800,7 @@
           "sessions": 17,
           "activeMs": 44220000,
           "overlapMs": 8100000,
-          "uncertainMs": 2,
+          "uncertainMs": 2002,
           "games": [
             {
               "appId": 910003,
@@ -10867,7 +10867,7 @@
           "sessions": 22,
           "activeMs": 61920000,
           "overlapMs": 8100000,
-          "uncertainMs": 2,
+          "uncertainMs": 2002,
           "games": [
             {
               "appId": 910003,
@@ -10934,7 +10934,7 @@
           "sessions": 22,
           "activeMs": 61920000,
           "overlapMs": 8100000,
-          "uncertainMs": 2,
+          "uncertainMs": 2002,
           "games": [
             {
               "appId": 910003,
@@ -11001,7 +11001,7 @@
           "sessions": 17,
           "activeMs": 44220000,
           "overlapMs": 8100000,
-          "uncertainMs": 2,
+          "uncertainMs": 2002,
           "games": [
             {
               "appId": 910003,
@@ -11068,7 +11068,7 @@
           "sessions": 22,
           "activeMs": 61920000,
           "overlapMs": 8100000,
-          "uncertainMs": 2,
+          "uncertainMs": 2002,
           "games": [
             {
               "appId": 910003,
@@ -11284,7 +11284,7 @@
               "end": 1791649800000,
               "activeMs": 9000000,
               "idleMs": 0,
-              "uncertainMs": 0,
+              "uncertainMs": 1000,
               "interruptions": 0,
               "restarts": 0,
               "resumed": false,
@@ -11406,7 +11406,7 @@
           "end": 1790365800000,
           "activeMs": 3000000,
           "idleMs": 0,
-          "uncertainMs": 0,
+          "uncertainMs": 1000,
           "interruptions": 0,
           "restarts": 0,
           "resumed": false,
@@ -11501,7 +11501,7 @@
           "end": 1791649800000,
           "activeMs": 9000000,
           "idleMs": 0,
-          "uncertainMs": 0,
+          "uncertainMs": 1000,
           "interruptions": 0,
           "restarts": 0,
           "resumed": false,
@@ -11653,7 +11653,7 @@
           "end": 1791894300000,
           "activeMs": 1500000,
           "idleMs": 0,
-          "uncertainMs": 0,
+          "uncertainMs": 1000,
           "interruptions": 0,
           "restarts": 0,
           "resumed": false,
@@ -12300,7 +12300,7 @@
     "wakeups": 0,
     "file": {
       "name": "quicklayer-history-2026-10-15.json",
-      "text": "{\n  \"format\": \"quicklayer-history\",\n  \"version\": 1,\n  \"exportedAt\": \"2026-10-15T12:30:00.000Z\",\n  \"timeZone\": null,\n  \"utcOffsetMinutes\": 0,\n  \"durationUnit\": \"seconds\",\n  \"device\": \"0123456789abcdef0123456789abcdef\",\n  \"entries\": [\n    {\n      \"id\": \"0123456789abcdef0123456789abcdef/910002@1\",\n      \"kind\": \"session\",\n      \"appId\": 910002,\n      \"name\": \"Moss Valley\",\n      \"start\": \"2026-10-13T20:00:00.000Z\",\n      \"end\": \"2026-10-13T21:30:00.000Z\",\n      \"activeSeconds\": 4800,\n      \"observedSeconds\": 4800,\n      \"source\": \"observed\",\n      \"account\": null,\n      \"marks\": []\n    },\n    {\n      \"id\": \"0123456789abcdef0123456789abcdef/910002@5\",\n      \"kind\": \"session\",\n      \"appId\": 910002,\n      \"name\": \"Moss Valley\",\n      \"start\": \"2026-10-14T08:00:00.000Z\",\n      \"end\": \"2026-10-14T08:45:00.000Z\",\n      \"activeSeconds\": 2700,\n      \"observedSeconds\": 2700,\n      \"source\": \"observed\",\n      \"account\": null,\n      \"marks\": []\n    }\n  ]\n}\n"
+      "text": "{\n  \"format\": \"quicklayer-history\",\n  \"version\": 1,\n  \"exportedAt\": \"2026-10-15T12:30:00.000Z\",\n  \"timeZone\": null,\n  \"utcOffsetMinutes\": 0,\n  \"durationUnit\": \"seconds\",\n  \"device\": \"0123456789abcdef0123456789abcdef\",\n  \"entries\": [\n    {\n      \"id\": \"0123456789abcdef0123456789abcdef/910002@1\",\n      \"kind\": \"session\",\n      \"appId\": 910002,\n      \"name\": \"Moss Valley\",\n      \"start\": \"2026-10-13T20:00:00.000Z\",\n      \"end\": \"2026-10-13T21:30:00.000Z\",\n      \"activeSeconds\": 4800,\n      \"observedSeconds\": 4800,\n      \"source\": \"observed\",\n      \"account\": null,\n      \"marks\": [],\n      \"uncertainSeconds\": 4800,\n      \"interruptions\": 1,\n      \"endReason\": \"suspend\"\n    },\n    {\n      \"id\": \"0123456789abcdef0123456789abcdef/910002@5\",\n      \"kind\": \"session\",\n      \"appId\": 910002,\n      \"name\": \"Moss Valley\",\n      \"start\": \"2026-10-14T08:00:00.000Z\",\n      \"end\": \"2026-10-14T08:45:00.000Z\",\n      \"activeSeconds\": 2700,\n      \"observedSeconds\": 2700,\n      \"source\": \"observed\",\n      \"account\": null,\n      \"marks\": [],\n      \"uncertainSeconds\": 2700,\n      \"resumed\": true\n    }\n  ]\n}\n"
     },
     "reimported": {
       "sessions": 0,
@@ -12328,7 +12328,7 @@
         "account": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
         "scope": "signed-in",
         "accountNames": {},
-        "historyBytes": 7182,
+        "historyBytes": 7191,
         "revision": 5
       },
       "today": 20741,
@@ -12479,7 +12479,7 @@
           "sessions": 16,
           "activeMs": 47520000,
           "overlapMs": 3000000,
-          "uncertainMs": 7500000,
+          "uncertainMs": 7502000,
           "games": [
             {
               "appId": 910003,
@@ -12537,7 +12537,7 @@
           "sessions": 21,
           "activeMs": 65220000,
           "overlapMs": 3000000,
-          "uncertainMs": 7500000,
+          "uncertainMs": 7503000,
           "games": [
             {
               "appId": 910003,
@@ -12595,7 +12595,7 @@
           "sessions": 21,
           "activeMs": 65220000,
           "overlapMs": 3000000,
-          "uncertainMs": 7500000,
+          "uncertainMs": 7503000,
           "games": [
             {
               "appId": 910003,
@@ -12653,7 +12653,7 @@
           "sessions": 16,
           "activeMs": 47520000,
           "overlapMs": 3000000,
-          "uncertainMs": 7500000,
+          "uncertainMs": 7502000,
           "games": [
             {
               "appId": 910003,
@@ -12711,7 +12711,7 @@
           "sessions": 21,
           "activeMs": 65220000,
           "overlapMs": 3000000,
-          "uncertainMs": 7500000,
+          "uncertainMs": 7503000,
           "games": [
             {
               "appId": 910003,
@@ -12894,7 +12894,7 @@
         "account": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
         "scope": "signed-in",
         "accountNames": {},
-        "historyBytes": 7182,
+        "historyBytes": 7191,
         "revision": 8
       },
       "today": 20741,
@@ -13045,7 +13045,7 @@
           "sessions": 16,
           "activeMs": 47520000,
           "overlapMs": 3000000,
-          "uncertainMs": 7500000,
+          "uncertainMs": 7502000,
           "games": [
             {
               "appId": 910003,
@@ -13103,7 +13103,7 @@
           "sessions": 21,
           "activeMs": 65220000,
           "overlapMs": 3000000,
-          "uncertainMs": 7500000,
+          "uncertainMs": 7502000,
           "games": [
             {
               "appId": 910003,
@@ -13161,7 +13161,7 @@
           "sessions": 21,
           "activeMs": 65220000,
           "overlapMs": 3000000,
-          "uncertainMs": 7500000,
+          "uncertainMs": 7502000,
           "games": [
             {
               "appId": 910003,
@@ -13219,7 +13219,7 @@
           "sessions": 16,
           "activeMs": 47520000,
           "overlapMs": 3000000,
-          "uncertainMs": 7500000,
+          "uncertainMs": 7502000,
           "games": [
             {
               "appId": 910003,
@@ -13277,7 +13277,7 @@
           "sessions": 21,
           "activeMs": 65220000,
           "overlapMs": 3000000,
-          "uncertainMs": 7500000,
+          "uncertainMs": 7502000,
           "games": [
             {
               "appId": 910003,
@@ -13496,7 +13496,7 @@
           "end": 1790365800000,
           "activeMs": 3000000,
           "idleMs": 0,
-          "uncertainMs": 0,
+          "uncertainMs": 1000,
           "interruptions": 0,
           "restarts": 0,
           "resumed": false,
@@ -13591,7 +13591,7 @@
           "end": 1791649800000,
           "activeMs": 9000000,
           "idleMs": 0,
-          "uncertainMs": 0,
+          "uncertainMs": 1000,
           "interruptions": 0,
           "restarts": 0,
           "resumed": false,
@@ -13743,7 +13743,7 @@
           "end": 1791894300000,
           "activeMs": 1500000,
           "idleMs": 0,
-          "uncertainMs": 0,
+          "uncertainMs": 1000,
           "interruptions": 0,
           "restarts": 0,
           "resumed": false,
@@ -14290,7 +14290,7 @@
     "wakeups": 0,
     "file": {
       "name": "quicklayer-history-2026-10-15.json",
-      "text": "{\n  \"format\": \"quicklayer-history\",\n  \"version\": 1,\n  \"exportedAt\": \"2026-10-15T12:30:00.000Z\",\n  \"timeZone\": null,\n  \"utcOffsetMinutes\": 0,\n  \"durationUnit\": \"seconds\",\n  \"device\": \"0123456789abcdef0123456789abcdef\",\n  \"entries\": [\n    {\n      \"id\": \"0123456789abcdef0123456789abcdef/910003@1\",\n      \"kind\": \"session\",\n      \"appId\": 910003,\n      \"name\": \"Night Courier\",\n      \"start\": \"2026-10-12T20:00:00.000Z\",\n      \"end\": \"2026-10-12T20:06:00.000Z\",\n      \"activeSeconds\": 360,\n      \"observedSeconds\": 360,\n      \"source\": \"observed\",\n      \"account\": null,\n      \"marks\": []\n    }\n  ]\n}\n"
+      "text": "{\n  \"format\": \"quicklayer-history\",\n  \"version\": 1,\n  \"exportedAt\": \"2026-10-15T12:30:00.000Z\",\n  \"timeZone\": null,\n  \"utcOffsetMinutes\": 0,\n  \"durationUnit\": \"seconds\",\n  \"device\": \"0123456789abcdef0123456789abcdef\",\n  \"entries\": [\n    {\n      \"id\": \"0123456789abcdef0123456789abcdef/910003@1\",\n      \"kind\": \"session\",\n      \"appId\": 910003,\n      \"name\": \"Night Courier\",\n      \"start\": \"2026-10-12T20:00:00.000Z\",\n      \"end\": \"2026-10-12T20:06:00.000Z\",\n      \"activeSeconds\": 360,\n      \"observedSeconds\": 360,\n      \"source\": \"observed\",\n      \"account\": null,\n      \"marks\": [],\n      \"uncertainSeconds\": 1\n    }\n  ]\n}\n"
     },
     "reimported": {
       "sessions": 0,
@@ -14318,7 +14318,7 @@
         "account": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
         "scope": "signed-in",
         "accountNames": {},
-        "historyBytes": 7000,
+        "historyBytes": 7009,
         "revision": 5
       },
       "today": 20741,
@@ -14469,7 +14469,7 @@
           "sessions": 15,
           "activeMs": 39780000,
           "overlapMs": 0,
-          "uncertainMs": 1,
+          "uncertainMs": 2001,
           "games": [
             {
               "appId": 910001,
@@ -14527,7 +14527,7 @@
           "sessions": 20,
           "activeMs": 57480000,
           "overlapMs": 0,
-          "uncertainMs": 1,
+          "uncertainMs": 3001,
           "games": [
             {
               "appId": 910003,
@@ -14585,7 +14585,7 @@
           "sessions": 20,
           "activeMs": 57480000,
           "overlapMs": 0,
-          "uncertainMs": 1,
+          "uncertainMs": 3001,
           "games": [
             {
               "appId": 910003,
@@ -14643,7 +14643,7 @@
           "sessions": 15,
           "activeMs": 39780000,
           "overlapMs": 0,
-          "uncertainMs": 1,
+          "uncertainMs": 2001,
           "games": [
             {
               "appId": 910001,
@@ -14701,7 +14701,7 @@
           "sessions": 20,
           "activeMs": 57480000,
           "overlapMs": 0,
-          "uncertainMs": 1,
+          "uncertainMs": 3001,
           "games": [
             {
               "appId": 910003,
@@ -14809,7 +14809,7 @@
               "end": 1791649800000,
               "activeMs": 9000000,
               "idleMs": 0,
-              "uncertainMs": 0,
+              "uncertainMs": 1000,
               "interruptions": 0,
               "restarts": 0,
               "resumed": false,
@@ -14845,7 +14845,7 @@
               "end": 1791894300000,
               "activeMs": 1500000,
               "idleMs": 0,
-              "uncertainMs": 0,
+              "uncertainMs": 1000,
               "interruptions": 0,
               "restarts": 0,
               "resumed": false,
@@ -14921,7 +14921,7 @@
         "account": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
         "scope": "signed-in",
         "accountNames": {},
-        "historyBytes": 7000,
+        "historyBytes": 7009,
         "revision": 8
       },
       "today": 20741,
@@ -15072,7 +15072,7 @@
           "sessions": 15,
           "activeMs": 39780000,
           "overlapMs": 0,
-          "uncertainMs": 1,
+          "uncertainMs": 2001,
           "games": [
             {
               "appId": 910001,
@@ -15130,7 +15130,7 @@
           "sessions": 20,
           "activeMs": 57480000,
           "overlapMs": 0,
-          "uncertainMs": 1,
+          "uncertainMs": 2001,
           "games": [
             {
               "appId": 910003,
@@ -15188,7 +15188,7 @@
           "sessions": 20,
           "activeMs": 57480000,
           "overlapMs": 0,
-          "uncertainMs": 1,
+          "uncertainMs": 2001,
           "games": [
             {
               "appId": 910003,
@@ -15246,7 +15246,7 @@
           "sessions": 15,
           "activeMs": 39780000,
           "overlapMs": 0,
-          "uncertainMs": 1,
+          "uncertainMs": 2001,
           "games": [
             {
               "appId": 910001,
@@ -15304,7 +15304,7 @@
           "sessions": 20,
           "activeMs": 57480000,
           "overlapMs": 0,
-          "uncertainMs": 1,
+          "uncertainMs": 2001,
           "games": [
             {
               "appId": 910003,
@@ -15412,7 +15412,7 @@
               "end": 1791649800000,
               "activeMs": 9000000,
               "idleMs": 0,
-              "uncertainMs": 0,
+              "uncertainMs": 1000,
               "interruptions": 0,
               "restarts": 0,
               "resumed": false,
@@ -15448,7 +15448,7 @@
               "end": 1791894300000,
               "activeMs": 1500000,
               "idleMs": 0,
-              "uncertainMs": 0,
+              "uncertainMs": 1000,
               "interruptions": 0,
               "restarts": 0,
               "resumed": false,
@@ -15568,7 +15568,7 @@
           "end": 1790365800000,
           "activeMs": 3000000,
           "idleMs": 0,
-          "uncertainMs": 0,
+          "uncertainMs": 1000,
           "interruptions": 0,
           "restarts": 0,
           "resumed": false,
@@ -15663,7 +15663,7 @@
           "end": 1791649800000,
           "activeMs": 9000000,
           "idleMs": 0,
-          "uncertainMs": 0,
+          "uncertainMs": 1000,
           "interruptions": 0,
           "restarts": 0,
           "resumed": false,
@@ -15833,7 +15833,7 @@
           "end": 1791894300000,
           "activeMs": 1500000,
           "idleMs": 0,
-          "uncertainMs": 0,
+          "uncertainMs": 1000,
           "interruptions": 0,
           "restarts": 0,
           "resumed": false,
@@ -17205,7 +17205,7 @@
     "wakeups": 1,
     "file": {
       "name": "quicklayer-history-2026-10-15.json",
-      "text": "{\n  \"format\": \"quicklayer-history\",\n  \"version\": 1,\n  \"exportedAt\": \"2026-10-15T12:30:00.000Z\",\n  \"timeZone\": null,\n  \"utcOffsetMinutes\": 0,\n  \"durationUnit\": \"seconds\",\n  \"device\": \"0123456789abcdef0123456789abcdef\",\n  \"entries\": [\n    {\n      \"id\": \"0123456789abcdef0123456789abcdef/910005@1\",\n      \"kind\": \"session\",\n      \"appId\": 910005,\n      \"name\": \"Hollow Lantern\",\n      \"start\": \"2026-09-20T18:00:00.000Z\",\n      \"end\": \"2026-09-20T18:45:00.000Z\",\n      \"activeSeconds\": 2700,\n      \"observedSeconds\": 2700,\n      \"source\": \"observed\",\n      \"account\": null,\n      \"marks\": []\n    },\n    {\n      \"id\": \"0123456789abcdef0123456789abcdef/910002@4\",\n      \"kind\": \"session\",\n      \"appId\": 910002,\n      \"name\": \"Moss Valley\",\n      \"start\": \"2026-10-06T19:00:00.000Z\",\n      \"end\": \"2026-10-06T19:40:00.000Z\",\n      \"activeSeconds\": 2400,\n      \"observedSeconds\": 2400,\n      \"source\": \"observed\",\n      \"account\": null,\n      \"marks\": []\n    },\n    {\n      \"id\": \"0123456789abcdef0123456789abcdef/910001@7\",\n      \"kind\": \"session\",\n      \"appId\": 910001,\n      \"name\": \"Starfall Tactics\",\n      \"start\": \"2026-10-09T20:00:00.000Z\",\n      \"end\": \"2026-10-09T21:10:00.000Z\",\n      \"activeSeconds\": 4200,\n      \"observedSeconds\": 4200,\n      \"source\": \"observed\",\n      \"account\": null,\n      \"marks\": []\n    },\n    {\n      \"id\": \"0123456789abcdef0123456789abcdef/910003@10\",\n      \"kind\": \"session\",\n      \"appId\": 910003,\n      \"name\": \"Night Courier\",\n      \"start\": \"2026-10-10T14:00:00.000Z\",\n      \"end\": \"2026-10-10T17:10:00.000Z\",\n      \"activeSeconds\": 11400,\n      \"observedSeconds\": 11400,\n      \"source\": \"observed\",\n      \"account\": null,\n      \"marks\": []\n    },\n    {\n      \"id\": \"0123456789abcdef0123456789abcdef/910001@13\",\n      \"kind\": \"session\",\n      \"appId\": 910001,\n      \"name\": \"Starfall Tactics\",\n      \"start\": \"2026-10-11T21:00:00.000Z\",\n      \"end\": \"2026-10-11T21:55:00.000Z\",\n      \"activeSeconds\": 3300,\n      \"observedSeconds\": 3300,\n      \"source\": \"observed\",\n      \"account\": null,\n      \"marks\": []\n    },\n    {\n      \"id\": \"0123456789abcdef0123456789abcdef/910002@16\",\n      \"kind\": \"session\",\n      \"appId\": 910002,\n      \"name\": \"Moss Valley\",\n      \"start\": \"2026-10-12T22:00:00.000Z\",\n      \"end\": \"2026-10-12T22:35:00.000Z\",\n      \"activeSeconds\": 2100,\n      \"observedSeconds\": 2100,\n      \"source\": \"observed\",\n      \"account\": null,\n      \"marks\": []\n    },\n    {\n      \"id\": \"0123456789abcdef0123456789abcdef/910001@19\",\n      \"kind\": \"session\",\n      \"appId\": 910001,\n      \"name\": \"Starfall Tactics\",\n      \"start\": \"2026-10-13T20:00:00.000Z\",\n      \"end\": \"2026-10-13T21:20:00.000Z\",\n      \"activeSeconds\": 4800,\n      \"observedSeconds\": 4800,\n      \"source\": \"observed\",\n      \"account\": null,\n      \"marks\": []\n    },\n    {\n      \"id\": \"0123456789abcdef0123456789abcdef/910001@25\",\n      \"kind\": \"session\",\n      \"appId\": 910001,\n      \"name\": \"Starfall Tactics\",\n      \"start\": \"2026-10-14T21:00:00.000Z\",\n      \"end\": \"2026-10-14T21:50:00.000Z\",\n      \"activeSeconds\": 3000,\n      \"observedSeconds\": 3000,\n      \"source\": \"observed\",\n      \"account\": null,\n      \"marks\": []\n    },\n    {\n      \"id\": \"0123456789abcdef0123456789abcdef/910002@28\",\n      \"kind\": \"session\",\n      \"appId\": 910002,\n      \"name\": \"Moss Valley\",\n      \"start\": \"2026-10-14T23:00:00.000Z\",\n      \"end\": \"2026-10-14T23:30:00.000Z\",\n      \"activeSeconds\": 1800,\n      \"observedSeconds\": 1800,\n      \"source\": \"observed\",\n      \"account\": null,\n      \"marks\": []\n    }\n  ]\n}\n"
+      "text": "{\n  \"format\": \"quicklayer-history\",\n  \"version\": 1,\n  \"exportedAt\": \"2026-10-15T12:30:00.000Z\",\n  \"timeZone\": null,\n  \"utcOffsetMinutes\": 0,\n  \"durationUnit\": \"seconds\",\n  \"device\": \"0123456789abcdef0123456789abcdef\",\n  \"entries\": [\n    {\n      \"id\": \"0123456789abcdef0123456789abcdef/910005@1\",\n      \"kind\": \"session\",\n      \"appId\": 910005,\n      \"name\": \"Hollow Lantern\",\n      \"start\": \"2026-09-20T18:00:00.000Z\",\n      \"end\": \"2026-09-20T18:45:00.000Z\",\n      \"activeSeconds\": 2700,\n      \"observedSeconds\": 2700,\n      \"source\": \"observed\",\n      \"account\": null,\n      \"marks\": [],\n      \"uncertainSeconds\": 1\n    },\n    {\n      \"id\": \"0123456789abcdef0123456789abcdef/910002@4\",\n      \"kind\": \"session\",\n      \"appId\": 910002,\n      \"name\": \"Moss Valley\",\n      \"start\": \"2026-10-06T19:00:00.000Z\",\n      \"end\": \"2026-10-06T19:40:00.000Z\",\n      \"activeSeconds\": 2400,\n      \"observedSeconds\": 2400,\n      \"source\": \"observed\",\n      \"account\": null,\n      \"marks\": []\n    },\n    {\n      \"id\": \"0123456789abcdef0123456789abcdef/910001@7\",\n      \"kind\": \"session\",\n      \"appId\": 910001,\n      \"name\": \"Starfall Tactics\",\n      \"start\": \"2026-10-09T20:00:00.000Z\",\n      \"end\": \"2026-10-09T21:10:00.000Z\",\n      \"activeSeconds\": 4200,\n      \"observedSeconds\": 4200,\n      \"source\": \"observed\",\n      \"account\": null,\n      \"marks\": []\n    },\n    {\n      \"id\": \"0123456789abcdef0123456789abcdef/910003@10\",\n      \"kind\": \"session\",\n      \"appId\": 910003,\n      \"name\": \"Night Courier\",\n      \"start\": \"2026-10-10T14:00:00.000Z\",\n      \"end\": \"2026-10-10T17:10:00.000Z\",\n      \"activeSeconds\": 11400,\n      \"observedSeconds\": 11400,\n      \"source\": \"observed\",\n      \"account\": null,\n      \"marks\": []\n    },\n    {\n      \"id\": \"0123456789abcdef0123456789abcdef/910001@13\",\n      \"kind\": \"session\",\n      \"appId\": 910001,\n      \"name\": \"Starfall Tactics\",\n      \"start\": \"2026-10-11T21:00:00.000Z\",\n      \"end\": \"2026-10-11T21:55:00.000Z\",\n      \"activeSeconds\": 3300,\n      \"observedSeconds\": 3300,\n      \"source\": \"observed\",\n      \"account\": null,\n      \"marks\": []\n    },\n    {\n      \"id\": \"0123456789abcdef0123456789abcdef/910002@16\",\n      \"kind\": \"session\",\n      \"appId\": 910002,\n      \"name\": \"Moss Valley\",\n      \"start\": \"2026-10-12T22:00:00.000Z\",\n      \"end\": \"2026-10-12T22:35:00.000Z\",\n      \"activeSeconds\": 2100,\n      \"observedSeconds\": 2100,\n      \"source\": \"observed\",\n      \"account\": null,\n      \"marks\": [],\n      \"uncertainSeconds\": 1\n    },\n    {\n      \"id\": \"0123456789abcdef0123456789abcdef/910001@19\",\n      \"kind\": \"session\",\n      \"appId\": 910001,\n      \"name\": \"Starfall Tactics\",\n      \"start\": \"2026-10-13T20:00:00.000Z\",\n      \"end\": \"2026-10-13T21:20:00.000Z\",\n      \"activeSeconds\": 4800,\n      \"observedSeconds\": 4800,\n      \"source\": \"observed\",\n      \"account\": null,\n      \"marks\": []\n    },\n    {\n      \"id\": \"0123456789abcdef0123456789abcdef/910001@25\",\n      \"kind\": \"session\",\n      \"appId\": 910001,\n      \"name\": \"Starfall Tactics\",\n      \"start\": \"2026-10-14T21:00:00.000Z\",\n      \"end\": \"2026-10-14T21:50:00.000Z\",\n      \"activeSeconds\": 3000,\n      \"observedSeconds\": 3000,\n      \"source\": \"observed\",\n      \"account\": null,\n      \"marks\": []\n    },\n    {\n      \"id\": \"0123456789abcdef0123456789abcdef/910002@28\",\n      \"kind\": \"session\",\n      \"appId\": 910002,\n      \"name\": \"Moss Valley\",\n      \"start\": \"2026-10-14T23:00:00.000Z\",\n      \"end\": \"2026-10-14T23:30:00.000Z\",\n      \"activeSeconds\": 1800,\n      \"observedSeconds\": 1800,\n      \"source\": \"observed\",\n      \"account\": null,\n      \"marks\": []\n    }\n  ]\n}\n"
     },
     "reimported": {
       "sessions": 0,
@@ -17233,7 +17233,7 @@
         "account": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
         "scope": "signed-in",
         "accountNames": {},
-        "historyBytes": 9582,
+        "historyBytes": 9591,
         "revision": 8
       },
       "today": 20741,
@@ -17417,7 +17417,7 @@
           "sessions": 22,
           "activeMs": 57540000,
           "overlapMs": 19200000,
-          "uncertainMs": 1,
+          "uncertainMs": 2001,
           "games": [
             {
               "appId": 910003,
@@ -17484,7 +17484,7 @@
           "sessions": 29,
           "activeMs": 80340000,
           "overlapMs": 19200000,
-          "uncertainMs": 2,
+          "uncertainMs": 3002,
           "games": [
             {
               "appId": 910003,
@@ -17551,7 +17551,7 @@
           "sessions": 29,
           "activeMs": 80340000,
           "overlapMs": 19200000,
-          "uncertainMs": 2,
+          "uncertainMs": 3002,
           "games": [
             {
               "appId": 910003,
@@ -17618,7 +17618,7 @@
           "sessions": 22,
           "activeMs": 57540000,
           "overlapMs": 19200000,
-          "uncertainMs": 1,
+          "uncertainMs": 2001,
           "games": [
             {
               "appId": 910003,
@@ -17685,7 +17685,7 @@
           "sessions": 29,
           "activeMs": 80340000,
           "overlapMs": 19200000,
-          "uncertainMs": 2,
+          "uncertainMs": 3002,
           "games": [
             {
               "appId": 910003,
@@ -18058,7 +18058,7 @@
               "end": 1791649800000,
               "activeMs": 9000000,
               "idleMs": 0,
-              "uncertainMs": 0,
+              "uncertainMs": 1000,
               "interruptions": 0,
               "restarts": 0,
               "resumed": false,
@@ -18094,7 +18094,7 @@
               "end": 1791894300000,
               "activeMs": 1500000,
               "idleMs": 0,
-              "uncertainMs": 0,
+              "uncertainMs": 1000,
               "interruptions": 0,
               "restarts": 0,
               "resumed": false,
@@ -18285,7 +18285,7 @@
         "account": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
         "scope": "signed-in",
         "accountNames": {},
-        "historyBytes": 9582,
+        "historyBytes": 9591,
         "revision": 13
       },
       "today": 20741,
@@ -18453,7 +18453,7 @@
           "sessions": 22,
           "activeMs": 57540000,
           "overlapMs": 19200000,
-          "uncertainMs": 1,
+          "uncertainMs": 2001,
           "games": [
             {
               "appId": 910003,
@@ -18520,7 +18520,7 @@
           "sessions": 29,
           "activeMs": 80340000,
           "overlapMs": 19200000,
-          "uncertainMs": 1,
+          "uncertainMs": 2001,
           "games": [
             {
               "appId": 910003,
@@ -18587,7 +18587,7 @@
           "sessions": 29,
           "activeMs": 80340000,
           "overlapMs": 19200000,
-          "uncertainMs": 1,
+          "uncertainMs": 2001,
           "games": [
             {
               "appId": 910003,
@@ -18654,7 +18654,7 @@
           "sessions": 22,
           "activeMs": 57540000,
           "overlapMs": 19200000,
-          "uncertainMs": 1,
+          "uncertainMs": 2001,
           "games": [
             {
               "appId": 910003,
@@ -18721,7 +18721,7 @@
           "sessions": 29,
           "activeMs": 80340000,
           "overlapMs": 19200000,
-          "uncertainMs": 1,
+          "uncertainMs": 2001,
           "games": [
             {
               "appId": 910003,
@@ -19094,7 +19094,7 @@
               "end": 1791649800000,
               "activeMs": 9000000,
               "idleMs": 0,
-              "uncertainMs": 0,
+              "uncertainMs": 1000,
               "interruptions": 0,
               "restarts": 0,
               "resumed": false,
@@ -19130,7 +19130,7 @@
               "end": 1791894300000,
               "activeMs": 1500000,
               "idleMs": 0,
-              "uncertainMs": 0,
+              "uncertainMs": 1000,
               "interruptions": 0,
               "restarts": 0,
               "resumed": false,
@@ -19451,7 +19451,7 @@
           "end": 1790365800000,
           "activeMs": 3000000,
           "idleMs": 0,
-          "uncertainMs": 0,
+          "uncertainMs": 1000,
           "interruptions": 0,
           "restarts": 0,
           "resumed": false,
@@ -19600,7 +19600,7 @@
           "end": 1791649800000,
           "activeMs": 9000000,
           "idleMs": 0,
-          "uncertainMs": 0,
+          "uncertainMs": 1000,
           "interruptions": 0,
           "restarts": 0,
           "resumed": false,
@@ -19788,7 +19788,7 @@
           "end": 1791894300000,
           "activeMs": 1500000,
           "idleMs": 0,
-          "uncertainMs": 0,
+          "uncertainMs": 1000,
           "interruptions": 0,
           "restarts": 0,
           "resumed": false,

@@ -113,8 +113,13 @@ export interface Session {
   readonly flags: SessionFlags;
   /** Present only with two or more battery samples taken while it ran. */
   readonly battery?: BatteryReading;
-  /** Set when the user corrected the active time: what was observed, and when it was corrected. */
-  readonly corrected?: { readonly observedMs: number; readonly at: number };
+  /** Set when the user corrected the active time: what was observed, the uncertain part of it when
+   *  there was one, and when it was corrected. */
+  readonly corrected?: {
+    readonly observedMs: number;
+    readonly at: number;
+    readonly uncertainMs?: number;
+  };
   /** The number of its first event. */
   readonly firstSeq: number;
   /** The number of its last event. */

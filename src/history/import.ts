@@ -4,11 +4,13 @@ import { isAppId, isHexId } from "../sessions/events";
 import {
   DEFAULT_BUILDER_OPTIONS,
   type BatteryReading,
+  type EndReason,
   type Session,
   type SessionFlags,
 } from "../sessions/sessions";
 import { DAY, SECOND } from "../shared/time";
 import { dailyKey, isObject, type DailyAggregate } from "./records";
+import { meanMs } from "./units";
 
 /** A session read from an export file. */
 export interface ImportedSession {
@@ -16,6 +18,11 @@ export interface ImportedSession {
   readonly session: Session;
   /** The time the user set, for an entry whose source is manual. */
   readonly correctedMs?: number;
+  /**
+   * When the user set it, in ms since the epoch, when the file says.
+   * @since 0.2.4
+   */
+  readonly correctedAt?: number;
 }
 
 /** What reading an export gave. */
@@ -41,15 +48,57 @@ const MAX_SECONDS = DEFAULT_BUILDER_OPTIONS.maxSessionMs / SECOND;
 const instant = (v: unknown) =>
   typeof v === "string" && v.endsWith("Z") ? Date.parse(v) : Number.NaN;
 const isCount = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 0;
+const isSeconds = (v: unknown): v is number => isCount(v) && v <= MAX_SECONDS;
 const isLevel = (v: unknown) => typeof v === "number" && v >= 0 && v <= 100;
 const isName = (v: unknown) => v === undefined || typeof v === "string";
 const isAccount = (v: unknown): v is string | null => v === null || isHexId(v);
 
+type Entry = Record<string, unknown>;
+type Checks = Readonly<Record<string, (v: unknown) => boolean>>;
+
+const END_REASONS: ReadonlySet<unknown> = new Set<EndReason>(["stop", "suspend", "recovered"]);
+
+// What an entry may say besides its required fields; a file may carry none of it.
+const SESSION_DETAILS: Checks = {
+  idleSeconds: isCount,
+  uncertainSeconds: isSeconds,
+  interruptions: isCount,
+  restarts: isCount,
+  resumed: (v) => typeof v === "boolean",
+  endReason: (v) => END_REASONS.has(v),
+  correctedAt: (v) => !Number.isNaN(instant(v)),
+};
+const BATTERY_DETAILS: Checks = {
+  used: (v) => Number.isFinite(v) && (v as number) > 0,
+  usedSeconds: isCount,
+  unplugged: (v) => v === true,
+};
+const DAILY_DETAILS: Checks = { longestSeconds: isCount, continued: isCount };
+
+const detailsFit = (e: Entry, checks: Checks) =>
+  Object.entries(checks).every(([field, fits]) => e[field] === undefined || fits(e[field]));
+
+const countIn = (v: unknown) => (v as number | undefined) ?? 0;
+const secondsIn = (v: unknown) => countIn(v) * SECOND;
+
+const isBattery = (v: unknown): v is Entry =>
+  isObject(v) &&
+  isLevel(v.from) &&
+  isLevel(v.to) &&
+  (v.state === "charge" || v.state === "discharge") &&
+  detailsFit(v, BATTERY_DETAILS);
+
 function battery(v: unknown): BatteryReading | null | undefined {
   if (v === undefined) return undefined;
-  if (!isObject(v) || !isLevel(v.from) || !isLevel(v.to)) return null;
-  if (v.state !== "charge" && v.state !== "discharge") return null;
-  return { state: v.state, from: v.from as number, to: v.to as number };
+  if (!isBattery(v)) return null;
+  return {
+    state: v.state as BatteryReading["state"],
+    from: v.from as number,
+    to: v.to as number,
+    ...(v.used !== undefined && { used: v.used as number }),
+    ...(v.usedSeconds !== undefined && { usedMs: secondsIn(v.usedSeconds) }),
+    ...(v.unplugged === true && { unplugged: true }),
+  };
 }
 
 function flags(v: unknown): SessionFlags | null {
@@ -57,11 +106,8 @@ function flags(v: unknown): SessionFlags | null {
   return Object.fromEntries(v.map((mark) => [MARKS.get(mark), true]));
 }
 
-type Entry = Record<string, unknown>;
-
 /** The device an entry's id starts with, or nothing when the id is not text. */
 const deviceOf = (id: unknown) => (typeof id === "string" ? id.slice(0, 32) : "");
-const isSeconds = (v: unknown): v is number => isCount(v) && v <= MAX_SECONDS;
 const isSessionId = (id: unknown) =>
   isHexId(deviceOf(id)) && (id as string).length > 33 && (id as string)[32] === "/";
 const isSource = (v: unknown) => v === "observed" || v === "manual";
@@ -75,9 +121,19 @@ function validSession(e: Entry, start: number, end: number): boolean {
     isSeconds(e.activeSeconds) &&
     isSeconds(e.observedSeconds) &&
     isSource(e.source) &&
-    isAccount(e.account)
+    isAccount(e.account) &&
+    detailsFit(e, SESSION_DETAILS)
   );
 }
+
+const detailsOf = (e: Entry) => ({
+  idleMs: secondsIn(e.idleSeconds),
+  uncertainMs: secondsIn(e.uncertainSeconds),
+  interruptions: countIn(e.interruptions),
+  restarts: countIn(e.restarts),
+  resumed: e.resumed === true,
+  endReason: (e.endReason as EndReason | undefined) ?? "stop",
+});
 
 function sessionOf(
   e: Entry,
@@ -95,17 +151,20 @@ function sessionOf(
     start,
     end,
     activeMs: (e.observedSeconds as number) * SECOND,
-    idleMs: 0,
-    uncertainMs: 0,
-    interruptions: 0,
-    restarts: 0,
-    resumed: false,
-    endReason: "stop",
+    ...detailsOf(e),
     flags: marks,
     ...(reading ? { battery: reading } : {}),
     firstSeq: 0,
     lastSeq: 0,
     originSeq: 0,
+  };
+}
+
+function correctionOf(e: Entry): Pick<ImportedSession, "correctedMs" | "correctedAt"> {
+  if (e.source !== "manual") return {};
+  return {
+    correctedMs: secondsIn(e.activeSeconds),
+    ...(e.correctedAt !== undefined && { correctedAt: instant(e.correctedAt) }),
   };
 }
 
@@ -115,10 +174,7 @@ function session(e: Entry): ImportedSession | null {
   const marks = flags(e.marks);
   const reading = battery(e.battery);
   if (!validSession(e, start, end) || !marks || reading === null) return null;
-  return {
-    session: sessionOf(e, start, end, marks, reading),
-    ...(e.source === "manual" ? { correctedMs: (e.activeSeconds as number) * SECOND } : {}),
-  };
+  return { session: sessionOf(e, start, end, marks, reading), ...correctionOf(e) };
 }
 
 const dayOf = (v: unknown) =>
@@ -137,7 +193,8 @@ function validDaily(e: Entry, day: number, start: number, end: number): boolean 
     isCount(e.sessions) &&
     e.sessions > 0 &&
     isCount(e.activeSeconds) &&
-    (e.corrected === undefined || isCount(e.corrected))
+    (e.corrected === undefined || isCount(e.corrected)) &&
+    detailsFit(e, DAILY_DETAILS)
   );
 }
 
@@ -159,10 +216,11 @@ function dailyOf(
     end,
     sessions,
     activeMs,
-    // The file has neither the longest session nor the continued ones: the mean is the most a
-    // day's total can say about the first, and nothing about the second.
-    longestMs: Math.round(activeMs / sessions),
-    continued: 0,
+    longestMs:
+      e.longestSeconds === undefined
+        ? meanMs(e.activeSeconds as number, sessions)
+        : secondsIn(e.longestSeconds),
+    continued: countIn(e.continued),
     ...(e.corrected ? { corrected: e.corrected as number } : {}),
   };
 }
