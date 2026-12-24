@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { fitQuota, foldOldest, type Retained } from "../../src/history/retention";
+import { fitQuota, foldOldest, type Retained, withoutSpare } from "../../src/history/retention";
+import type { CaptureSignal } from "../../src/sessions/events";
 import type { Session } from "../../src/sessions/sessions";
 import { DAY, HOUR } from "../../src/shared/time";
-import { T0 } from "../helpers";
+import { events, T0 } from "../helpers";
 
 const scope = { rebuilt: new Set<string>(), device: "d".repeat(32), tzOffsetMin: 0 };
 
@@ -68,5 +69,64 @@ describe("retention rules", () => {
     expect(folded).toBe(3);
     expect(deleted).toBe(2);
     expect(retained.daily.map((d) => d.start)).toEqual([T0 - DAY]);
+  });
+});
+
+const CHECKPOINT: CaptureSignal = { kind: "checkpoint" };
+const battery = (level: number, charging = false): CaptureSignal => ({
+  kind: "battery",
+  level,
+  charging,
+});
+
+/** The signals in the order written, each `[minute, signal]`; returns the minutes left. */
+function left(...signals: [number, CaptureSignal][]): number[] {
+  const log = events();
+  for (const [minute, signal] of signals) log.add(1, minute, signal);
+  return withoutSpare(log.list()).map((e) => (e.at - T0) / 60_000);
+}
+
+describe("what a full raw log lets go of", () => {
+  it("drops a checkpoint its battery sample stands for", () => {
+    const log = events().start(1, 0).add(1, 5, CHECKPOINT).add(1, 5, battery(80)).stop(1, 9);
+    expect(withoutSpare(log.list()).map((e) => e.kind)).toEqual([
+      "app.start",
+      "battery",
+      "app.stop",
+    ]);
+  });
+
+  it("drops the samples between two that tell the same use", () => {
+    expect(left([0, battery(80)], [5, battery(79)], [10, battery(79)], [15, battery(77)])).toEqual([
+      0, 15,
+    ]);
+    const charging = [80, 82, 81, 85].map((level, i): [number, CaptureSignal] => [
+      i * 5,
+      battery(level, true),
+    ]);
+    expect(left(...charging)).toEqual([0, 15]);
+  });
+
+  it("drops the checkpoints between two others", () => {
+    expect(left([0, CHECKPOINT], [5, CHECKPOINT], [10, CHECKPOINT], [15, CHECKPOINT])).toEqual([
+      0, 15,
+    ]);
+  });
+
+  it("keeps a sample where the level rises off power or the supply changes", () => {
+    expect(left([0, battery(80)], [5, battery(81)], [10, battery(80)])).toEqual([0, 5, 10]);
+    expect(left([0, battery(80)], [5, battery(80, true)], [10, battery(80, true)])).toEqual([
+      0, 5, 10,
+    ]);
+  });
+
+  it("keeps what stands next to a sleep, a clock change, a restart or another signal", () => {
+    const slept = events().add(1, 0, CHECKPOINT).add(1, 5, CHECKPOINT).add(1, 600, CHECKPOINT, 10);
+    expect(withoutSpare(slept.list())).toHaveLength(3);
+    const back = events().add(1, 10, CHECKPOINT, 0).add(1, 5, CHECKPOINT).add(1, 0, CHECKPOINT, 10);
+    expect(withoutSpare(back.list())).toHaveLength(3);
+    const restarted = events().add(1, 0, CHECKPOINT).add(1, 5, CHECKPOINT).add(2, 10, CHECKPOINT);
+    expect(withoutSpare(restarted.list())).toHaveLength(3);
+    expect(left([0, CHECKPOINT], [5, CHECKPOINT], [10, { kind: "suspend" }])).toEqual([0, 5, 10]);
   });
 });

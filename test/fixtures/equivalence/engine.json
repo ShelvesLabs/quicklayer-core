@@ -12328,7 +12328,7 @@
         "account": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
         "scope": "signed-in",
         "accountNames": {},
-        "historyBytes": 7191,
+        "historyBytes": 7265,
         "revision": 5
       },
       "today": 20741,
@@ -12894,7 +12894,7 @@
         "account": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
         "scope": "signed-in",
         "accountNames": {},
-        "historyBytes": 7191,
+        "historyBytes": 7265,
         "revision": 8
       },
       "today": 20741,
@@ -13455,6 +13455,13 @@
         "device": "0123456789abcdef0123456789abcdef"
       },
       "raw": [
+        {
+          "kind": "resume",
+          "seq": 5,
+          "run": 2,
+          "at": 1791964800000,
+          "mono": 1791926402000
+        },
         {
           "kind": "account",
           "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",

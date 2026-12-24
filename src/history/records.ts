@@ -10,7 +10,7 @@ export interface RetentionPolicy {
   readonly retentionDays: number;
   /** Raw events of sessions that ended less than this ago are kept (restart merging, recovery). */
   readonly rawKeepMs: number;
-  /** Raw events older than this are dropped even for a session that never ended. */
+  /** @deprecated Not read: raw events stay until the sessions they make are stored, however old. */
   readonly rawMaxAgeMs: number;
   /** Most raw events kept. */
   readonly maxRawEvents: number;

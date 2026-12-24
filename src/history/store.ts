@@ -19,6 +19,7 @@ import {
   type Retained,
   rawToKeep,
   unexpired,
+  withoutSpare,
 } from "./retention";
 import {
   dailyKey,
@@ -396,12 +397,17 @@ export class HistoryStore {
   private stamp(signal: CaptureSignal, at: number, mono: number): RawEvent {
     const event = { ...signal, seq: this.meta.nextSeq++, run: this.liveRun, at, mono } as RawEvent;
     this.raw.push(event);
-    const excess = this.raw.length - this.policy.maxRawEvents;
-    if (excess > 0) {
-      this.raw.splice(0, excess);
-      this.meta.overflow += excess;
-    }
+    if (this.raw.length > this.policy.maxRawEvents) this.trimRaw();
     return event;
+  }
+
+  /** A full log lets go of what changes no session first, and only then of its oldest events. */
+  private trimRaw(): void {
+    this.raw = withoutSpare(this.raw);
+    const excess = this.raw.length - this.policy.maxRawEvents;
+    if (excess <= 0) return;
+    this.raw.splice(0, excess);
+    this.meta.overflow += excess;
   }
 
   /** The history at `now`. Records past the retention that no compaction has folded yet are
@@ -523,7 +529,6 @@ export class HistoryStore {
       built,
       cutoff,
       finalIds: new Set(final.map((s) => s.id)),
-      oldest: now - this.policy.rawMaxAgeMs,
       nextSeq: this.meta.nextSeq,
     });
     this.stored = mergeSessions(this.stored, final);

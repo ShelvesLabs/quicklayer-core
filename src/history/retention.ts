@@ -97,8 +97,9 @@ export function fitQuota(
   return { retained, folded, deleted };
 }
 
-/** The kinds that set the state sessions accrue in: kept before a cut so it starts the same. */
-const STATE_KINDS: ReadonlySet<string> = new Set(["idle", "focus", "account"]);
+/** The kinds that set the state sessions accrue in: kept before a cut so it starts the same. The
+ *  resume tells how long ago the state set in, sleep included. */
+const STATE_KINDS: ReadonlySet<string> = new Set(["idle", "focus", "account", "resume"]);
 
 const spanAround = (at: number, spans: BuildResult["spans"]) =>
   spans.find(([origin, last]) => origin < at && at <= last);
@@ -117,8 +118,6 @@ export interface RawCut {
   readonly cutoff: number;
   /** Sessions finalized by this compaction. */
   readonly finalIds: ReadonlySet<string>;
-  /** Nothing older than this stays, whatever needs it. */
-  readonly oldest: number;
   readonly nextSeq: number;
 }
 
@@ -135,7 +134,7 @@ function firstNeeded(raw: readonly RawEvent[], cut: RawCut): number {
   return outsideSpans(keep, cut.built.spans);
 }
 
-/** The last idle, focus and account events before `seq` in the same run: kept so rebuilt sessions start in the same state. */
+/** The last event of each state kind before `seq` in the same run: kept so rebuilt sessions start in the same state. */
 function stateEventsBefore(raw: readonly RawEvent[], seq: number): Set<number> {
   const first = raw.find((e) => e.seq >= seq);
   if (!first) return new Set();
@@ -149,7 +148,59 @@ function stateEventsBefore(raw: readonly RawEvent[], seq: number): Set<number> {
 export function rawToKeep(raw: readonly RawEvent[], cut: RawCut): RawEvent[] {
   const keepFrom = firstNeeded(raw, cut);
   const state = stateEventsBefore(raw, keepFrom);
-  return raw.filter((e) => (e.seq >= keepFrom || state.has(e.seq)) && e.at >= cut.oldest);
+  return raw.filter((e) => e.seq >= keepFrom || state.has(e.seq));
+}
+
+type Sample = Extract<RawEvent, { kind: "battery" }>;
+
+const isSample = (e: RawEvent): e is Sample => e.kind === "battery";
+
+const sameMoment = (a: RawEvent, b: RawEvent) =>
+  a.run === b.run && a.at === b.at && a.mono === b.mono;
+
+/** A checkpoint followed by the battery sample of its own moment, which tells as much. */
+const sampledCheckpoint = (e: RawEvent, next: RawEvent | undefined) =>
+  e.kind === "checkpoint" && next !== undefined && isSample(next) && sameMoment(e, next);
+
+// Below this the two clocks agree: the device neither slept nor had its clock changed.
+const STEADY_MS = 500;
+
+const steady = (a: RawEvent, b: RawEvent) =>
+  a.run === b.run &&
+  b.at >= a.at &&
+  b.mono >= a.mono &&
+  Math.abs(b.at - a.at - (b.mono - a.mono)) < STEADY_MS;
+
+/** Off power the level does not rise from `a` to `b`, or both are on power. */
+const sameUse = (a: Sample, b: Sample) =>
+  a.charging === b.charging && (a.charging || b.level <= a.level);
+
+/** Two checkpoints, or two samples telling the same use, with the device awake in between. */
+function agree(a: RawEvent, b: RawEvent): boolean {
+  if (!steady(a, b)) return false;
+  if (isSample(a) && isSample(b)) return sameUse(a, b);
+  return a.kind === "checkpoint" && b.kind === "checkpoint";
+}
+
+const between = (before: RawEvent | undefined, e: RawEvent, after: RawEvent | undefined) =>
+  before !== undefined &&
+  after !== undefined &&
+  agree(before, e) &&
+  agree(e, after) &&
+  agree(before, after);
+
+/**
+ * The raw events sessions are built from, without the ones that change nothing in them: a
+ * checkpoint its battery sample stands for, and a checkpoint or sample between two that agree
+ * with it and with each other.
+ */
+export function withoutSpare(raw: readonly RawEvent[]): RawEvent[] {
+  const sampled = raw.filter((e, i) => !sampledCheckpoint(e, raw[i + 1]));
+  const kept: RawEvent[] = [];
+  sampled.forEach((e, i) => {
+    if (!between(kept.at(-1), e, sampled[i + 1])) kept.push(e);
+  });
+  return kept;
 }
 
 /** Daily totals still inside the aggregate retention. */
