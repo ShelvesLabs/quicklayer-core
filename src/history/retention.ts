@@ -29,7 +29,11 @@ export function applyCorrection(s: Session, c: Correction | undefined): Session 
     ...s,
     activeMs: c.activeMs,
     uncertainMs: 0,
-    corrected: { observedMs: s.activeMs, at: c.at },
+    corrected: {
+      observedMs: s.activeMs,
+      at: c.at,
+      ...(s.uncertainMs > 0 && { uncertainMs: s.uncertainMs }),
+    },
   };
 }
 

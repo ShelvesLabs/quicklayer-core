@@ -2,6 +2,8 @@
 // back reads its documents as they are, then merges its history as the history file merges, so
 // nothing is counted twice and nothing here is removed.
 import { type Data, type Dataset, type ErrorCode, memoryStore, openData } from "@shelveslabs/data";
+import { KEEP_ALL_DAYS } from "../engine/settings";
+import type { BuilderOptions } from "../sessions/sessions";
 import { exportHistory } from "./export";
 import { type ExportFile, readExport } from "./import";
 import { KEYS } from "./records";
@@ -96,13 +98,18 @@ function memory(values: Readonly<Record<string, unknown>>): KeyValue {
   };
 }
 
-/** A backup's history as its own history file would carry it, ready to merge. */
+// A backup is read whole: what is too old to keep is for the history it goes into to say.
+const EVERYTHING = { retentionDays: KEEP_ALL_DAYS, aggregateDays: KEEP_ALL_DAYS };
+
+/** A backup's history as its own history file would carry it, ready to merge; `options` are the
+ *  ones its last sessions, still in the raw log, are built with. */
 export async function backupHistory(
   contents: BackupContents,
   now: number,
   tzOffsetMin: number,
+  options: Partial<BuilderOptions>,
 ): Promise<ExportFile | null> {
-  const store = await HistoryStore.open(memory(contents.history));
-  const view = store.view(now, {}, tzOffsetMin);
+  const store = await HistoryStore.open(memory(contents.history), { policy: EVERYTHING });
+  const view = store.view(now, options, tzOffsetMin);
   return readExport(exportHistory({ view, now, tzOffsetMin }));
 }

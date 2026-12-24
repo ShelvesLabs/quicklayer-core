@@ -1,9 +1,10 @@
 // The history as one self-describing file: units, unambiguous instants, sources and ids an
 // importer can dedupe by. Pure, so the same history always exports the same text.
-import type { Session } from "../sessions/sessions";
-import { DAY, SECOND } from "../shared/time";
+import type { BatteryReading, Session } from "../sessions/sessions";
+import { DAY } from "../shared/time";
 import { dailyKey, type DailyAggregate } from "./records";
 import type { HistoryView } from "./store";
+import { meanMs, seconds } from "./units";
 
 /** What an export is written from. */
 export interface ExportInput {
@@ -20,7 +21,14 @@ export interface ExportInput {
 type Mark = "start-uncertain" | "end-uncertain" | "sleep-uncertain" | "capped" | "clock-adjusted";
 
 const instant = (ms: number) => new Date(ms).toISOString();
-const seconds = (ms: number) => Math.round(ms / SECOND);
+// A stored time no calendar has is an unknown one.
+const dated = (ms: number) => (Number.isNaN(new Date(ms).getTime()) ? undefined : instant(ms));
+// Idle and estimated time count by being there at all, so a little of it never rounds to none.
+const someSeconds = (ms: number) => (ms > 0 ? Math.max(1, seconds(ms)) : 0);
+
+/** The fields that say something: a zero, a false and an unknown are left out. */
+const told = <T extends object>(fields: T): Partial<T> =>
+  Object.fromEntries(Object.entries(fields).filter(([, value]) => value)) as Partial<T>;
 
 function marks(s: Session): Mark[] {
   const f = s.flags;
@@ -34,6 +42,24 @@ function marks(s: Session): Mark[] {
 }
 
 const named = (name: string | undefined) => (name !== undefined ? { name } : {});
+
+const sessionDetails = (s: Session) =>
+  told({
+    idleSeconds: someSeconds(s.idleMs),
+    uncertainSeconds: someSeconds(s.corrected?.uncertainMs ?? s.uncertainMs),
+    interruptions: s.interruptions,
+    restarts: s.restarts,
+    resumed: s.resumed,
+    endReason: s.endReason !== "stop" && s.endReason,
+    correctedAt: s.corrected && dated(s.corrected.at),
+  });
+
+const batteryEntry = (b: BatteryReading) => ({
+  state: b.state,
+  from: b.from,
+  to: b.to,
+  ...told({ used: b.used, usedSeconds: someSeconds(b.usedMs ?? 0), unplugged: b.unplugged }),
+});
 
 function sessionEntry(s: Session, device: string) {
   return {
@@ -49,10 +75,15 @@ function sessionEntry(s: Session, device: string) {
     source: s.corrected ? "manual" : "observed",
     account: s.account ?? null,
     marks: marks(s),
-    ...(s.battery
-      ? { battery: { state: s.battery.state, from: s.battery.from, to: s.battery.to } }
-      : {}),
+    ...sessionDetails(s),
+    ...(s.battery ? { battery: batteryEntry(s.battery) } : {}),
   };
+}
+
+/** The longest session, unless it is what a reader works out on its own. */
+function longestSeconds(d: DailyAggregate): number {
+  const longest = seconds(d.longestMs);
+  return longest === seconds(meanMs(seconds(d.activeMs), d.sessions)) ? 0 : longest;
 }
 
 function dailyEntry(d: DailyAggregate) {
@@ -69,6 +100,7 @@ function dailyEntry(d: DailyAggregate) {
     activeSeconds: seconds(d.activeMs),
     corrected: d.corrected ?? 0,
     source: d.corrected ? "mixed" : "observed",
+    ...told({ longestSeconds: longestSeconds(d), continued: d.continued }),
   };
 }
 

@@ -6,7 +6,8 @@ import type { DataPlaces, KeyValue } from "../../src/history/storage";
 import { memoryKeyValue, type MemoryKeyValue } from "../../src/platform";
 import { SCENARIOS } from "../../src/testing/scenarios";
 import { createSyntheticSource, seedHistory } from "../../src/testing/synthetic";
-import { manualTime } from "../../src/testing/time";
+import { DAY, HOUR, MINUTE } from "../../src/shared/time";
+import { manualTime, T0 } from "../../src/testing/time";
 import { flush } from "../helpers";
 
 const WEEK = SCENARIOS["week-of-play"];
@@ -16,9 +17,10 @@ interface Start {
   readonly kv?: MemoryKeyValue;
   readonly data?: Omit<DataPlaces, "clock">;
   readonly played?: boolean;
+  readonly settings?: EngineOptions["settings"];
 }
 
-async function engineOver({ kv = memoryKeyValue(), data, played = true }: Start = {}) {
+async function engineOver({ kv = memoryKeyValue(), data, played = true, settings }: Start = {}) {
   const time = manualTime();
   const options: EngineOptions = {
     kv,
@@ -28,6 +30,7 @@ async function engineOver({ kv = memoryKeyValue(), data, played = true }: Start 
     source: played ? createSyntheticSource(WEEK, time) : quiet,
     ...(played && { beforeCapture: (h, now) => seedHistory(h, WEEK, now) }),
     ...(data && { data }),
+    ...(settings && { settings }),
   };
   const engine = createEngine(options);
   await engine.start();
@@ -104,6 +107,54 @@ describe("the full backup", () => {
       malformed: 0,
       settings: false,
     });
+  });
+
+  it("brings back whole what the history kept past a month, and its last play as it was", async () => {
+    const at = T0 - HOUR;
+    const played = (seq: number, minutes: number, signal: object) => ({
+      ...signal,
+      seq,
+      run: 1,
+      at: at + minutes * MINUTE,
+      mono: minutes * MINUTE,
+    });
+    const old = {
+      id: "910004@1",
+      appId: 910004,
+      start: T0 - 60 * DAY,
+      end: T0 - 60 * DAY + HOUR,
+      activeMs: HOUR,
+      idleMs: 0,
+      uncertainMs: 0,
+      interruptions: 2,
+      restarts: 0,
+      resumed: false,
+      endReason: "stop",
+      flags: {},
+    };
+    const kv = memoryKeyValue({
+      meta: { schema: 2, nextSeq: 40, run: 1, overflow: 0, device: "e".repeat(32) },
+      sessions: [old],
+      raw: [
+        played(30, 0, { kind: "app.start", appId: 910005 }),
+        played(31, 0, { kind: "idle", state: "active" }),
+        played(32, 10, { kind: "idle", state: "idle" }),
+        played(33, 18, { kind: "idle", state: "active" }),
+        played(34, 30, { kind: "app.stop", appId: 910005 }),
+      ],
+    });
+    const { engine } = await engineOver({ kv, played: false, settings: { retentionDays: 90 } });
+    const read = () =>
+      engine.historyView()?.view.sessions.map((s) => [s.id, s.activeMs, s.interruptions]);
+    const before = read();
+    expect(before).toEqual([
+      ["910004@1", HOUR, 2],
+      ["910005@30", 30 * MINUTE, 0],
+    ]);
+    const file = await engine.backupFile();
+    await engine.purge();
+    await engine.restoreBackup(file?.ok ? file.text : "");
+    expect(read()).toEqual(before);
   });
 
   it("brings the settings back only when asked and where the edition keeps them", async () => {

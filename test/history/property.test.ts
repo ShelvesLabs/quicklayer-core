@@ -1,20 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { HistoryStore } from "../../src/history/store";
 import { memoryKeyValue } from "../../src/platform";
-import type { CaptureSignal, RawEvent } from "../../src/sessions/events";
 import type { Session } from "../../src/sessions/sessions";
 import { DAY, HOUR } from "../../src/shared/time";
-import { SEEDS, stream } from "../helpers";
-
-/** Writes the events through the store, starting a run where the stream does. */
-async function replay(store: HistoryStore, events: readonly RawEvent[]): Promise<void> {
-  let run = 0;
-  for (const e of events) {
-    while (run < e.run) run = await store.startRun();
-    const { seq: _seq, run: _run, at, mono, ...signal } = e;
-    await store.append(signal as CaptureSignal, at, mono);
-  }
-}
+import { replay, SEEDS, stream } from "../helpers";
 
 /** What must not change in a session. With clock jumps the absolute times of rebuilt sessions
  *  may re-anchor to the wall clock; durations may not change. */

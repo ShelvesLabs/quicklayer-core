@@ -34,12 +34,19 @@ import {
   type Store,
   type Translate as TranslateOf,
 } from "../index";
-import { BackupActions, type BackupEngine, NoRestorePoint, RestorePoints } from "./backup";
+import {
+  BackupActions,
+  type BackupEngine,
+  NoRestorePoint,
+  notSaved,
+  RestorePoints,
+} from "./backup";
 import type { PresentationKey } from "./catalogs";
 import { CARD_MODES, type CardMode, type Display } from "./display";
 import { useFileDialog } from "./file-dialog";
 import type { HistoryFiles } from "./files";
 import { HiddenGames } from "./hidden-games";
+import { useTalk } from "./history-talk";
 import { useSettingsValues, useStore } from "./hooks";
 import type { GameNames } from "./names";
 import type { CardsReload } from "./overlay-root";
@@ -236,9 +243,16 @@ function PurgeControl(props: { engine: PanelEngine; name: string; t: Translate }
   const { t } = props;
   const openConfirm = useShConfirm();
   const [inline, setInline] = useState(false);
-  const [kept, setKept] = useState(true);
-  const purge = (withoutRestorePoint: boolean) =>
-    void props.engine.purge({ withoutRestorePoint }).then(setKept);
+  const talk = useTalk(props.engine);
+  const purge = async (withoutRestorePoint: boolean) => {
+    const turn = talk.begin();
+    if (await props.engine.purge({ withoutRestorePoint })) return;
+    if (!turn.ask({ kind: "delete-anyway" })) turn.tell({ ...notSaved(t), row: "file" });
+  };
+  const ask = () => {
+    talk.begin();
+    if (!openConfirm(confirm)) setInline(true);
+  };
   const confirm = {
     title: t("panel.delete.title", { name: props.name }),
     description: t("panel.delete.description"),
@@ -247,21 +261,19 @@ function PurgeControl(props: { engine: PanelEngine; name: string; t: Translate }
     destructive: true,
     onConfirm: () => {
       setInline(false);
-      purge(false);
+      void purge(false);
     },
     onCancel: () => setInline(false),
   };
   if (inline) return <ShConfirm {...confirm} />;
   return (
     <>
-      <ShButton
-        variant="danger"
-        shape="wide"
-        onActivate={() => openConfirm(confirm) || setInline(true)}
-      >
+      <ShButton variant="danger" shape="wide" onActivate={ask}>
         {t("panel.delete.button")}
       </ShButton>
-      {kept ? null : <NoRestorePoint t={t} onContinue={() => purge(true)} />}
+      {talk.question?.kind === "delete-anyway" ? (
+        <NoRestorePoint t={t} onContinue={() => void purge(true)} />
+      ) : null}
     </>
   );
 }
@@ -286,29 +298,33 @@ function HistoryFile(props: {
 }) {
   const { engine, files, t } = props;
   const picker = useFileDialog(files, t);
-  const [outcome, setOutcome] = useState<{ ok: boolean; text: string } | null>(null);
-  // The file of an import that stopped for want of a restore point, kept for the user's answer.
-  const [stopped, setStopped] = useState<string | null>(null);
+  const talk = useTalk(engine);
+  const { question } = talk;
   const save = async () => {
+    const turn = talk.begin();
     const file = engine.exportFile();
     const line = file ? await picker.save(file, ".json") : null;
-    if (line) setOutcome(line);
+    if (line) turn.tell({ ...line, row: "file" });
   };
   const merge = async (text: string, withoutRestorePoint = false) => {
+    const turn = talk.begin();
     const result = await engine.importText(text, { withoutRestorePoint });
-    if (result === "no-restore-point") {
-      setOutcome(null);
-      return setStopped(text);
-    }
-    setStopped(null);
-    setOutcome({ ok: typeof result !== "string", text: importText(result, t) });
+    if (result !== "no-restore-point")
+      return turn.tell({
+        ok: typeof result !== "string",
+        text: importText(result, t),
+        row: "file",
+      });
+    if (!turn.ask({ kind: "import-anyway", text })) turn.tell({ ...notSaved(t), row: "file" });
   };
   const open = async () => {
+    const turn = talk.begin();
     const answer = await picker.open(".json");
     if (!answer) return;
-    setStopped(null);
-    return answer.ok ? merge(answer.text) : setOutcome({ ok: false, text: answer.message });
+    if (answer.ok) await merge(answer.text);
+    else turn.tell({ ok: false, text: answer.message, row: "file" });
   };
+  const outcome = talk.toldIn("file");
   return (
     <>
       <ShRow
@@ -337,9 +353,9 @@ function HistoryFile(props: {
         }
       />
       {picker.inline}
-      {stopped === null ? null : (
-        <NoRestorePoint t={t} onContinue={() => void merge(stopped, true)} />
-      )}
+      {question?.kind === "import-anyway" ? (
+        <NoRestorePoint t={t} onContinue={() => void merge(question.text, true)} />
+      ) : null}
       {outcome ? <ShStatusLine state={outcome.ok ? "ok" : "warning"} label={outcome.text} /> : null}
     </>
   );
