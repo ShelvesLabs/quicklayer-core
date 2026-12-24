@@ -523,7 +523,6 @@ export class HistoryStore {
       built,
       cutoff,
       finalIds: new Set(final.map((s) => s.id)),
-      oldest: now - this.policy.rawMaxAgeMs,
       nextSeq: this.meta.nextSeq,
     });
     this.stored = mergeSessions(this.stored, final);

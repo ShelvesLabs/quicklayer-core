@@ -101,6 +101,16 @@ describe("history store", () => {
     expect(store.view(now).sessions).toEqual(before.sessions);
   });
 
+  it("keeps the raw events of a game still open, however old", async () => {
+    const store = await HistoryStore.open(memoryKeyValue());
+    await store.startRun();
+    await store.append({ kind: "app.start", appId: 1 }, T0 - 3 * DAY, 0);
+    await store.append({ kind: "checkpoint" }, T0 - HOUR, 3 * DAY - HOUR);
+    await store.compact(T0);
+    expect(store.rawCount).toBe(2);
+    expect(store.view(T0).open).toMatchObject([{ appId: 1, start: T0 - 3 * DAY }]);
+  });
+
   it("keeps only daily totals of sessions past the retention", async () => {
     const store = await HistoryStore.open(memoryKeyValue(), { policy: { retentionDays: 7 } });
     await store.startRun();

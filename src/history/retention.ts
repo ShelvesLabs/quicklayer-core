@@ -117,8 +117,6 @@ export interface RawCut {
   readonly cutoff: number;
   /** Sessions finalized by this compaction. */
   readonly finalIds: ReadonlySet<string>;
-  /** Nothing older than this stays, whatever needs it. */
-  readonly oldest: number;
   readonly nextSeq: number;
 }
 
@@ -149,7 +147,7 @@ function stateEventsBefore(raw: readonly RawEvent[], seq: number): Set<number> {
 export function rawToKeep(raw: readonly RawEvent[], cut: RawCut): RawEvent[] {
   const keepFrom = firstNeeded(raw, cut);
   const state = stateEventsBefore(raw, keepFrom);
-  return raw.filter((e) => (e.seq >= keepFrom || state.has(e.seq)) && e.at >= cut.oldest);
+  return raw.filter((e) => e.seq >= keepFrom || state.has(e.seq));
 }
 
 /** Daily totals still inside the aggregate retention. */

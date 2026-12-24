@@ -26,7 +26,7 @@ describe("history properties", () => {
     async (seed, jumps) => {
       const { events } = stream(seed, jumps, 100);
       const store = await HistoryStore.open(memoryKeyValue(), {
-        policy: { retentionDays: 365, rawMaxAgeMs: 365 * DAY },
+        policy: { retentionDays: 365 },
       });
       await replay(store, events);
       const now = events[events.length - 1].at + HOUR;

@@ -2028,25 +2028,25 @@
           },
           "finalized": 13,
           "expired": 0,
-          "rawDropped": 6,
+          "rawDropped": 0,
           "folded": 0,
           "quotaDeleted": 0,
-          "bytes": 9192
+          "bytes": 9666
         },
         {
           "droppedShort": 3,
-          "capped": 2,
+          "capped": 3,
           "recovered": 2,
           "clock": {
             "adjustments": 6,
             "adjustedMs": 30609001
           },
-          "finalized": 12,
+          "finalized": 16,
           "expired": 0,
-          "rawDropped": 99,
+          "rawDropped": 105,
           "folded": 0,
           "quotaDeleted": 0,
-          "bytes": 5862
+          "bytes": 5362
         },
         {
           "droppedShort": 2,
@@ -2061,7 +2061,7 @@
           "rawDropped": 49,
           "folded": 0,
           "quotaDeleted": 0,
-          "bytes": 7575
+          "bytes": 7075
         },
         {
           "droppedShort": 1,
@@ -2076,7 +2076,7 @@
           "rawDropped": 29,
           "folded": 0,
           "quotaDeleted": 0,
-          "bytes": 10799
+          "bytes": 10299
         }
       ],
       "view": {
@@ -2199,25 +2199,6 @@
             }
           },
           {
-            "id": "3@21",
-            "appId": 3,
-            "start": 1791254444796,
-            "end": 1791266444151,
-            "activeMs": 11999355,
-            "idleMs": 0,
-            "uncertainMs": 4967540,
-            "interruptions": 0,
-            "restarts": 0,
-            "resumed": false,
-            "endReason": "stop",
-            "firstSeq": 21,
-            "lastSeq": 26,
-            "originSeq": 21,
-            "flags": {
-              "suspendUncertain": true
-            }
-          },
-          {
             "id": "2@29",
             "appId": 2,
             "start": 1791272497168,
@@ -2232,23 +2213,6 @@
             "firstSeq": 29,
             "lastSeq": 33,
             "originSeq": 29,
-            "flags": {}
-          },
-          {
-            "id": "4@30",
-            "appId": 4,
-            "start": 1791276935458,
-            "end": 1791294607158,
-            "activeMs": 17671700,
-            "idleMs": 0,
-            "uncertainMs": 17671700,
-            "interruptions": 0,
-            "restarts": 0,
-            "resumed": false,
-            "endReason": "stop",
-            "firstSeq": 30,
-            "lastSeq": 36,
-            "originSeq": 30,
             "flags": {}
           },
           {
@@ -3056,25 +3020,6 @@
             }
           },
           {
-            "id": "3@21",
-            "appId": 3,
-            "start": 1791254444796,
-            "end": 1791266444151,
-            "activeMs": 11999355,
-            "idleMs": 0,
-            "uncertainMs": 4967540,
-            "interruptions": 0,
-            "restarts": 0,
-            "resumed": false,
-            "endReason": "stop",
-            "firstSeq": 21,
-            "lastSeq": 26,
-            "originSeq": 21,
-            "flags": {
-              "suspendUncertain": true
-            }
-          },
-          {
             "id": "2@29",
             "appId": 2,
             "start": 1791272497168,
@@ -3089,23 +3034,6 @@
             "firstSeq": 29,
             "lastSeq": 33,
             "originSeq": 29,
-            "flags": {}
-          },
-          {
-            "id": "4@30",
-            "appId": 4,
-            "start": 1791276935458,
-            "end": 1791294607158,
-            "activeMs": 17671700,
-            "idleMs": 0,
-            "uncertainMs": 17671700,
-            "interruptions": 0,
-            "restarts": 0,
-            "resumed": false,
-            "endReason": "stop",
-            "firstSeq": 30,
-            "lastSeq": 36,
-            "originSeq": 30,
             "flags": {}
           },
           {
