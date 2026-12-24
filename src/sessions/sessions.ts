@@ -1,4 +1,4 @@
-import { HOUR, MINUTE } from "../shared/time";
+import { DAY, HOUR, MINUTE } from "../shared/time";
 import { normalizeTimes, DEFAULT_CLOCK_TOLERANCE_MS, type ClockReport } from "./clock";
 import type { FocusState, IdleState, RawEvent } from "./events";
 
@@ -170,8 +170,10 @@ interface BatterySamples {
   skipped: boolean;
 }
 
+/** Its `start` and `end` are on the timeline; `shift` takes them to the wall clock. */
 type Draft = Mutable<Omit<Session, "flags" | "battery">> & {
   flags: Mutable<SessionFlags>;
+  shift: number;
   lastT: number;
   suspendedAt: number | null;
   samples: BatterySamples | null;
@@ -195,7 +197,9 @@ class Builder {
   private backgroundSince: number | null = null;
   private run: number | null = null;
   private lastAlive = 0;
-  private lastAt: number | null = null;
+  private wall = 0;
+  private shift = 0;
+  private lastEnd = Number.NEGATIVE_INFINITY;
   private recovered = 0;
 
   constructor(private readonly o: BuilderOptions) {}
@@ -203,6 +207,7 @@ class Builder {
   feed(e: RawEvent, t: number, adjusted: boolean, slept = 0): void {
     if (this.run !== null && e.run !== this.run) this.newRun(t);
     this.run = e.run;
+    this.wall = e.at;
     this.expireOrphans(t);
     if (slept > 0) this.sleep(t - slept);
     this.accrueAll(t);
@@ -210,13 +215,11 @@ class Builder {
     this.apply(e, t);
     for (const d of this.open.values()) d.lastSeq = e.seq;
     this.lastAlive = t;
-    this.lastAt = e.at;
   }
 
   /** `now` on the effective timeline: one more step after the last event, like any other step. */
   finish(nowWall: number, liveRun: number | null): { closed: Draft[]; open: Draft[] } {
-    const now =
-      this.lastAt === null ? nowWall : this.lastAlive + Math.max(0, nowWall - this.lastAt);
+    const now = this.run === null ? nowWall : this.lastAlive + Math.max(0, nowWall - this.wall);
     const live = this.run !== null && this.run === liveRun;
     if (!live) this.newRun(now);
     this.expireOrphans(Number.POSITIVE_INFINITY);
@@ -351,7 +354,21 @@ class Builder {
       this.open.set(appId, resumed);
       return;
     }
-    this.open.set(appId, newDraft(appId, name, seq, t, e.snapshot === true, this.account));
+    const draft = newDraft(appId, name, seq, t, e.snapshot === true, this.account);
+    this.open.set(appId, this.dated(draft, t));
+  }
+
+  /** Dates a new session by the wall clock, since the timeline leaves out clock changes and the
+   *  sleeps no kept event tells. One that starts beside another keeps the other's shift, so the time
+   *  they share stays shared; one after a clock set back starts no earlier than the last one ended. */
+  private dated(d: Draft, t: number): Draft {
+    const beside = [...this.open.values()].some((other) => other.suspendedAt === null);
+    const start = beside ? t + this.shift : this.wall;
+    // Over a day behind it, the clock was wrong back then: what follows is not held to that end.
+    if (this.lastEnd - this.wall > DAY) this.lastEnd = this.wall;
+    this.shift = Math.max(start, this.lastEnd) - t;
+    d.shift = this.shift;
+    return d;
   }
 
   private continueOrphan(appId: number, t: number): Draft | null {
@@ -416,7 +433,7 @@ class Builder {
     const next = newDraft(appId, d.name, seq, t, false, d.account);
     next.resumed = true;
     next.originSeq = d.originSeq;
-    this.open.set(appId, next);
+    this.open.set(appId, this.dated(next, t));
   }
 
   private setIdle(state: IdleState, t: number): void {
@@ -464,6 +481,7 @@ class Builder {
 
   private close(d: Draft): void {
     this.closed.push(d);
+    this.lastEnd = Math.max(this.lastEnd, d.end + d.shift);
     this.lastClosed.set(d.appId, d);
   }
 }
@@ -548,6 +566,7 @@ function newDraft(
     firstSeq: seq,
     lastSeq: seq,
     originSeq: seq,
+    shift: 0,
     lastT: t,
     suspendedAt: null,
     samples: null,
@@ -555,7 +574,7 @@ function newDraft(
 }
 
 function freeze(d: Draft, maxSessionMs: number): Session {
-  const { lastT, suspendedAt, samples, flags, ...rest } = d;
+  const { shift, lastT, suspendedAt, samples, flags, ...rest } = d;
   void lastT;
   void suspendedAt;
   const capped = rest.activeMs > maxSessionMs;
@@ -565,6 +584,8 @@ function freeze(d: Draft, maxSessionMs: number): Session {
   const battery = reading(samples);
   const session: Mutable<Session> = {
     ...rest,
+    start: rest.start + shift,
+    end: rest.end + shift,
     activeMs,
     uncertainMs,
     flags: outFlags,

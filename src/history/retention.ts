@@ -97,8 +97,9 @@ export function fitQuota(
   return { retained, folded, deleted };
 }
 
-/** The kinds that set the state sessions accrue in: kept before a cut so it starts the same. */
-const STATE_KINDS: ReadonlySet<string> = new Set(["idle", "focus", "account"]);
+/** The kinds that set the state sessions accrue in: kept before a cut so it starts the same. The
+ *  resume tells how long ago the state set in, sleep included. */
+const STATE_KINDS: ReadonlySet<string> = new Set(["idle", "focus", "account", "resume"]);
 
 const spanAround = (at: number, spans: BuildResult["spans"]) =>
   spans.find(([origin, last]) => origin < at && at <= last);
@@ -133,7 +134,7 @@ function firstNeeded(raw: readonly RawEvent[], cut: RawCut): number {
   return outsideSpans(keep, cut.built.spans);
 }
 
-/** The last idle, focus and account events before `seq` in the same run: kept so rebuilt sessions start in the same state. */
+/** The last event of each state kind before `seq` in the same run: kept so rebuilt sessions start in the same state. */
 function stateEventsBefore(raw: readonly RawEvent[], seq: number): Set<number> {
   const first = raw.find((e) => e.seq >= seq);
   if (!first) return new Set();
