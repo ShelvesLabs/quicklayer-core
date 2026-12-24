@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.5 - 2026-12-24
+
+- Keep the play of a game left open for days
+
 ## 0.2.4 - 2026-12-23
 
 - Pin the settings workflow at v1.2.0
