@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.4 - 2026-12-23
+
+- Pin the settings workflow at v1.2.0
+- Keep every session detail through export and restore
+
 ## 0.2.3 - 2026-12-22
 
 - Show the art set for a game as soon as Steam saves it
