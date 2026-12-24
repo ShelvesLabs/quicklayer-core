@@ -4,7 +4,6 @@ import { ShActionGroup, ShButton, ShIcon, ShRow, ShStatusLine, ShToggleRow } fro
 import { useEffect, useState } from "react";
 import type {
   BackupFile,
-  BackupPreview,
   Engine,
   PointOutcome,
   RestoreOutcome,
@@ -14,6 +13,7 @@ import type {
 import type { PresentationKey } from "./catalogs";
 import { useFileDialog } from "./file-dialog";
 import type { HistoryFiles } from "./files";
+import { type Question, type Turn, useTalk } from "./history-talk";
 import { useStore } from "./hooks";
 import { OpenFileIcon, SaveFileIcon } from "./panel-icons";
 
@@ -97,27 +97,18 @@ function restoreText(outcome: Exclude<RestoreOutcome, "no-restore-point">, t: Tr
   return { ok: true, text: lines.join(t("explanation.separator")) };
 }
 
-interface Pending {
-  readonly text: string;
-  readonly preview: BackupPreview;
-}
-
-/** A restore that stopped for want of a restore point, kept for the user's answer. */
-interface Stopped {
-  readonly text: string;
-  readonly settings: boolean;
-}
+type Restoring = Extract<Question, { kind: "restore" }>;
 
 function RestoreChoice(props: {
-  pending: Pending;
+  asked: Restoring;
   locale?: string;
   t: Translate;
-  onRestore: (settings: boolean) => void;
+  onChoose: (settings: boolean) => void;
+  onRestore: () => void;
   onCancel: () => void;
 }) {
-  const { pending, t } = props;
-  const [settings, setSettings] = useState(false);
-  const { preview } = pending;
+  const { t } = props;
+  const { preview, settings } = props.asked;
   return (
     <>
       <ShStatusLine
@@ -132,10 +123,10 @@ function RestoreChoice(props: {
         <ShToggleRow
           label={t("panel.restore.settings")}
           checked={settings}
-          onChange={setSettings}
+          onChange={props.onChoose}
         />
       ) : null}
-      <ShButton shape="wide" variant="primary" onActivate={() => props.onRestore(settings)}>
+      <ShButton shape="wide" variant="primary" onActivate={props.onRestore}>
         {t("panel.restore.confirm")}
       </ShButton>
       <ShButton shape="wide" onActivate={props.onCancel}>
@@ -147,46 +138,49 @@ function RestoreChoice(props: {
 
 /** The restore of a backup: its preview first, then the restore, and the user's answer when no
  *  restore point could be saved. */
-function useRestore(engine: BackupEngine, t: Translate, setLine: (line: Line | null) => void) {
-  const [pending, setPending] = useState<Pending | null>(null);
-  const [stopped, setStopped] = useState<Stopped | null>(null);
-  const preview = async (text: string) => {
-    setStopped(null);
+function useRestore(engine: BackupEngine, t: Translate, talk: ReturnType<typeof useTalk>) {
+  const tell = (turn: Turn, line: Line) => turn.tell({ ...line, row: "backup" });
+  const preview = async (turn: Turn, text: string) => {
     const found = await engine.previewImport(text);
-    if (typeof found === "string") return setLine({ ok: false, text: t(`panel.restore.${found}`) });
-    setLine(null);
-    setPending({ text, preview: found });
+    if (typeof found === "string")
+      return tell(turn, { ok: false, text: t(`panel.restore.${found}`) });
+    turn.ask({ kind: "restore", text, preview: found, settings: false });
   };
-  const run = (asked: Stopped, withoutRestorePoint = false) =>
-    void engine.restoreBackup(asked.text, { ...asked, withoutRestorePoint }).then((outcome) => {
-      if (outcome === "no-restore-point") return setStopped(asked);
-      setStopped(null);
-      setLine(restoreText(outcome, t));
-    });
-  const restore = (settings: boolean) => {
-    setPending(null);
-    run({ text: pending?.text ?? "", settings });
+  const run = async (text: string, settings: boolean, withoutRestorePoint = false) => {
+    const turn = talk.begin();
+    const outcome = await engine.restoreBackup(text, { settings, withoutRestorePoint });
+    if (outcome !== "no-restore-point") return tell(turn, restoreText(outcome, t));
+    if (!turn.ask({ kind: "restore-anyway", text, settings })) tell(turn, notSaved(t));
   };
-  return { pending, stopped, preview, restore, run, cancel: () => setPending(null) };
+  return { preview, run, tell };
 }
+
+/** That an action changed nothing for want of a restore point. */
+export const notSaved = (t: Translate): Line => ({ ok: false, text: t("panel.points.failed") });
 
 /** The restore's open question: what the backup brings back, or whether to go on without a
  *  restore point. */
 function RestoreQuestion(props: {
-  restore: ReturnType<typeof useRestore>;
+  talk: ReturnType<typeof useTalk>;
+  run: ReturnType<typeof useRestore>["run"];
   locale?: string;
   t: Translate;
 }) {
-  const { pending, stopped, restore, run, cancel } = props.restore;
-  if (stopped) return <NoRestorePoint t={props.t} onContinue={() => run(stopped, true)} />;
-  if (!pending) return null;
+  const { talk, run, t } = props;
+  const { question } = talk;
+  if (question?.kind === "restore-anyway") {
+    const { text, settings } = question;
+    return <NoRestorePoint t={t} onContinue={() => void run(text, settings, true)} />;
+  }
+  if (question?.kind !== "restore") return null;
   return (
     <RestoreChoice
-      pending={pending}
+      asked={question}
       locale={props.locale}
-      t={props.t}
-      onRestore={restore}
-      onCancel={cancel}
+      t={t}
+      onChoose={talk.choose}
+      onRestore={() => void run(question.text, question.settings)}
+      onCancel={() => void talk.begin()}
     />
   );
 }
@@ -201,18 +195,21 @@ export function BackupActions(props: {
 }) {
   const { engine, files, t } = props;
   const file = useBackup(engine);
-  const [line, setLine] = useState<Line | null>(null);
-  const restore = useRestore(engine, t, setLine);
+  const talk = useTalk(engine);
+  const { preview, run, tell } = useRestore(engine, t, talk);
   const picker = useFileDialog(files, t);
   const save = async () => {
+    const turn = talk.begin();
     const line = file?.ok ? await picker.save(file, ".slvault") : null;
-    if (line) setLine(line);
+    if (line) tell(turn, line);
   };
   const open = async () => {
+    const turn = talk.begin();
     const answer = await picker.open(".slvault");
     if (!answer) return;
-    return answer.ok ? restore.preview(answer.text) : setLine({ ok: false, text: answer.message });
+    return answer.ok ? preview(turn, answer.text) : tell(turn, { ok: false, text: answer.message });
   };
+  const line = talk.toldIn("backup");
   const refusal = backupRefusal(file, t);
   return (
     <>
@@ -234,7 +231,7 @@ export function BackupActions(props: {
                 id: "open",
                 icon: <OpenFileIcon />,
                 label: t("panel.restore.button"),
-                disabled: restore.pending !== null,
+                disabled: talk.question?.kind === "restore",
                 onActivate: () => void open(),
               },
             ]}
@@ -243,7 +240,7 @@ export function BackupActions(props: {
       />
       {refusal ? <ShStatusLine state="warning" label={refusal} /> : null}
       {picker.inline}
-      <RestoreQuestion restore={restore} locale={props.locale} t={t} />
+      <RestoreQuestion talk={talk} run={run} locale={props.locale} t={t} />
       {line ? <ShStatusLine state={line.ok ? "ok" : "warning"} label={line.text} /> : null}
     </>
   );
@@ -282,19 +279,25 @@ function usePointRestore(
   t: Translate,
   again: () => void,
 ) {
-  const [line, setLine] = useState<Line | null>(null);
-  const [stopped, setStopped] = useState<RestorePoint | null>(null);
-  const answered = (point: RestorePoint, outcome: PointOutcome) => {
-    const date = whenLabel(point.createdAt, locale);
-    setStopped(outcome === "no-restore-point" ? point : null);
-    setLine(outcome === "no-restore-point" ? null : usedText(outcome, date, t));
+  const talk = useTalk(engine);
+  const tell = (turn: Turn, line: Line) => turn.tell({ ...line, row: "points" });
+  const answered = (turn: Turn, point: RestorePoint, outcome: PointOutcome) => {
+    if (outcome !== "no-restore-point")
+      return tell(turn, usedText(outcome, whenLabel(point.createdAt, locale), t));
+    if (!turn.ask({ kind: "use-anyway", point })) tell(turn, notSaved(t));
+  };
+  const use = async (point: RestorePoint, withoutRestorePoint = false) => {
+    const turn = talk.begin();
+    answered(turn, point, await engine.useRestorePoint(point.id, { withoutRestorePoint }));
     again();
   };
-  const use = (point: RestorePoint, withoutRestorePoint = false) =>
-    void engine
-      .useRestorePoint(point.id, { withoutRestorePoint })
-      .then((outcome) => answered(point, outcome));
-  return { line, setLine, stopped, use };
+  const make = async () => {
+    const turn = talk.begin();
+    if (!(await engine.makeRestorePoint())) tell(turn, notSaved(t));
+    again();
+  };
+  const stopped = talk.question?.kind === "use-anyway" ? talk.question.point : null;
+  return { line: talk.toldIn("points"), stopped, use, make };
 }
 
 /** The restore points the edition keeps, newest first, under their title with the button that
@@ -303,13 +306,8 @@ function usePointRestore(
 export function RestorePoints(props: { engine: BackupEngine; locale?: string; t: Translate }) {
   const { engine, t } = props;
   const { points, again } = usePoints(engine);
-  const { line, setLine, stopped, use } = usePointRestore(engine, props.locale, t, again);
+  const { line, stopped, use, make } = usePointRestore(engine, props.locale, t, again);
   if (points === null) return null;
-  const make = () =>
-    void engine.makeRestorePoint().then((made) => {
-      setLine(made ? null : { ok: false, text: t("panel.points.failed") });
-      again();
-    });
   const remove = (point: RestorePoint) => void engine.removeRestorePoint(point.id).then(again);
   return (
     <>
@@ -324,7 +322,7 @@ export function RestorePoints(props: { engine: BackupEngine; locale?: string; t:
                 id: "make",
                 icon: <ShIcon name="plus" />,
                 label: t("panel.points.make"),
-                onActivate: make,
+                onActivate: () => void make(),
               },
             ]}
           />
@@ -335,14 +333,19 @@ export function RestorePoints(props: { engine: BackupEngine; locale?: string; t:
           key={point.id}
           label={whenLabel(point.createdAt, props.locale)}
           description={pointDetail(point, t)}
-          action={{ label: t("panel.points.restore"), onActivate: () => use(point) }}
+          action={{ label: t("panel.points.restore"), onActivate: () => void use(point) }}
           {...(point.made === "user" && {
             onSecondary: () => remove(point),
             secondaryLabel: t("panel.points.remove"),
           })}
         />
       ))}
-      <PointAnswer line={line} stopped={stopped} t={t} onContinue={(point) => use(point, true)} />
+      <PointAnswer
+        line={line}
+        stopped={stopped}
+        t={t}
+        onContinue={(point) => void use(point, true)}
+      />
     </>
   );
 }
