@@ -137,6 +137,28 @@ describe("history store", () => {
     expect(store.view(T0).sessions.length).toBeLessThanOrEqual(3 + 1);
   });
 
+  it("keeps a game open however long its checkpoints fill the raw log", async () => {
+    const store = await HistoryStore.open(memoryKeyValue(), { policy: { maxRawEvents: 20 } });
+    await store.startRun();
+    await store.append({ kind: "app.start", appId: 1 }, T0, 0);
+    await store.append({ kind: "idle", state: "active" }, T0, 0);
+    for (let n = 1; n <= 100; n++) {
+      const at = T0 + n * 5 * MINUTE;
+      await store.append({ kind: "checkpoint" }, at, at - T0);
+      await store.append(
+        { kind: "battery", level: 100 - Math.floor(n / 2), charging: false },
+        at,
+        at - T0,
+      );
+    }
+    const now = T0 + 500 * MINUTE;
+    expect(store.rawCount).toBeLessThanOrEqual(20);
+    expect(store.overflow).toBe(0);
+    expect(store.view(now).open).toMatchObject([
+      { id: "1@1", start: T0, activeMs: 500 * MINUTE, battery: { from: 100, to: 50 } },
+    ]);
+  });
+
   it("drops invalid persisted entries instead of failing", async () => {
     const kv = memoryKeyValue({
       meta: { schema: SCHEMA_VERSION, nextSeq: 5, run: 1, overflow: 0 },

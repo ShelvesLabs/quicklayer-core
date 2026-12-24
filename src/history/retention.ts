@@ -150,6 +150,58 @@ export function rawToKeep(raw: readonly RawEvent[], cut: RawCut): RawEvent[] {
   return raw.filter((e) => e.seq >= keepFrom || state.has(e.seq));
 }
 
+type Sample = Extract<RawEvent, { kind: "battery" }>;
+
+const isSample = (e: RawEvent): e is Sample => e.kind === "battery";
+
+const sameMoment = (a: RawEvent, b: RawEvent) =>
+  a.run === b.run && a.at === b.at && a.mono === b.mono;
+
+/** A checkpoint followed by the battery sample of its own moment, which tells as much. */
+const sampledCheckpoint = (e: RawEvent, next: RawEvent | undefined) =>
+  e.kind === "checkpoint" && next !== undefined && isSample(next) && sameMoment(e, next);
+
+// Below this the two clocks agree: the device neither slept nor had its clock changed.
+const STEADY_MS = 500;
+
+const steady = (a: RawEvent, b: RawEvent) =>
+  a.run === b.run &&
+  b.at >= a.at &&
+  b.mono >= a.mono &&
+  Math.abs(b.at - a.at - (b.mono - a.mono)) < STEADY_MS;
+
+/** Off power the level does not rise from `a` to `b`, or both are on power. */
+const sameUse = (a: Sample, b: Sample) =>
+  a.charging === b.charging && (a.charging || b.level <= a.level);
+
+/** Two checkpoints, or two samples telling the same use, with the device awake in between. */
+function agree(a: RawEvent, b: RawEvent): boolean {
+  if (!steady(a, b)) return false;
+  if (isSample(a) && isSample(b)) return sameUse(a, b);
+  return a.kind === "checkpoint" && b.kind === "checkpoint";
+}
+
+const between = (before: RawEvent | undefined, e: RawEvent, after: RawEvent | undefined) =>
+  before !== undefined &&
+  after !== undefined &&
+  agree(before, e) &&
+  agree(e, after) &&
+  agree(before, after);
+
+/**
+ * The raw events sessions are built from, without the ones that change nothing in them: a
+ * checkpoint its battery sample stands for, and a checkpoint or sample between two that agree
+ * with it and with each other.
+ */
+export function withoutSpare(raw: readonly RawEvent[]): RawEvent[] {
+  const sampled = raw.filter((e, i) => !sampledCheckpoint(e, raw[i + 1]));
+  const kept: RawEvent[] = [];
+  sampled.forEach((e, i) => {
+    if (!between(kept.at(-1), e, sampled[i + 1])) kept.push(e);
+  });
+  return kept;
+}
+
 /** Daily totals still inside the aggregate retention. */
 export const unexpired = (daily: readonly DailyAggregate[], now: number, aggregateDays: number) =>
   daily.filter((d) => d.end >= now - aggregateDays * DAY);
