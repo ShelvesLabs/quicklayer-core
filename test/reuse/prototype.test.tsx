@@ -2,7 +2,7 @@
 // new platform would: one source, the edition's composition and one page.
 import { readFileSync } from "node:fs";
 import { act } from "react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   type CaptureSource,
   createEngine,
@@ -11,7 +11,13 @@ import {
   fixedLocale,
   memoryKeyValue,
 } from "../../src/index";
-import { CATALOGS, PlayingNow, StatsPage } from "../../src/presentation/index";
+import {
+  artPlatform,
+  CATALOGS,
+  createArt,
+  PlayingNow,
+  StatsPage,
+} from "../../src/presentation/index";
 import { manualTime, SCENARIOS, seedHistory } from "../../src/testing/index";
 import { mount } from "../presentation/render";
 
@@ -26,6 +32,19 @@ function oneGameSource(): CaptureSource {
     },
   };
 }
+
+// The platform's page, as far as the store's art needs it: it downloads every image and has no
+// boxes on disk.
+const page = {
+  fetch: async () => ({
+    ok: true,
+    headers: { get: () => null },
+    blob: async () => ({ size: 3, type: "image/png" }),
+  }),
+  URL: { createObjectURL: () => "blob:lantern", revokeObjectURL: () => {} },
+  Response: class {},
+};
+const COVER = "https://images.example.com/covers/424242.png";
 
 function composeEdition() {
   const time = manualTime();
@@ -63,6 +82,18 @@ describe("an edition built on the public entries alone", () => {
     expect(new Set(reached)).toEqual(
       new Set(["../../src/index", "../../src/presentation/index", "../../src/testing/index"]),
     );
+  });
+
+  it("keeps the store's art with its own page and no import from the data library", async () => {
+    const own = readFileSync(import.meta.filename, "utf8");
+    expect(own).not.toMatch(/from "@shelveslabs\/data/);
+    const art = createArt({
+      source: null,
+      artCache: { origins: ["https://images.example.com"], platform: artPlatform(page) },
+    });
+    art.loaded(424242, "capsule", COVER);
+    await vi.waitFor(() => expect(art.held(COVER)).toBe("blob:lantern"));
+    art.dispose();
   });
 
   it("records its source's play and ranks it first, on a manual clock", async () => {

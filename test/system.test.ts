@@ -4,8 +4,9 @@ import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const src = join(import.meta.dirname, "..", "src");
+// A platform an edition hands over has a member named `fetch`; only a call of the global counts.
 const SYSTEM =
-  /\b(Date\.now|performance\.now|globalThis\.setTimeout|setInterval|localStorage|sessionStorage|indexedDB|fetch|XMLHttpRequest|WebSocket)\b/;
+  /\b(Date\.now|performance\.now|globalThis\.setTimeout|setInterval|localStorage|sessionStorage|indexedDB|XMLHttpRequest|WebSocket)\b|(?<![.\w])fetch\(/;
 
 function sources(): string[] {
   return readdirSync(src, { recursive: true, encoding: "utf8" })

@@ -134,13 +134,16 @@ scheduler is optional.
 | `LocaleSource` | the language the texts follow (`fixedLocale`) |
 | `CaptureLease` | who records play when two editions run side by side (`sharedLease` speaks the protocol over an object both can reach, `leasedSource` captures only while holding it) |
 | `ArtSource`, `ClientPlaytime`, `HistoryFiles` | the games' art, the client's own playtime, and the files the history and the backup are saved to and read from: the user's folders, or the host's own picker |
+| `ArtCachePort` | the store's image origins and the platform to keep them with (`artPlatform` makes it from a page), or a cache the host opened |
 | `TabSectionsPort` | sections inside the client's own Quick Access tabs (`tabSections`, or `nativeTabSections` with the views) |
 | `CardActions`, `CardsFocus` | what a card does on A and from its options menu, how the focus leaves the cards and how it comes to them (`createCardsFocus`) |
 | `UpdatesPort`, `OwnTabPort` | a newer version the edition found, and whether it can give QuickLayer a tab of its own |
 
 A picture starts from the address that last loaded and skips the ones that failed, until `renewed`
-or `online` lets them be tried again. With `images`, an `ArtStore` of `@shelveslabs/data/art`, a
-store image kept on the device shows from memory.
+or `online` lets them be tried again. With `artCache`, a store image kept on the device shows from
+memory: the art reader opens the cache itself, through `@shelveslabs/data/art`, from the store's
+origins and the platform, or uses the cache a host opened. `images`, a cache the edition opened, is
+read only without `artCache`.
 
 Over folders (`FolderFiles`), the views draw the file picker themselves, and it opens in
 `~/Downloads` (`FILES_START`); over a host that picks the file (`PickedFiles`), they ask the host
