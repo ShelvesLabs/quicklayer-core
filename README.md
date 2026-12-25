@@ -146,6 +146,10 @@ Over folders (`FolderFiles`), the views draw the file picker themselves, and it 
 `~/Downloads` (`FILES_START`); over a host that picks the file (`PickedFiles`), they ask the host
 in the press's own turn and draw no picker.
 
+An edition that keeps the settings itself gives `storedSettings` a key-value store and the panel
+its `port`. It starts from every default (`ALL_DEFAULT_SETTINGS`), `load` reads what was saved, and
+a write is kept and saved once `settingRefusal` takes the value.
+
 `PanelContent` is the whole panel: the running game's card, the capture, a newer version, the
 statistics with the account choice and the cards' reload at the top, then sections that fold (Cards
 open; Notifications, History, Additional features and Native integrations closed). Closed, a section

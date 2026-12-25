@@ -28,5 +28,6 @@ export * from "./sections";
 export * from "./settings";
 export * from "./stats-icons";
 export * from "./stats-page";
+export * from "./stored-settings";
 export * from "./tab-sections";
 export { QUICKLAYER_ID } from "./theme";
