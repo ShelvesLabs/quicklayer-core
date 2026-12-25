@@ -20,7 +20,8 @@ export function ownTabAsked(values: Readonly<Record<string, unknown>>): boolean 
 /**
  * Follows the own tab's switch. `turn` hears true when the settings come to ask for the tab, at
  * once when they already do, and false when they stop, never the same answer twice in a row. The
- * answer stops following and, while the tab is asked, tells `turn` false one last time.
+ * function it returns stops following the settings and, if the tab was asked, tells `turn` false
+ * one last time.
  * @since 0.3.0
  * @example
  * const stop = followOwnTab(settings.port, (asked) => {
