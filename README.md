@@ -49,12 +49,10 @@ know where it runs.
 ```bash
 pnpm add @shelveslabs/quicklayer-core
 # with the views:
-pnpm add @shelveslabs/quicklayer-core @shelveslabs/ui@next react
+pnpm add @shelveslabs/quicklayer-core @shelveslabs/ui react
 # with the Deck Shelves binding:
 pnpm add @shelveslabs/quicklayer-core @deck-shelves/api
 ```
-
-The UI library is still a pre-release, on the `next` tag.
 
 ESM and CJS builds, each with its type declarations. The history is kept through
 `@shelveslabs/data`, the one dependency. React and the UI library are optional peer dependencies,
