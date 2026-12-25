@@ -159,7 +159,9 @@ installed version. `panelSections` keeps which are open on a key-value of the
 device, outside the history, its exports and its backups, as the UI library's section memory under
 `panel-sections`. `ReloadCards` draws the cards anew through the `createCardsReload` the edition
 also hands to `OverlayCardRoot`; the cards leave for a moment and come back. `PanelTitle` is the
-product's name for the place above the panel in a tab of QuickLayer's own.
+product's name for the place above the panel in a tab of QuickLayer's own. `followOwnTab` tells the
+edition when the user's switch (`OWN_TAB_SWITCH`) asks for that tab and when it stops; the edition
+shows the tab and takes it away.
 
 `OverlayCardRoot` draws the cards on the UI library's card layer, filling the root the edition gives
 them. With `actions`, each card is a focus stop: A opens the game's detail, the options button

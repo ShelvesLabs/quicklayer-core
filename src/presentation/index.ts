@@ -18,6 +18,7 @@ export * from "./overlay-cards";
 export * from "./overlay-icons";
 export * from "./overlay-root";
 export * from "./overlay-styles";
+export * from "./own-tab";
 export * from "./panel";
 export * from "./panel-content";
 export * from "./panel-footer";
