@@ -2,6 +2,7 @@
 // the engine that joins them; no UI and no platform code.
 export * from "./capture/lease";
 export * from "./capture/shared-engine";
+export * from "./capture/signals";
 export * from "./engine/engine";
 export type { PointOutcome, RestorePoint } from "./engine/points";
 export * from "./engine/settings";

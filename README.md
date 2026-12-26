@@ -139,6 +139,11 @@ scheduler is optional.
 | `CardActions`, `CardsFocus` | what a card does on A and from its options menu, how the focus leaves the cards and how it comes to them (`createCardsFocus`) |
 | `UpdatesPort`, `OwnTabPort` | a newer version the edition found, and whether it can give QuickLayer a tab of its own |
 
+A `CaptureSource` maps what its platform tells with two functions: `noticeSignal` reads an app's
+start or stop, a sleep, a wake or the user's activity into the signal to send, marked uncertain when
+the platform inferred it, and `runningSignal` does it for a game that was already running when
+capture started.
+
 A picture starts from the address that last loaded and skips the ones that failed, until `renewed`
 or `online` lets them be tried again. With `artCache`, a store image kept on the device shows from
 memory: the art reader opens the cache itself, through `@shelveslabs/data/art`, from the store's
