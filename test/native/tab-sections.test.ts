@@ -228,6 +228,46 @@ describe("the sections in the client's tabs", () => {
     s.stop();
   });
 
+  it("keep one added before its tab is read, drawn each time the tab shows", () => {
+    const client = tabs({ "quick-settings": ["top", "end"] });
+    let added = 0;
+    const port: TabSectionsPort = {
+      ...client.port,
+      add(section) {
+        added += 1;
+        return client.port.add(section);
+      },
+    };
+    const s = sections({ port });
+    // The place stays offered while the tab is not drawn; the port tells each showing and hiding.
+    const hides = () => client.offer("quick-settings", ["top", "end"]);
+    const shows = () => {
+      client.offer("quick-settings", ["top", "end"]);
+      const content = client.shown.get("quick-settings")?.content as () => string;
+      return content();
+    };
+    const first = shows();
+    hides();
+    expect([first, shows()]).toEqual(["quick-settings", "quick-settings"]);
+    expect(added).toBe(1);
+    expect(client.removed).toEqual([]);
+    expect(s.state("quick-settings")).toBe("live");
+    s.stop();
+  });
+
+  it.each([
+    ["unsupported", "unsupported"],
+    ["not-found", "unavailable"],
+  ] as const)("add nothing to a tab that answers %s, and keep its reason", (reason, state) => {
+    const client = tabs({ "quick-settings": ["top", "end"] });
+    client.offer("performance", [], { "before-overlay-level": reason });
+    const s = sections({ port: client.port });
+    client.offer("quick-settings", ["top", "end"]);
+    expect([...client.shown.keys()]).toEqual(["quick-settings"]);
+    expect(s.state("performance")).toBe(state);
+    s.stop();
+  });
+
   it("leave a failed one out until its area is turned off and on, and add again one gone away", () => {
     const client = tabs(EVERY_TAB);
     const values = settings();
