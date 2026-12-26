@@ -17,7 +17,7 @@ export {
 export * from "./history/export";
 export * from "./history/import";
 export * from "./history/records";
-export type { DataPlaces, KeyValue, SettingsValues } from "./history/storage";
+export type { DataPlaces, KeyValue, RestorePointClock, SettingsValues } from "./history/storage";
 export * from "./history/store";
 export * from "./i18n/i18n";
 export * from "./i18n/translate";

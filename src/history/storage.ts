@@ -2,7 +2,6 @@
 // have, bare and unprefixed, so stored histories and their exports read the same; the library's
 // own keys sit beside them, and restore points where the edition keeps them.
 import {
-  type Clock as DataClock,
   type Data,
   type Dataset,
   type Durability,
@@ -32,6 +31,19 @@ export interface SettingsValues {
   set(values: Readonly<Record<string, unknown>>): void | Promise<void>;
 }
 
+/**
+ * The time that dates the restore points.
+ * @since 0.3.0
+ */
+export interface RestorePointClock {
+  /** Wall time, in ms since the epoch. */
+  now(): number;
+  /** The IANA name of the time zone, when known. */
+  readonly timeZone?: string;
+  /** Minutes to add to UTC for the local time at an instant. */
+  offsetMinutes(at: number): number;
+}
+
 /** Where the data library keeps what the history does not: both optional. */
 export interface DataPlaces {
   /** Restore points; without it the history takes none. */
@@ -39,7 +51,7 @@ export interface DataPlaces {
   /** The settings a full backup carries; without it a backup holds none. */
   readonly settings?: SettingsValues;
   /** Restore points are dated by it; the history's own keys carry no time. */
-  readonly clock?: DataClock;
+  readonly clock?: RestorePointClock;
 }
 
 export const PRODUCT = "quicklayer";
@@ -197,7 +209,7 @@ export function plainPort(kv: KeyValue, places: DataPlaces = {}): KeyValuePort {
 }
 
 // The history's documents carry no time of their own; only restore points are dated.
-const STILL: DataClock = { now: () => 0, offsetMinutes: () => 0 };
+const STILL: RestorePointClock = { now: () => 0, offsetMinutes: () => 0 };
 
 /** The history's data over its key-value store, every dataset registered. */
 export async function openHistoryData(kv: KeyValue, places: DataPlaces = {}): Promise<Data> {
