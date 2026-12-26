@@ -105,13 +105,16 @@ function dailyEntry(d: DailyAggregate) {
   };
 }
 
+/** The closed sessions of a view, each as its entry. */
+export const sessionEntries = (view: ExportInput["view"]) =>
+  view.sessions.filter((s) => s.endReason !== "open").map((s) => sessionEntry(s, view.device));
+
 /** The closed sessions and the daily totals of the view; open sessions wait for their end. */
 export function exportHistory(input: ExportInput): string {
   const { view } = input;
-  const entries = [
-    ...view.sessions.filter((s) => s.endReason !== "open").map((s) => sessionEntry(s, view.device)),
-    ...view.daily.map(dailyEntry),
-  ].sort((a, b) => a.start.localeCompare(b.start) || a.id.localeCompare(b.id));
+  const entries = [...sessionEntries(view), ...view.daily.map(dailyEntry)].sort(
+    (a, b) => a.start.localeCompare(b.start) || a.id.localeCompare(b.id),
+  );
   const doc = {
     format: "quicklayer-history",
     version: 1,

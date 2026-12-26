@@ -287,7 +287,12 @@ function readEntry(entry: unknown): ImportedSession | DailyAggregate | null {
 export function readExport(text: string): ExportFile | null {
   const doc = parsed(text);
   if (!isHistoryDoc(doc)) return null;
-  const reads = doc.entries.map(readEntry);
+  return entriesOf(doc.entries);
+}
+
+/** The entries that check, and how many do not. */
+export function entriesOf(entries: readonly unknown[]): ExportFile {
+  const reads = entries.map(readEntry);
   const kept = reads.filter((read) => read !== null);
   return {
     sessions: kept.filter((read): read is ImportedSession => "session" in read),

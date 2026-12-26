@@ -254,7 +254,9 @@
     "files.picker.cancel": "Cancel",
     "files.picker.replace": "Replace {name}?",
     "files.picker.replace-confirm": "Replace",
-    "panel.cards.reload": "Reload the cards"
+    "panel.cards.reload": "Reload the cards",
+    "panel.import.too-large": "This file is too large: up to {size} MB",
+    "panel.import.too-many": "This file has too many rows: up to {count}"
   },
   "pt": {
     "explanation.duration.under-minute": "menos de um minuto",
@@ -509,7 +511,9 @@
     "files.picker.cancel": "Cancelar",
     "files.picker.replace": "Substituir {name}?",
     "files.picker.replace-confirm": "Substituir",
-    "panel.cards.reload": "Recarregar os cartões"
+    "panel.cards.reload": "Recarregar os cartões",
+    "panel.import.too-large": "Este arquivo é grande demais: até {size} MB",
+    "panel.import.too-many": "Este arquivo tem linhas demais: até {count}"
   },
   "settings": {
     "sections": [

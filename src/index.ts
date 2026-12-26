@@ -14,8 +14,16 @@ export {
   type BackupFile,
   type BackupRefusal,
 } from "./history/backup";
-export * from "./history/export";
-export * from "./history/import";
+export {
+  type CsvColumns,
+  type CsvReading,
+  type CsvRefusal,
+  readCsvPlan,
+} from "./history/csv-plan";
+export type { CsvLimit } from "./history/csv";
+export { type CsvTableName, exportCsv, readSessionsCsv } from "./history/csv-export";
+export { type ExportInput, exportHistory } from "./history/export";
+export { type ExportFile, type ImportedSession, readExport } from "./history/import";
 export {
   type ImportPlan,
   type LeftOut,

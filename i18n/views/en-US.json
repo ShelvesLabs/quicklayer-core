@@ -88,6 +88,8 @@
   },
   "panel.import.nothing": "Nothing new in this file",
   "panel.import.unreadable": "Not a QuickLayer history file",
+  "panel.import.too-large": "This file is too large: up to {size} MB",
+  "panel.import.too-many": "This file has too many rows: up to {count}",
   "panel.import.read-only": "This history is read-only",
   "panel.backup.label": "Full backup",
   "panel.backup.description": "The history and the settings in a .slvault file",

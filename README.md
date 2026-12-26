@@ -23,6 +23,10 @@ know where it runs.
   same account and game at the same time as play already there is in doubt and stays out, a game
   with no app id waits for `linkGames`, and each entry keeps where it came from. A plan holds up
   to 50,000 items, and one that would not fit the storage quota is refused whole.
+- **CSV:** `exportCsv` writes the sessions, or the totals by game, by day or by device, with
+  instants in UTC and times in seconds; a name never becomes a formula. The sessions' table reads
+  back. `readCsvPlan` reads any other table of sessions into an `ImportPlan`, told which column is
+  what; a missing time unit or time zone is asked for, never guessed.
 - **Backups:** the whole history, with the settings an edition keeps, in one `.slvault` file of up
   to 8 MiB; restoring one merges as an import does. Where an edition keeps restore points, one is
   taken before an import, a restore and a reset (the five newest stay, plus every one made by hand),

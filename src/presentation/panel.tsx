@@ -30,6 +30,7 @@ import {
   type EngineState,
   type ImportOutcome,
   KEEP_ALL_DAYS,
+  MAX_PLAN_ITEMS,
   type LeaseState,
   type Store,
   type Translate as TranslateOf,
@@ -279,9 +280,11 @@ function PurgeControl(props: { engine: PanelEngine; name: string; t: Translate }
   );
 }
 
+const CSV_LIMIT_MB = 16;
+
 function importText(outcome: Exclude<ImportOutcome, "no-restore-point">, t: Translate): string {
-  if (outcome === "unreadable") return t("panel.import.unreadable");
-  if (outcome === "read-only") return t("panel.import.read-only");
+  if (typeof outcome === "string")
+    return t(`panel.import.${outcome}`, { size: CSV_LIMIT_MB, count: MAX_PLAN_ITEMS });
   const { malformed } = outcome;
   const lines = [
     ...mergedLines(outcome, t),

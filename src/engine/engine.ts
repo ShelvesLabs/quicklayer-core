@@ -7,6 +7,8 @@ import {
   backupHistory,
   readBackup,
 } from "../history/backup";
+import type { CsvLimit } from "../history/csv";
+import { type CsvTableName, exportCsv, readSessionsCsv } from "../history/csv-export";
 import { exportHistory } from "../history/export";
 import { type ExportFile, readExport } from "../history/import";
 import type { ImportPlan, PlanRefusal } from "../history/plan";
@@ -210,13 +212,18 @@ export interface Engine {
   correct(sessionId: string, activeMs: number): Promise<boolean>;
   /** The history as a file to save, or null before the history opens. */
   exportFile(): { readonly name: string; readonly text: string } | null;
-  /** Merges an export's text into the history. */
+  /**
+   * One table of the history as a CSV file to save, or null before the history opens.
+   * @since 0.3.0
+   */
+  exportCsv(table: CsvTableName): { readonly name: string; readonly text: string } | null;
+  /** Merges an export's text into the history: the history file or the sessions' CSV. */
   importText(text: string, options?: ChangeOptions): Promise<ImportOutcome>;
   /**
    * What importing an export's text would do, changing nothing.
    * @since 0.3.0
    */
-  previewText(text: string): ImportPreview | "unreadable";
+  previewText(text: string): ImportPreview | "unreadable" | CsvLimit;
   /**
    * What importing a plan would do, changing nothing, or why it is not used; null before the
    * history opens.
@@ -398,6 +405,9 @@ function historySettings(values: Readonly<Record<string, unknown>>): Partial<Eng
 
 const inDoubt = (found: ImportPreview | undefined) =>
   found ? found.sessions.doubtful + found.days.doubtful + found.displaced : 0;
+
+/** The entries of either file the history exports. */
+const readText = (text: string) => readExport(text) ?? readSessionsCsv(text) ?? "unreadable";
 
 function previewOf(
   contents: BackupContents,
@@ -663,9 +673,22 @@ export function createEngine(options: EngineOptions): Engine {
     return [now, builderOptions(settings), clock.tzOffsetMin(now)] as const;
   }
 
-  async function mergeFile(store: HistoryStore, file: ExportFile): Promise<ImportOutcome> {
+  async function mergeFile(
+    store: HistoryStore,
+    file: ExportFile,
+  ): Promise<MergeReport | "read-only"> {
     const merged = await store.merge(file, ...asOfNow());
     return merged ? told(store, merged) : "read-only";
+  }
+
+  async function importFile(
+    store: HistoryStore,
+    file: ExportFile,
+    choice: ChangeOptions | undefined,
+  ): Promise<ImportOutcome> {
+    await pending;
+    if (!(await guard(store, "pre-import", choice))) return "no-restore-point";
+    return mergeFile(store, file);
   }
 
   async function mergePlan(
@@ -964,17 +987,25 @@ export function createEngine(options: EngineOptions): Engine {
         text: exportHistory({ view, now, tzOffsetMin, timeZone: clock.timeZone?.() }),
       };
     },
+    exportCsv(table) {
+      if (!history) return null;
+      const now = clock.now();
+      const tzOffsetMin = clock.tzOffsetMin(now);
+      return {
+        name: `quicklayer-${table}-${localDate(now, tzOffsetMin)}.csv`,
+        text: exportCsv({ view: viewAt(history, now), now, tzOffsetMin }, table),
+      };
+    },
     async importText(text, choice) {
-      const file = readExport(text);
+      const file = readText(text);
       const store = history;
-      if (!file || !store) return "unreadable";
-      await pending;
-      if (!(await guard(store, "pre-import", choice))) return "no-restore-point";
-      return mergeFile(store, file);
+      if (typeof file === "string") return file;
+      return store ? importFile(store, file, choice) : "unreadable";
     },
     previewText(text) {
-      const file = readExport(text);
-      return file && history ? history.previewFile(file, ...asOfNow()) : "unreadable";
+      const file = readText(text);
+      if (typeof file === "string") return file;
+      return history?.previewFile(file, ...asOfNow()) ?? "unreadable";
     },
     previewPlan(plan) {
       return history?.previewPlan(plan, ...asOfNow()) ?? null;
@@ -1112,7 +1143,12 @@ export interface BatterySource {
 }
 
 /** What an import added, or why it read nothing. */
-export type ImportOutcome = MergeReport | "unreadable" | "read-only" | "no-restore-point";
+export type ImportOutcome =
+  | MergeReport
+  | "unreadable"
+  | CsvLimit
+  | "read-only"
+  | "no-restore-point";
 
 /** The clocks the engine stamps events with and the calendar offset it folds days by. */
 export interface Clock {
