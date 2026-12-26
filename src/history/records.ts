@@ -214,6 +214,11 @@ export interface DailyAggregate {
   readonly account?: string;
   /** The device that recorded it. */
   readonly device: string;
+  /**
+   * The source an import brought its sessions from, as an opaque id; absent for recorded play.
+   * @since 0.3.0
+   */
+  readonly origin?: string;
   /** The game's name, when known. */
   readonly name?: string;
   /** The first session's start, in ms since the epoch. */
@@ -293,6 +298,7 @@ function emptyAggregate(s: Session, day: number, device: string): Mutable<DailyA
     day,
     ...(s.account ? { account: s.account } : {}),
     device,
+    ...(s.origin ? { origin: s.origin } : {}),
     start: s.start,
     end: s.end,
     sessions: 0,

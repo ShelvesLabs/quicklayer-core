@@ -52,6 +52,7 @@ const sessionDetails = (s: Session) =>
     resumed: s.resumed,
     endReason: s.endReason !== "stop" && s.endReason,
     correctedAt: s.corrected && dated(s.corrected.at),
+    origin: s.origin,
   });
 
 const batteryEntry = (b: BatteryReading) => ({
@@ -100,7 +101,7 @@ function dailyEntry(d: DailyAggregate) {
     activeSeconds: seconds(d.activeMs),
     corrected: d.corrected ?? 0,
     source: d.corrected ? "mixed" : "observed",
-    ...told({ longestSeconds: longestSeconds(d), continued: d.continued }),
+    ...told({ longestSeconds: longestSeconds(d), continued: d.continued, origin: d.origin }),
   };
 }
 

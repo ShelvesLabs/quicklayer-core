@@ -80,6 +80,12 @@
       "other": "{count} entries not understood"
     }
   },
+  "panel.import.doubtful": {
+    "cardinal": {
+      "one": "{count} entry in doubt, left out",
+      "other": "{count} entries in doubt, left out"
+    }
+  },
   "panel.import.nothing": "Nothing new in this file",
   "panel.import.unreadable": "Not a QuickLayer history file",
   "panel.import.read-only": "This history is read-only",

@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import type {
   BackupFile,
   Engine,
+  MergeReport,
   PointOutcome,
   RestoreOutcome,
   RestorePoint,
@@ -86,12 +87,19 @@ export function NoRestorePoint(props: { t: Translate; onContinue: () => void }) 
   );
 }
 
+/** What a merge added, and what it left in doubt. */
+export function mergedLines({ sessions, daily, doubtful }: MergeReport, t: Translate): string[] {
+  const added = sessions + daily > 0;
+  return [
+    added ? t("panel.import.added", { sessions, daily }) : t("panel.import.nothing"),
+    ...(doubtful ? [t("panel.import.doubtful", { count: doubtful })] : []),
+  ];
+}
+
 function restoreText(outcome: Exclude<RestoreOutcome, "no-restore-point">, t: Translate): Line {
   if (typeof outcome === "string") return { ok: false, text: t(`panel.restore.${outcome}`) };
-  const { sessions, daily } = outcome;
-  const added = sessions + daily > 0;
   const lines = [
-    added ? t("panel.import.added", { sessions, daily }) : t("panel.import.nothing"),
+    ...mergedLines(outcome, t),
     ...(outcome.settings ? [t("panel.restore.settings-done")] : []),
   ];
   return { ok: true, text: lines.join(t("explanation.separator")) };
@@ -119,6 +127,12 @@ function RestoreChoice(props: {
           daily: preview.daily,
         })}
       />
+      {preview.doubtful ? (
+        <ShStatusLine
+          state="warning"
+          label={t("panel.import.doubtful", { count: preview.doubtful })}
+        />
+      ) : null}
       {preview.settings ? (
         <ShToggleRow
           label={t("panel.restore.settings")}

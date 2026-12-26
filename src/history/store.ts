@@ -9,7 +9,9 @@ import { isRawEvent, type CaptureSignal, type RawEvent } from "../sessions/event
 import { DEFAULT_BUILDER_OPTIONS } from "../sessions/sessions";
 import { DAY, MINUTE } from "../shared/time";
 import type { ExportFile } from "./import";
-import { type Missing, missingFrom } from "./missing";
+import { type Change, type Matched, type MatchScope, matchFile, matchPlan } from "./match";
+import { type ImportPlan, type PlanRefusal, type ReadPlan, readPlan } from "./plan";
+import { type ImportPreview, malformedIn, previewOf, restOfFile } from "./preview";
 import {
   applyCorrection,
   correctedIds,
@@ -87,6 +89,12 @@ export interface MergeReport {
   readonly daily: number;
   /** Entries skipped. */
   readonly malformed: number;
+  /**
+   * Entries that may be play the history has from another source, and stayed or went out; absent
+   * for none. Play recorded by QuickLayer always stays.
+   * @since 0.3.0
+   */
+  readonly doubtful?: number;
 }
 
 /** The history as it reads now. */
@@ -464,55 +472,133 @@ export class HistoryStore {
     tzOffsetMin = 0,
   ): Promise<MergeReport | null> {
     if (!this.writable) return null;
-    await this.compact(now, options, tzOffsetMin);
-    const missing = this.missing(file, now, options, tzOffsetMin);
-    const { sessions, daily } = missing;
-    const report = { sessions: sessions.length, daily: daily.length, malformed: file.malformed };
-    if (sessions.length + daily.length === 0) return report;
-    this.adopt(missing, now);
-    await this.compact(now, options, tzOffsetMin);
-    return report;
+    this.settle(now, options, tzOffsetMin);
+    const matched = this.matchedFile(file, now, options, tzOffsetMin);
+    return this.take(matched, file.malformed, now, options, tzOffsetMin);
   }
 
-  /** The entries of a file this history lacks. */
-  private missing(
+  /** What `merge` would do with a file, changing nothing. */
+  previewFile(
+    file: ExportFile,
+    now: number,
+    options: Partial<BuilderOptions> = {},
+    tzOffsetMin = 0,
+  ): ImportPreview {
+    return previewOf(this.matchedFile(file, now, options, tzOffsetMin), restOfFile(file));
+  }
+
+  /** What `mergePlan` would do, changing nothing; or why the plan is not used. */
+  previewPlan(
+    plan: ImportPlan,
+    now: number,
+    options: Partial<BuilderOptions> = {},
+    tzOffsetMin = 0,
+  ): ImportPreview | PlanRefusal {
+    const found = this.matchedPlan(plan, now, options, tzOffsetMin);
+    return typeof found === "string" ? found : previewOf(found.matched, found.read);
+  }
+
+  /**
+   * Adds what a plan holds and this history lacks, in one write; null when read-only. What is in
+   * doubt stays out, and the same plan again adds nothing.
+   */
+  async mergePlan(
+    plan: ImportPlan,
+    now: number,
+    options: Partial<BuilderOptions> = {},
+    tzOffsetMin = 0,
+  ): Promise<MergeReport | PlanRefusal | null> {
+    if (!this.writable) return null;
+    const found = this.matchedPlan(plan, now, options, tzOffsetMin);
+    if (typeof found === "string") return found;
+    return this.take(found.matched, malformedIn(found.read.leftOut), now, options, tzOffsetMin);
+  }
+
+  private matchedFile(
     file: ExportFile,
     now: number,
     options: Partial<BuilderOptions>,
     tzOffsetMin: number,
-  ): Missing {
-    const built = buildSessions(this.raw, now, options, this.liveRun);
-    const byId = new Map(this.corrections.map((c) => [c.sessionId, c]));
-    const held = {
-      sessions: mergeSessions(this.stored, [...built.sessions, ...built.open]).map((s) =>
-        applyCorrection(s, byId.get(s.id)),
-      ),
-      daily: this.daily,
-      device: this.meta.device,
-    };
-    const oldest = now - this.policy.aggregateDays * DAY;
-    const whole = now - this.policy.retentionDays * DAY;
-    return missingFrom(file, held, { tzOffsetMin, oldest, whole });
+  ): Matched {
+    return matchFile(file, this.view(now, options, tzOffsetMin), this.matchScope(now, tzOffsetMin));
   }
 
-  /** Takes in a file's missing entries, the time the user set on its sessions included. */
-  private adopt({ sessions, daily, dropped }: Missing, now: number): void {
+  private matchedPlan(
+    plan: ImportPlan,
+    now: number,
+    options: Partial<BuilderOptions>,
+    tzOffsetMin: number,
+  ): { readonly read: ReadPlan; readonly matched: Matched } | PlanRefusal {
+    const read = readPlan(plan, now);
+    if (typeof read === "string") return read;
+    const view = this.view(now, options, tzOffsetMin);
+    const matched = matchPlan(read.file, view, this.matchScope(now, tzOffsetMin));
+    return this.fits(matched.change, now, tzOffsetMin) ? { read, matched } : "too-large";
+  }
+
+  private matchScope(now: number, tzOffsetMin: number): MatchScope {
+    return {
+      tzOffsetMin,
+      oldest: now - this.policy.aggregateDays * DAY,
+      whole: now - this.policy.retentionDays * DAY,
+    };
+  }
+
+  /** Makes a matched import's change and writes it, with the compaction that follows, at once. */
+  private async take(
+    { change, added, doubtful, displaced }: Matched,
+    malformed: number,
+    now: number,
+    options: Partial<BuilderOptions>,
+    tzOffsetMin: number,
+  ): Promise<MergeReport> {
+    this.keep(this.changed(change, now));
+    this.meta.nextSeq = Math.max(this.meta.nextSeq, lastNumbered(this.stored) + 1);
+    await this.compact(now, options, tzOffsetMin);
+    const inDoubt = doubtful.sessions.length + doubtful.daily.length + displaced;
+    return {
+      sessions: added.sessions.length,
+      daily: added.daily.length,
+      malformed,
+      ...(inDoubt > 0 && { doubtful: inDoubt }),
+    };
+  }
+
+  /** Whether the history holds this change too, folded as the retention asks: an import never
+   *  takes the room of what was recorded here, in bytes or in sessions kept whole. */
+  private fits(change: Change, now: number, tzOffsetMin: number): boolean {
+    if (change.sessions.length + change.daily.length === 0) return true;
+    const joined = this.changed(change, now);
+    const scope = { rebuilt: new Set<string>(), device: this.meta.device, tzOffsetMin };
+    const horizon = now - this.policy.retentionDays * DAY;
+    const { retained } = foldOldest(joined, joined.stored.length, scope, horizon);
+    return (
+      retained.stored.length <= this.policy.maxSessions &&
+      this.bytesOf(retained) <= this.policy.quotaBytes
+    );
+  }
+
+  /** The records after an import's change, the time the user set on its sessions included. */
+  private changed({ sessions, daily, dropped, aside }: Change, now: number): Retained {
     const own = this.meta.device;
     const taken = sessions.map((s) => ({ ...s, session: backHome(s.session, own) }));
-    this.stored = mergeSessions(
-      this.stored,
-      taken.map((s) => s.session),
+    const corrections = taken.flatMap(({ session, correctedMs, correctedAt = now }) =>
+      correctedMs === undefined
+        ? []
+        : [{ sessionId: session.id, activeMs: correctedMs, at: correctedAt }],
     );
-    this.meta.nextSeq = Math.max(this.meta.nextSeq, lastNumbered(this.stored) + 1);
-    for (const { session, correctedMs, correctedAt = now } of taken)
-      if (correctedMs !== undefined)
-        this.corrections.push({ sessionId: session.id, activeMs: correctedMs, at: correctedAt });
     const staying = this.daily.filter((d) => !dropped.has(dailyKey(d)));
-    const days = new Map(staying.map((d) => [dailyKey(d), d]));
-    for (const d of daily) days.set(dailyKey(d), d);
-    this.daily = [...days.values()].sort(
-      (a, b) => a.start - b.start || dailyKey(a).localeCompare(dailyKey(b)),
-    );
+    const days = new Map([...staying, ...daily].map((d) => [dailyKey(d), d]));
+    return {
+      stored: mergeSessions(
+        this.stored.filter((s) => !aside.has(s.id)),
+        taken.map((s) => s.session),
+      ),
+      daily: [...days.values()].sort(
+        (a, b) => a.start - b.start || dailyKey(a).localeCompare(dailyKey(b)),
+      ),
+      corrections: [...this.corrections, ...corrections],
+    };
   }
 
   /** Finalizes old sessions, drops raw events nobody needs and applies the retention. */
@@ -521,6 +607,17 @@ export class HistoryStore {
     options: Partial<BuilderOptions> = {},
     tzOffsetMin = 0,
   ): Promise<CompactReport> {
+    const report = this.settle(now, options, tzOffsetMin);
+    if (this.writable) await this.persist([KEYS.raw, KEYS.sessions, KEYS.daily, KEYS.corrections]);
+    return report;
+  }
+
+  /** A compaction in memory: whoever calls it writes it. */
+  private settle(
+    now: number,
+    options: Partial<BuilderOptions>,
+    tzOffsetMin: number,
+  ): CompactReport {
     const built = buildSessions(this.raw, now, options, this.liveRun);
     const cutoff = now - this.policy.rawKeepMs;
     const final = built.sessions.filter((s) => s.end < cutoff);
@@ -554,7 +651,6 @@ export class HistoryStore {
     this.keep(quota.retained);
     const known = new Set([...this.stored, ...live.sessions].map((s) => s.id));
     this.corrections = this.corrections.filter((c) => known.has(c.sessionId));
-    if (this.writable) await this.persist([KEYS.raw, KEYS.sessions, KEYS.daily, KEYS.corrections]);
     return {
       ...built.report,
       finalized: final.length,

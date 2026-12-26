@@ -78,16 +78,22 @@ function bothDays(a: DailyAggregate, b: DailyAggregate): DailyAggregate {
   };
 }
 
-/** The time a folded day counted a session for: the corrected one when it counted corrections. */
-const countedMs = (day: DailyAggregate, s: Session) =>
-  s.corrected && !day.corrected ? s.corrected.observedMs : s.activeMs;
+/** Play a folded day may have counted: one session, or as many as another day tells. */
+type Counted = Pick<Session, "start" | "end" | "activeMs"> & {
+  readonly sessions?: number;
+  readonly corrected?: Session["corrected"] | number;
+};
 
-/** What a folded day holds besides the sessions the history has whole within its hours, which it
- *  may have counted; nothing when it is no more than those. */
-function restOf(day: DailyAggregate, held: readonly Session[]): DailyAggregate[] {
+/** The time a folded day counted a session for: the corrected one when it counted corrections. */
+const countedMs = (day: DailyAggregate, { activeMs, corrected }: Counted) =>
+  typeof corrected === "object" && !day.corrected ? corrected.observedMs : activeMs;
+
+/** What a folded day holds besides the play the history has within its hours, which it may have
+ *  counted; nothing when it is no more than that. */
+export function restOf(day: DailyAggregate, held: readonly Counted[]): DailyAggregate[] {
   const within = held.filter((s) => !outside(day, s));
   if (within.length === 0) return [day];
-  const sessions = day.sessions - within.length;
+  const sessions = within.reduce((left, s) => left - (s.sessions ?? 1), day.sessions);
   if (sessions <= 0) return [];
   const activeMs = Math.max(
     0,

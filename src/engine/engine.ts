@@ -9,6 +9,8 @@ import {
 } from "../history/backup";
 import { exportHistory } from "../history/export";
 import { type ExportFile, readExport } from "../history/import";
+import type { ImportPlan, PlanRefusal } from "../history/plan";
+import type { ImportPreview } from "../history/preview";
 import { type HistoryView, HistoryStore, type MergeReport } from "../history/store";
 import {
   type DataPlaces,
@@ -149,6 +151,11 @@ export interface BackupPreview {
   readonly sessions: number;
   /** Daily totals in the backup. */
   readonly daily: number;
+  /**
+   * Sessions and days of other sources that would stay or go out in doubt; absent for none.
+   * @since 0.3.0
+   */
+  readonly doubtful?: number;
   /** True when the backup holds settings and this edition can set them. */
   readonly settings: boolean;
 }
@@ -205,6 +212,23 @@ export interface Engine {
   exportFile(): { readonly name: string; readonly text: string } | null;
   /** Merges an export's text into the history. */
   importText(text: string, options?: ChangeOptions): Promise<ImportOutcome>;
+  /**
+   * What importing an export's text would do, changing nothing.
+   * @since 0.3.0
+   */
+  previewText(text: string): ImportPreview | "unreadable";
+  /**
+   * What importing a plan would do, changing nothing, or why it is not used; null before the
+   * history opens.
+   * @since 0.3.0
+   */
+  previewPlan(plan: ImportPlan): ImportPreview | PlanRefusal | null;
+  /**
+   * Adds what a plan brings and the history lacks, in one write after its restore point. What is
+   * in doubt stays out, and a plan refused takes no restore point.
+   * @since 0.3.0
+   */
+  importPlan(plan: ImportPlan, options?: ChangeOptions): Promise<ImportOutcome | PlanRefusal>;
   /** The full backup as a file to save, or why there is none; null before the history opens. */
   backupFile(): Promise<BackupFile | null>;
   /** What restoring a backup's text would bring back, or why it cannot be read. */
@@ -372,15 +396,20 @@ function historySettings(values: Readonly<Record<string, unknown>>): Partial<Eng
   };
 }
 
+const inDoubt = (found: ImportPreview | undefined) =>
+  found ? found.sessions.doubtful + found.days.doubtful + found.displaced : 0;
+
 function previewOf(
   contents: BackupContents,
   file: ExportFile | null,
+  doubtful: number,
   canSet: boolean,
 ): BackupPreview {
   return {
     createdAt: contents.createdAt,
     sessions: file?.sessions.length ?? 0,
     daily: file?.daily.length ?? 0,
+    ...(doubtful > 0 && { doubtful }),
     settings: canSet && contents.settings !== undefined,
   };
 }
@@ -628,10 +657,39 @@ export function createEngine(options: EngineOptions): Engine {
     if (options.beforeCapture) await options.beforeCapture(opened, clock.now());
   }
 
-  async function mergeFile(store: HistoryStore, file: ExportFile): Promise<ImportOutcome> {
+  /** The arguments a merge and its preview read the history with, as of now. */
+  function asOfNow() {
     const now = clock.now();
-    const merged = await store.merge(file, now, builderOptions(settings), clock.tzOffsetMin(now));
-    if (!merged) return "read-only";
+    return [now, builderOptions(settings), clock.tzOffsetMin(now)] as const;
+  }
+
+  async function mergeFile(store: HistoryStore, file: ExportFile): Promise<ImportOutcome> {
+    const merged = await store.merge(file, ...asOfNow());
+    return merged ? told(store, merged) : "read-only";
+  }
+
+  async function mergePlan(
+    store: HistoryStore,
+    plan: ImportPlan,
+  ): Promise<ImportOutcome | PlanRefusal> {
+    const merged = await store.mergePlan(plan, ...asOfNow());
+    if (merged === null) return "read-only";
+    return typeof merged === "string" ? merged : told(store, merged);
+  }
+
+  /** A plan refused stops before the restore point, so it leaves nothing at all. */
+  async function applyPlan(
+    store: HistoryStore,
+    plan: ImportPlan,
+    choice: ChangeOptions | undefined,
+  ): Promise<ImportOutcome | PlanRefusal> {
+    const preview = store.previewPlan(plan, ...asOfNow());
+    if (typeof preview === "string") return preview;
+    const guarded = await guard(store, "pre-import", choice);
+    return guarded ? mergePlan(store, plan) : "no-restore-point";
+  }
+
+  function told(store: HistoryStore, merged: MergeReport): MergeReport {
     measure(store);
     if (merged.sessions + merged.daily > 0) refresh();
     return merged;
@@ -914,6 +972,18 @@ export function createEngine(options: EngineOptions): Engine {
       if (!(await guard(store, "pre-import", choice))) return "no-restore-point";
       return mergeFile(store, file);
     },
+    previewText(text) {
+      const file = readExport(text);
+      return file && history ? history.previewFile(file, ...asOfNow()) : "unreadable";
+    },
+    previewPlan(plan) {
+      return history?.previewPlan(plan, ...asOfNow()) ?? null;
+    },
+    async importPlan(plan, choice) {
+      const store = history;
+      if (!store) return "unreadable";
+      return serialized(() => applyPlan(store, plan, choice));
+    },
     async backupFile() {
       const [store, over] = [history, data];
       if (!store || !over) return null;
@@ -927,7 +997,8 @@ export function createEngine(options: EngineOptions): Engine {
       if (typeof contents === "string") return contents;
       const now = clock.now();
       const file = await historyIn(contents, now);
-      return previewOf(contents, file, places.settings !== undefined);
+      const doubtful = inDoubt(file ? history?.previewFile(file, ...asOfNow()) : undefined);
+      return previewOf(contents, file, doubtful, places.settings !== undefined);
     },
     async restoreBackup(text, choice = {}) {
       const contents = await readBackup(text);

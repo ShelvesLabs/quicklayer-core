@@ -91,6 +91,11 @@ export interface Session {
   readonly account?: string;
   /** The device an imported session was played on; absent for this device's own. */
   readonly device?: string;
+  /**
+   * The source an import brought it from, as an opaque id; absent for recorded play.
+   * @since 0.3.0
+   */
+  readonly origin?: string;
   /** When it started, in ms since the epoch. */
   readonly start: number;
   /** When it ended, in ms since the epoch. */

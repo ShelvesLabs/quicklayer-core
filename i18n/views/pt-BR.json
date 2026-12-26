@@ -81,6 +81,12 @@
       "other": "{count} entradas não entendidas"
     }
   },
+  "panel.import.doubtful": {
+    "cardinal": {
+      "one": "{count} registro em dúvida, fora do histórico",
+      "other": "{count} registros em dúvida, fora do histórico"
+    }
+  },
   "panel.import.nothing": "Nada de novo neste arquivo",
   "panel.import.unreadable": "Não é um arquivo de histórico do QuickLayer",
   "panel.import.read-only": "Este histórico é somente leitura",

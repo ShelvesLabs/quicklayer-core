@@ -120,6 +120,12 @@
     "panel.export.saved": "Saved as {name}",
     "panel.import.button": "Import history",
     "panel.import.added": "Sessions imported: {sessions} · daily totals: {daily}",
+    "panel.import.doubtful": {
+      "cardinal": {
+        "one": "{count} entry in doubt, left out",
+        "other": "{count} entries in doubt, left out"
+      }
+    },
     "panel.import.malformed": {
       "cardinal": {
         "one": "{count} entry not understood",
@@ -369,6 +375,12 @@
     "panel.export.saved": "Salvo como {name}",
     "panel.import.button": "Importar um histórico",
     "panel.import.added": "Sessões importadas: {sessions} · totais diários: {daily}",
+    "panel.import.doubtful": {
+      "cardinal": {
+        "one": "{count} registro em dúvida, fora do histórico",
+        "other": "{count} registros em dúvida, fora do histórico"
+      }
+    },
     "panel.import.malformed": {
       "cardinal": {
         "one": "{count} entrada não entendida",

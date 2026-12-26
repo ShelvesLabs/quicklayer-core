@@ -17,6 +17,12 @@ know where it runs.
   was played on, so the statistics show one account or every one. Exports to a
   `quicklayer-history` file and imports it back; importing a file twice adds nothing. Each change
   that spans several keys is one commit, so a cut one opens as before or after it.
+- **Other sources:** a reader of another file gives an `ImportPlan` (sessions, days, totals with no
+  date, what it left out). `previewPlan` tells what would go in, what is there already and what is
+  in doubt, writing nothing; `importPlan` adds it in one write, after a restore point. Play of the
+  same account and game at the same time as play already there is in doubt and stays out, a game
+  with no app id waits for `linkGames`, and each entry keeps where it came from. A plan holds up
+  to 50,000 items, and one that would not fit the storage quota is refused whole.
 - **Backups:** the whole history, with the settings an edition keeps, in one `.slvault` file of up
   to 8 MiB; restoring one merges as an import does. Where an edition keeps restore points, one is
   taken before an import, a restore and a reset (the five newest stay, plus every one made by hand),

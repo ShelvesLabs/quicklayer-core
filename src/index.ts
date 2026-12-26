@@ -16,6 +16,26 @@ export {
 } from "./history/backup";
 export * from "./history/export";
 export * from "./history/import";
+export {
+  type ImportPlan,
+  type LeftOut,
+  type LeftOutReason,
+  linkGames,
+  MAX_PLAN_ITEMS,
+  type PlannedDay,
+  type PlannedGame,
+  type PlannedSession,
+  type PlannedTotal,
+  type PlanRefusal,
+} from "./history/plan";
+export {
+  type ImportCounts,
+  type ImportPreview,
+  type PreviewOptions,
+  previewFile,
+  previewPlan,
+  type UnlinkedGame,
+} from "./history/preview";
 export * from "./history/records";
 export type { DataPlaces, KeyValue, RestorePointClock, SettingsValues } from "./history/storage";
 export * from "./history/store";

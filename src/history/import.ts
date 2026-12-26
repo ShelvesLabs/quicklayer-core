@@ -11,6 +11,7 @@ import {
 import { DAY, SECOND } from "../shared/time";
 import { dailyKey, isObject, type DailyAggregate } from "./records";
 import { meanMs } from "./units";
+import { isOrigin } from "./plan";
 
 /** A session read from an export file. */
 export interface ImportedSession {
@@ -45,12 +46,20 @@ const MARKS = new Map<unknown, keyof SessionFlags>([
 
 const MAX_SECONDS = DEFAULT_BUILDER_OPTIONS.maxSessionMs / SECOND;
 
-const instant = (v: unknown) =>
-  typeof v === "string" && v.endsWith("Z") ? Date.parse(v) : Number.NaN;
-const isCount = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 0;
+/** No session is played after it: a date past it is a damaged one. */
+const LAST_INSTANT = Date.UTC(2100, 0, 1);
+const MAX_NAME = 2000;
+const MAX_IDLE_SECONDS = (3650 * DAY) / SECOND;
+const MAX_SESSIONS_A_DAY = 10_000;
+
+function instant(v: unknown): number {
+  const at = typeof v === "string" && v.endsWith("Z") ? Date.parse(v) : Number.NaN;
+  return at >= 0 && at < LAST_INSTANT ? at : Number.NaN;
+}
+const isCount = (v: unknown): v is number => Number.isSafeInteger(v) && (v as number) >= 0;
 const isSeconds = (v: unknown): v is number => isCount(v) && v <= MAX_SECONDS;
 const isLevel = (v: unknown) => typeof v === "number" && v >= 0 && v <= 100;
-const isName = (v: unknown) => v === undefined || typeof v === "string";
+const isName = (v: unknown) => v === undefined || (typeof v === "string" && v.length <= MAX_NAME);
 const isAccount = (v: unknown): v is string | null => v === null || isHexId(v);
 
 type Entry = Record<string, unknown>;
@@ -60,26 +69,29 @@ const END_REASONS: ReadonlySet<unknown> = new Set<EndReason>(["stop", "suspend",
 
 // What an entry may say besides its required fields; a file may carry none of it.
 const SESSION_DETAILS: Checks = {
-  idleSeconds: isCount,
+  idleSeconds: (v) => isCount(v) && v <= MAX_IDLE_SECONDS,
   uncertainSeconds: isSeconds,
   interruptions: isCount,
   restarts: isCount,
   resumed: (v) => typeof v === "boolean",
   endReason: (v) => END_REASONS.has(v),
   correctedAt: (v) => !Number.isNaN(instant(v)),
+  origin: isOrigin,
 };
 const BATTERY_DETAILS: Checks = {
   used: (v) => Number.isFinite(v) && (v as number) > 0,
   usedSeconds: isCount,
   unplugged: (v) => v === true,
 };
-const DAILY_DETAILS: Checks = { longestSeconds: isCount, continued: isCount };
+const DAILY_DETAILS: Checks = { longestSeconds: isCount, continued: isCount, origin: isOrigin };
 
 const detailsFit = (e: Entry, checks: Checks) =>
   Object.entries(checks).every(([field, fits]) => e[field] === undefined || fits(e[field]));
 
 const countIn = (v: unknown) => (v as number | undefined) ?? 0;
 const secondsIn = (v: unknown) => countIn(v) * SECOND;
+
+const originIn = (e: Entry) => (e.origin === undefined ? {} : { origin: e.origin as string });
 
 const isBattery = (v: unknown): v is Entry =>
   isObject(v) &&
@@ -148,6 +160,7 @@ function sessionOf(
     ...(e.name !== undefined ? { name: e.name as string } : {}),
     ...(e.account ? { account: e.account as string } : {}),
     device: deviceOf(e.id),
+    ...originIn(e),
     start,
     end,
     activeMs: (e.observedSeconds as number) * SECOND,
@@ -182,6 +195,13 @@ const dayOf = (v: unknown) =>
     ? Date.parse(`${v}T00:00:00Z`) / DAY
     : Number.NaN;
 
+const isDayTotal = ({ sessions, activeSeconds }: Entry) =>
+  isCount(sessions) &&
+  sessions > 0 &&
+  sessions <= MAX_SESSIONS_A_DAY &&
+  isCount(activeSeconds) &&
+  activeSeconds <= sessions * MAX_SECONDS;
+
 function validDaily(e: Entry, day: number, start: number, end: number): boolean {
   return (
     isHexId(deviceOf(e.id)) &&
@@ -190,9 +210,9 @@ function validDaily(e: Entry, day: number, start: number, end: number): boolean 
     Number.isInteger(day) &&
     start <= end &&
     isAccount(e.account) &&
-    isCount(e.sessions) &&
-    e.sessions > 0 &&
-    isCount(e.activeSeconds) &&
+    isDayTotal(e) &&
+    // The days of any two time zones are never this far apart.
+    Math.abs(day * DAY - start) < 3 * DAY &&
     (e.corrected === undefined || isCount(e.corrected)) &&
     detailsFit(e, DAILY_DETAILS)
   );
@@ -211,6 +231,7 @@ function dailyOf(
     day: key.day,
     ...(key.account ? { account: key.account } : {}),
     device: key.device,
+    ...originIn(e),
     ...(e.name !== undefined ? { name: e.name as string } : {}),
     start,
     end,

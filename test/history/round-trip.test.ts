@@ -218,11 +218,20 @@ describe("the details of an entry", () => {
     [1, { battery: { state: "charge", from: 60, to: 80, usedSeconds: -5 } }],
     [1, { battery: { state: "charge", from: 60, to: 80, unplugged: false } }],
     [0, { longestSeconds: null }],
+    [0, { activeSeconds: 3.6e15 }],
+    [0, { sessions: 1e9 }],
+    [0, { end: "9999-01-01T00:00:00.000Z" }],
+    [1, { end: "9999-01-01T00:00:00.000Z" }],
+    [1, { start: "0001-01-01T00:00:00.000Z" }],
+    [1, { idleSeconds: 1e12 }],
+    [1, { name: "x".repeat(2001) }],
     [0, { continued: -1 }],
   ])("skip entry %i when wrong: %j", async (at, wrong) => {
     const file = await doc();
     Object.assign(file.entries[at], wrong);
-    expect(read(JSON.stringify(file)).malformed).toBe(1);
+    const { sessions, daily, malformed } = read(JSON.stringify(file));
+    expect(malformed).toBe(1);
+    expect(sessions.length + daily.length).toBe(2);
   });
 });
 

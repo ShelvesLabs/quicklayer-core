@@ -79,6 +79,31 @@ describe("the backup actions", () => {
     await engine.dispose();
   });
 
+  it("tell what a restore leaves in doubt, before and after it", async () => {
+    const { engine } = await startedEngine("week-of-play");
+    const own = engine.historyView()?.view.sessions.at(-1);
+    if (!own) throw new Error("nothing played");
+    const backup = await engine.backupFile();
+    await engine.purge();
+    const { appId, start, end } = own;
+    const session = { id: "a", appId, start: start + 1000, end, activeMs: 60_000 };
+    const plan = { origin: "notebook", sessions: [session], days: [], totals: [], leftOut: [] };
+    expect(await engine.importPlan(plan)).toMatchObject({ sessions: 1 });
+    const text = backup?.ok ? backup.text : "";
+    const view = await backupActions(engine, folderDisk({ "mine.slvault": text }).files);
+    const c = view.container;
+    await openBackup(c, "mine.slvault");
+    const doubt = "1 entry in doubt, left out";
+    expect(byText(c, doubt)).toBeDefined();
+    await click(button(c, "Restore"));
+    await settle();
+    expect(c.textContent).toMatch(/Sessions imported: \d+/);
+    expect(c.textContent).toContain(doubt);
+    expect(engine.historyView()?.view.sessions.some((s) => s.origin)).toBe(false);
+    await view.unmount();
+    await engine.dispose();
+  });
+
   it("ask before restoring without a restore point", async () => {
     const { engine } = await startedEngine("week-of-play", undefined, {
       restorePoints: unwritable,

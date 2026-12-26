@@ -38,8 +38,9 @@ import {
   BackupActions,
   type BackupEngine,
   NoRestorePoint,
-  notSaved,
   RestorePoints,
+  mergedLines,
+  notSaved,
 } from "./backup";
 import type { PresentationKey } from "./catalogs";
 import { CARD_MODES, type CardMode, type Display } from "./display";
@@ -281,9 +282,9 @@ function PurgeControl(props: { engine: PanelEngine; name: string; t: Translate }
 function importText(outcome: Exclude<ImportOutcome, "no-restore-point">, t: Translate): string {
   if (outcome === "unreadable") return t("panel.import.unreadable");
   if (outcome === "read-only") return t("panel.import.read-only");
-  const { sessions, daily, malformed } = outcome;
+  const { malformed } = outcome;
   const lines = [
-    sessions + daily > 0 ? t("panel.import.added", { sessions, daily }) : t("panel.import.nothing"),
+    ...mergedLines(outcome, t),
     ...(malformed > 0 ? [t("panel.import.malformed", { count: malformed })] : []),
   ];
   return lines.join(t("explanation.separator"));
