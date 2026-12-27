@@ -167,14 +167,22 @@ function useRestore(engine: BackupEngine, t: Translate, talk: ReturnType<typeof 
       return tell(turn, { ok: false, text: t(`panel.restore.${found}`) });
     turn.ask({ kind: "restore", text, preview: found, settings: false });
   };
-  const run = async (text: string, settings: boolean, withoutRestorePoint = false) => {
-    const turn = talk.begin();
-    const outcome = await engine.restoreBackup(text, { settings, withoutRestorePoint });
+  const answered = (turn: Turn, text: string, settings: boolean, outcome: RestoreOutcome) => {
     if (outcome !== "no-restore-point") return tell(turn, restoreText(outcome, t));
     if (!turn.ask({ kind: "restore-anyway", text, settings })) tell(turn, notSaved(t));
   };
+  const run = (text: string, settings: boolean, withoutRestorePoint = false) => {
+    const turn = talk.begin();
+    const restoring = engine.restoreBackup(text, { settings, withoutRestorePoint });
+    return turn.answer(restoring, { ...failed(t), row: "backup" }, (outcome) =>
+      answered(turn, text, settings, outcome),
+    );
+  };
   return { preview, run, tell };
 }
+
+/** That the engine could not write the history: it is as it was, or already as asked. */
+export const failed = (t: Translate): Line => ({ ok: false, text: t("panel.history.failed") });
 
 /** That an action changed nothing for want of a restore point. */
 export const notSaved = (t: Translate): Line => ({ ok: false, text: t("panel.points.failed") });
@@ -312,7 +320,10 @@ function usePointRestore(
   };
   const use = async (point: RestorePoint, withoutRestorePoint = false) => {
     const turn = talk.begin();
-    answered(turn, point, await engine.useRestorePoint(point.id, { withoutRestorePoint }));
+    const using = engine.useRestorePoint(point.id, { withoutRestorePoint });
+    await turn.answer(using, { ...failed(t), row: "points" }, (outcome) =>
+      answered(turn, point, outcome),
+    );
     again();
   };
   const make = async () => {

@@ -262,7 +262,8 @@
         "one": "This device keeps {days} days of sessions: {count} older one becomes a daily total",
         "other": "This device keeps {days} days of sessions: {count} older ones become daily totals"
       }
-    }
+    },
+    "panel.history.failed": "The change to the history could not be saved. What was saved before is still there; try again"
   },
   "pt": {
     "explanation.duration.under-minute": "menos de um minuto",
@@ -525,7 +526,8 @@
         "one": "Este aparelho guarda {days} dias de sessões: {count} mais antiga vira total diário",
         "other": "Este aparelho guarda {days} dias de sessões: {count} mais antigas viram totais diários"
       }
-    }
+    },
+    "panel.history.failed": "Não foi possível salvar a mudança no histórico. O que já estava salvo continua lá; tente de novo"
   },
   "settings": {
     "sections": [

@@ -38,6 +38,7 @@ import {
 import {
   BackupActions,
   type BackupEngine,
+  failed,
   NoRestorePoint,
   RestorePoints,
   mergedLines,
@@ -48,7 +49,7 @@ import { CARD_MODES, type CardMode, type Display } from "./display";
 import { useFileDialog } from "./file-dialog";
 import type { HistoryFiles } from "./files";
 import { HiddenGames } from "./hidden-games";
-import { useTalk } from "./history-talk";
+import { type Turn, useTalk } from "./history-talk";
 import { useSettingsValues, useStore } from "./hooks";
 import type { GameNames } from "./names";
 import type { CardsReload } from "./overlay-root";
@@ -246,10 +247,13 @@ function PurgeControl(props: { engine: PanelEngine; name: string; t: Translate }
   const openConfirm = useShConfirm();
   const [inline, setInline] = useState(false);
   const talk = useTalk(props.engine);
-  const purge = async (withoutRestorePoint: boolean) => {
+  const purge = (withoutRestorePoint: boolean) => {
     const turn = talk.begin();
-    if (await props.engine.purge({ withoutRestorePoint })) return;
-    if (!turn.ask({ kind: "delete-anyway" })) turn.tell({ ...notSaved(t), row: "file" });
+    const deleting = props.engine.purge({ withoutRestorePoint });
+    return turn.answer(deleting, { ...failed(t), row: "file" }, (deleted) => {
+      if (deleted || turn.ask({ kind: "delete-anyway" })) return;
+      turn.tell({ ...notSaved(t), row: "file" });
+    });
   };
   const ask = () => {
     talk.begin();
@@ -310,9 +314,7 @@ function HistoryFile(props: {
     const line = file ? await picker.save(file, ".json") : null;
     if (line) turn.tell({ ...line, row: "file" });
   };
-  const merge = async (text: string, withoutRestorePoint = false) => {
-    const turn = talk.begin();
-    const result = await engine.importText(text, { withoutRestorePoint });
+  const merged = (turn: Turn, text: string, result: ImportOutcome) => {
     if (result !== "no-restore-point")
       return turn.tell({
         ok: typeof result !== "string",
@@ -320,6 +322,13 @@ function HistoryFile(props: {
         row: "file",
       });
     if (!turn.ask({ kind: "import-anyway", text })) turn.tell({ ...notSaved(t), row: "file" });
+  };
+  const merge = (text: string, withoutRestorePoint = false) => {
+    const turn = talk.begin();
+    const importing = engine.importText(text, { withoutRestorePoint });
+    return turn.answer(importing, { ...failed(t), row: "file" }, (result) =>
+      merged(turn, text, result),
+    );
   };
   const open = async () => {
     const turn = talk.begin();

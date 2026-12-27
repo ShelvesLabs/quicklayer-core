@@ -1094,8 +1094,9 @@ export function createEngine(options: EngineOptions): Engine {
       await pending;
       if (!(await guard(store, "pre-reset", choice))) return false;
       await store.purge();
-      await options.kv.remove(NAMES_KEY);
       state.set({ accountNames: {} });
+      // The history is gone by now: names left behind are no failure of the deletion.
+      await options.kv.remove(NAMES_KEY).catch((error) => report("account", error));
       measure(store);
       refresh();
       arm();

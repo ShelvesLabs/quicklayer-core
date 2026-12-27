@@ -127,6 +127,7 @@
   "files.picker.cancel": "Cancel",
   "files.picker.replace": "Replace {name}?",
   "files.picker.replace-confirm": "Replace",
+  "panel.history.failed": "The change to the history could not be saved. What was saved before is still there; try again",
   "panel.points.title": "Restore points",
   "panel.points.empty": "No restore points yet",
   "panel.points.user": "Made by you · {size} KB",

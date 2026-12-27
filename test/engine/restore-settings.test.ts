@@ -148,6 +148,33 @@ describe("a backup restored with its settings", () => {
     expect(engine.state.get().retentionDays).toBe(90);
   });
 
+  it("comes back whole when tried again after a write that failed", async () => {
+    const text = await backupOf(storeOf(historyOver(90)), { retentionDays: 90 });
+    const choice = { settings: true, withoutRestorePoint: true };
+    for (let kept = 0; kept < 12; kept++) {
+      const kv = storeOf([played(50, 2)]);
+      const { engine } = await edition(kv, { retentionDays: 30 });
+      const { set } = kv;
+      let left = kept;
+      kv.set = async (key, value) => {
+        if (left-- <= 0) throw new Error("disk full");
+        await set(key, value);
+      };
+      const failed = await engine.restoreBackup(text, choice).then(
+        () => false,
+        () => true,
+      );
+      if (failed) expect(heldBy(engine)).toEqual({ whole: 1, folded: 0 });
+      kv.set = set;
+      await engine.importText("{}");
+      await engine.restoreBackup(text, choice);
+      const whole = { whole: 10, folded: 0 };
+      expect(heldBy(engine)).toEqual(whole);
+      const again = await edition(memoryKeyValue(kv.dump()), { retentionDays: 90 });
+      expect(heldBy(again.engine)).toEqual(whole);
+    }
+  });
+
   it("joins nothing when the settings cannot be kept", async () => {
     const text = await backupOf(storeOf(historyOver(90)), { retentionDays: 90 });
     const { engine, settings } = await edition(storeOf([]), { retentionDays: 30 });

@@ -53,6 +53,8 @@ export interface Turn {
   ask(question: Question): boolean;
   /** Tells what became of the action. */
   tell(told: Told): void;
+  /** Goes on with what the engine answers, or tells that it failed. */
+  answer<T>(work: Promise<T>, failed: Told, then: (answer: T) => void): Promise<void>;
 }
 
 /** One question at a time, over every action of one history. */
@@ -73,6 +75,8 @@ class Talk {
         return true;
       },
       tell: (told) => this.say({ ...this.said.get(), told }),
+      answer: (work, failed, then) =>
+        work.then(then, () => this.say({ ...this.said.get(), told: failed })),
     };
   }
 

@@ -473,9 +473,11 @@ export class HistoryStore {
     tzOffsetMin = 0,
   ): Promise<MergeReport | null> {
     if (!this.writable) return null;
-    this.settle(now, options, tzOffsetMin);
-    const matched = this.matchedFile(file, now, options, tzOffsetMin);
-    return this.take(matched, file.malformed, now, options, tzOffsetMin);
+    return this.orAsBefore(() => {
+      this.settle(now, options, tzOffsetMin);
+      const matched = this.matchedFile(file, now, options, tzOffsetMin);
+      return this.take(matched, file.malformed, now, options, tzOffsetMin);
+    });
   }
 
   /** What `merge` would do with a file, changing nothing. */
@@ -512,7 +514,8 @@ export class HistoryStore {
     if (!this.writable) return null;
     const found = this.matchedPlan(plan, now, options, tzOffsetMin);
     if (typeof found === "string") return found;
-    return this.take(found.matched, malformedIn(found.read.leftOut), now, options, tzOffsetMin);
+    const malformed = malformedIn(found.read.leftOut);
+    return this.orAsBefore(() => this.take(found.matched, malformed, now, options, tzOffsetMin));
   }
 
   private matchedFile(
@@ -543,6 +546,25 @@ export class HistoryStore {
       oldest: now - this.policy.aggregateDays * DAY,
       whole: now - this.policy.retentionDays * DAY,
     };
+  }
+
+  /** Runs an import or a purge, and leaves the history as it was when it cannot be written, but for what was
+   *  recorded meanwhile. */
+  private async orAsBefore<T>(run: () => Promise<T>): Promise<T> {
+    const [raw, retained, status] = [this.raw, this.retained(), this.statusValue];
+    const { nextSeq: next, schema, overflow } = this.meta;
+    try {
+      return await run();
+    } catch (error) {
+      this.raw = [...raw, ...this.raw.filter((e) => e.seq >= next && !raw.includes(e))];
+      this.keep(retained);
+      this.statusValue = status;
+      Object.assign(this.meta, { schema, overflow });
+      // The write may have reached the storage in part: the next one leaves nothing out.
+      this.committed.clear();
+      void this.persistAll().catch(() => undefined);
+      throw error;
+    }
   }
 
   /** Makes a matched import's change and writes it, with the compaction that follows, at once. */
@@ -709,20 +731,22 @@ export class HistoryStore {
   }
 
   /** Deletes every event, session and correction. Keeps the pause choice, the run counter and the device id. */
-  async purge(): Promise<void> {
-    this.raw = [];
-    this.unsaved = false;
-    this.stored = [];
-    this.daily = [];
-    this.corrections = [];
-    this.meta.overflow = 0;
-    this.statusValue = "ok";
-    this.meta.schema = SCHEMA_VERSION;
-    const values = this.snapshot();
-    // One commit: a purge cut halfway opens as the history before it or after it.
-    await this.enqueue(async () => {
-      this.committed.clear();
-      settled(await this.data.transaction(purgeOf(values)));
+  purge(): Promise<void> {
+    return this.orAsBefore(async () => {
+      this.raw = [];
+      this.unsaved = false;
+      this.stored = [];
+      this.daily = [];
+      this.corrections = [];
+      this.meta.overflow = 0;
+      this.statusValue = "ok";
+      this.meta.schema = SCHEMA_VERSION;
+      const values = this.snapshot();
+      // One commit: a purge cut halfway opens as the history before it or after it.
+      await this.enqueue(async () => {
+        this.committed.clear();
+        settled(await this.data.transaction(purgeOf(values)));
+      });
     });
   }
 

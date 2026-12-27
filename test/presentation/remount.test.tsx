@@ -284,6 +284,50 @@ describe("what a panel left behind", () => {
     await engine.dispose();
   });
 
+  it.each([
+    ["Import history", pick("mine.json")],
+    ["Delete history", accept("Delete")],
+  ])("says so when the change of %s cannot be written", async (label, answer) => {
+    const { engine, kv } = await startedEngine();
+    const host = await hostOf(engine, await filesOf(engine));
+    kv.set = () => Promise.reject(new Error("disk full"));
+    kv.remove = () => Promise.reject(new Error("disk full"));
+    const played = sessionsIn(engine);
+    await host.through(label, answer);
+    expect(host.text()).toContain("The change to the history could not be saved");
+    expect(sessionsIn(engine)).toBe(played);
+    await host.end();
+    await engine.dispose().catch(() => undefined);
+  });
+
+  it("tells no failure when the history is gone and only the names stay", async () => {
+    const { engine, kv } = await startedEngine();
+    const host = await hostOf(engine, await filesOf(engine));
+    const { remove } = kv;
+    kv.remove = (key) =>
+      key === "account-names" ? Promise.reject(new Error("disk full")) : remove(key);
+    const { revision } = engine.state.get();
+    await host.through("Delete history", accept("Delete"));
+    expect(sessionsIn(engine)).toBe(0);
+    expect(engine.state.get().revision).toBeGreaterThan(revision);
+    expect(host.text()).not.toContain("could not be saved");
+    await host.end();
+    await engine.dispose();
+  });
+
+  it("says so when a restore cannot be written", async () => {
+    const { engine, kv } = await startedEngine();
+    const files = await filesOf(engine);
+    await engine.purge();
+    const host = await hostOf(engine, files);
+    await host.through("Restore a backup", pick("mine.slvault"));
+    kv.set = () => Promise.reject(new Error("disk full"));
+    await host.press("Restore");
+    expect(host.text()).toContain("The change to the history could not be saved");
+    await host.end();
+    await engine.dispose().catch(() => undefined);
+  });
+
   it("tells no import after the history was deleted", async () => {
     const { engine } = await startedEngine();
     const host = await hostOf(engine, await filesOf(engine));

@@ -128,6 +128,7 @@
   "files.picker.cancel": "Cancelar",
   "files.picker.replace": "Substituir {name}?",
   "files.picker.replace-confirm": "Substituir",
+  "panel.history.failed": "Não foi possível salvar a mudança no histórico. O que já estava salvo continua lá; tente de novo",
   "panel.points.title": "Pontos de recuperação",
   "panel.points.empty": "Nenhum ponto de recuperação ainda",
   "panel.points.user": "Criado por você · {size} KB",
