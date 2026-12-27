@@ -60,5 +60,7 @@ export * from "./sessions/sessions";
 export * from "./shared/store";
 export * from "./shared/time";
 export * from "./stats/habits";
+export { type EarlierTime, earlierTime, type PlayHistory } from "./stats/plays";
 export * from "./stats/periods";
+export * from "./stats/report";
 export * from "./stats/summary";

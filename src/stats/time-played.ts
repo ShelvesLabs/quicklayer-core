@@ -15,7 +15,7 @@ export interface TimePlayed {
 }
 
 // A corrected session holds the time the user set, so its flags no longer make it uncertain.
-function uncertain(s: Session): boolean {
+export function uncertain(s: Session): boolean {
   if (s.corrected) return false;
   const f = s.flags;
   return (
