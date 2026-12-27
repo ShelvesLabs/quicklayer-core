@@ -112,6 +112,7 @@ describe("the preview of a plan", () => {
       sessions: { added: 2, existing: 0, doubtful: 1 },
       days: { added: 1, existing: 0, doubtful: 0 },
       displaced: 0,
+      unsure: 0,
       leftOut: [
         { reason: "unfinished", count: 1 },
         { reason: "malformed", count: 3 },

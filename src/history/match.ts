@@ -15,7 +15,7 @@ type Verdict = "added" | "existing" | "doubtful";
 export type MatchScope = MissingScope;
 
 /** What an import does to the history, with the ids of the sessions that leave it. */
-export interface Change extends Missing {
+export interface Change extends Omit<Missing, "unsure"> {
   readonly aside: ReadonlySet<string>;
 }
 
@@ -27,6 +27,8 @@ export interface Matched {
   readonly doubtful: Entries;
   /** Sessions and days of another source, here until now, that this import puts in doubt. */
   readonly displaced: number;
+  /** Entries of either side left out for a fuller part of the same day that does not cover them. */
+  readonly unsure: number;
   /** Entries that ended before the oldest day the history keeps. */
   readonly tooOld: number;
 }
@@ -152,6 +154,7 @@ export function matchPlan(entries: Entries, held: Held, scope: MatchScope): Matc
     existing: both("existing"),
     doubtful: both("doubtful"),
     displaced: 0,
+    unsure: 0,
     tooOld: size(entries) - size(recent),
   };
 }
@@ -232,6 +235,7 @@ export function matchFile(entries: Entries, held: Held, scope: MatchScope): Matc
       daily: recent.daily.filter((d) => doubted.has(d)),
     },
     displaced: displaced.aside.size + displaced.daily.length,
+    unsure: missing.unsure,
     tooOld: size(entries) - size(recent),
   };
 }

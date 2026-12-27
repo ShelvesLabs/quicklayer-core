@@ -104,6 +104,24 @@ describe("the backup actions", () => {
     await engine.dispose();
   });
 
+  it("tell the sessions this device would fold, unless the settings come too", async () => {
+    const settings = { get: () => ({ retentionDays: 90 }), set: () => undefined };
+    const { engine } = await startedEngine("busy-month", undefined, { settings });
+    engine.updateSettings({ retentionDays: 90 });
+    const backup = await engine.backupFile();
+    const text = backup?.ok ? backup.text : "";
+    await engine.purge();
+    engine.updateSettings({ retentionDays: 7 });
+    const view = await backupActions(engine, folderDisk({ "mine.slvault": text }).files);
+    const c = view.container;
+    await openBackup(c, "mine.slvault");
+    expect(c.textContent).toMatch(/This device keeps 7 days of sessions: \d+ older ones become/);
+    await click(c.querySelector('[role="switch"]') ?? undefined);
+    expect(c.textContent).not.toContain("This device keeps");
+    await view.unmount();
+    await engine.dispose();
+  });
+
   it("ask before restoring without a restore point", async () => {
     const { engine } = await startedEngine("week-of-play", undefined, {
       restorePoints: unwritable,

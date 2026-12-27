@@ -104,32 +104,6 @@ describe("a day the history has folded", () => {
   });
 });
 
-describe("a corrected session of a day that comes folded", () => {
-  const MINUTE = HOUR / 60;
-
-  async function heldWith(minutes: number, day: DailyAggregate) {
-    const store = await HistoryStore.open(memoryKeyValue(), { newDeviceId: () => HERE });
-    const [one] = hours(RECENT, 0);
-    await store.merge(file(one ? [one] : []), T0);
-    await store.correct(store.view(T0).sessions[0]?.id ?? "", minutes * MINUTE, T0);
-    await store.merge(file([], [day]), T0);
-    const { sessions, daily } = store.view(T0);
-    return [...sessions, ...daily].reduce((sum, each) => sum + each.activeMs, 0) / MINUTE;
-  }
-
-  it.each([200, 5])("takes the %i minutes the day counted from it", async (minutes) => {
-    const day = { ...folded(RECENT, 0, 1, 2), activeMs: (60 + minutes) * MINUTE, corrected: 1 };
-    expect(await heldWith(minutes, day)).toBe(60 + minutes);
-  });
-
-  it.each([200, 5])(
-    "takes the observed time when corrected to %i after the day",
-    async (minutes) => {
-      expect(await heldWith(minutes, folded(RECENT, 0, 1, 2))).toBe(60 + minutes);
-    },
-  );
-});
-
 describe("a day folded in another time zone", () => {
   const WEST = 180;
   /** Eleven at night, UTC. */
@@ -163,6 +137,54 @@ describe("a day folded in another time zone", () => {
     await store.merge(file([...late, session(OLD, 15)]), T0, {}, WEST);
     expect(count(store)).toBe(3);
   });
+});
+
+describe("what neither side covers", () => {
+  it("keeps the fuller part of a day and says one is in doubt", async () => {
+    const store = await HistoryStore.open(memoryKeyValue(), { newDeviceId: () => HERE });
+    await store.merge(file(hours(OLD, 0, 5)), T0);
+    const fuller = file([], [folded(OLD, 0, 4, 4)]);
+    const other = file([], [folded(OLD, 3, 7, 2)]);
+    expect(await store.merge(fuller, T0)).toEqual({
+      sessions: 0,
+      daily: 1,
+      malformed: 0,
+      doubtful: 1,
+    });
+    expect(await store.merge(other, T0)).toEqual({
+      sessions: 0,
+      daily: 0,
+      malformed: 0,
+      doubtful: 1,
+    });
+    expect(store.view(T0).daily).toMatchObject([{ sessions: 4 }]);
+  });
+});
+
+describe("a corrected session of a day that comes folded", () => {
+  const MINUTE = HOUR / 60;
+
+  async function heldWith(minutes: number, day: DailyAggregate) {
+    const store = await HistoryStore.open(memoryKeyValue(), { newDeviceId: () => HERE });
+    const [one] = hours(RECENT, 0);
+    await store.merge(file(one ? [one] : []), T0);
+    await store.correct(store.view(T0).sessions[0]?.id ?? "", minutes * MINUTE, T0);
+    await store.merge(file([], [day]), T0);
+    const { sessions, daily } = store.view(T0);
+    return [...sessions, ...daily].reduce((sum, each) => sum + each.activeMs, 0) / MINUTE;
+  }
+
+  it.each([200, 5])("takes the %i minutes the day counted from it", async (minutes) => {
+    const day = { ...folded(RECENT, 0, 1, 2), activeMs: (60 + minutes) * MINUTE, corrected: 1 };
+    expect(await heldWith(minutes, day)).toBe(60 + minutes);
+  });
+
+  it.each([200, 5])(
+    "takes the observed time when corrected to %i after the day",
+    async (minutes) => {
+      expect(await heldWith(minutes, folded(RECENT, 0, 1, 2))).toBe(60 + minutes);
+    },
+  );
 });
 
 describe("a day the history has whole", () => {

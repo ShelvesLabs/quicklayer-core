@@ -61,6 +61,9 @@ export interface ImportPreview {
   /** Sessions and days of another source, here now, that would go out in doubt: recorded play the
    *  import brings took place at the same time. */
   readonly displaced: number;
+  /** Entries of either side that would stay or go out for a folded day with more sessions but not
+   *  all of the same hours: which holds which cannot be told. */
+  readonly unsure: number;
   /** What stays out, by reason. */
   readonly leftOut: readonly LeftOut[];
   /** The games still to link. */
@@ -126,6 +129,7 @@ export function previewOf(matched: Matched, rest: Rest): ImportPreview {
     sessions: counts("sessions"),
     days: counts("daily"),
     displaced: matched.displaced,
+    unsure: matched.unsure,
     leftOut: counted([...rest.leftOut, { reason: "too-old", count: matched.tooOld }]),
     unlinked: gamesToLink(rest.unlinked),
     totals: rest.totals,

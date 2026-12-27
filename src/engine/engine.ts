@@ -154,10 +154,16 @@ export interface BackupPreview {
   /** Daily totals in the backup. */
   readonly daily: number;
   /**
-   * Sessions and days of other sources that would stay or go out in doubt; absent for none.
+   * Entries that would stay or go out in doubt; absent for none.
    * @since 0.3.0
    */
   readonly doubtful?: number;
+  /**
+   * Sessions older than this device keeps whole: under its settings they become daily totals.
+   * Absent for none.
+   * @since 0.3.0
+   */
+  readonly folding?: number;
   /** True when the backup holds settings and this edition can set them. */
   readonly settings: boolean;
 }
@@ -389,6 +395,13 @@ function localDate(now: number, tzOffsetMin: number): string {
   return new Date(now - tzOffsetMin * MINUTE).toISOString().slice(0, 10);
 }
 
+/** How many of a backup's sessions end before `whole` and would fold: not those here already,
+ *  which were told of when they came. */
+function foldingIn(file: ExportFile | null, found: ImportPreview | undefined, whole: number) {
+  const older = file?.sessions.filter(({ session }) => session.end < whole).length ?? 0;
+  return Math.min(older, found?.sessions.added ?? older);
+}
+
 interface BackupSettings {
   readonly values: Readonly<Record<string, unknown>>;
   readonly place: SettingsValues;
@@ -404,7 +417,7 @@ function historySettings(values: Readonly<Record<string, unknown>>): Partial<Eng
 }
 
 const inDoubt = (found: ImportPreview | undefined) =>
-  found ? found.sessions.doubtful + found.days.doubtful + found.displaced : 0;
+  found ? found.sessions.doubtful + found.days.doubtful + found.displaced + found.unsure : 0;
 
 /** The entries of either file the history exports. */
 const readText = (text: string) => readExport(text) ?? readSessionsCsv(text) ?? "unreadable";
@@ -412,7 +425,7 @@ const readText = (text: string) => readExport(text) ?? readSessionsCsv(text) ?? 
 function previewOf(
   contents: BackupContents,
   file: ExportFile | null,
-  doubtful: number,
+  { doubtful, folding }: { readonly doubtful: number; readonly folding: number },
   canSet: boolean,
 ): BackupPreview {
   return {
@@ -420,6 +433,7 @@ function previewOf(
     sessions: file?.sessions.length ?? 0,
     daily: file?.daily.length ?? 0,
     ...(doubtful > 0 && { doubtful }),
+    ...(folding > 0 && { folding }),
     settings: canSet && contents.settings !== undefined,
   };
 }
@@ -1028,8 +1042,10 @@ export function createEngine(options: EngineOptions): Engine {
       if (typeof contents === "string") return contents;
       const now = clock.now();
       const file = await historyIn(contents, now);
-      const doubtful = inDoubt(file ? history?.previewFile(file, ...asOfNow()) : undefined);
-      return previewOf(contents, file, doubtful, places.settings !== undefined);
+      const found = file ? history?.previewFile(file, ...asOfNow()) : undefined;
+      const doubtful = inDoubt(found);
+      const folding = foldingIn(file, found, now - settings.retentionDays * DAY);
+      return previewOf(contents, file, { doubtful, folding }, places.settings !== undefined);
     },
     async restoreBackup(text, choice = {}) {
       const contents = await readBackup(text);

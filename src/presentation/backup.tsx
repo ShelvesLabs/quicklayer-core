@@ -109,6 +109,7 @@ type Restoring = Extract<Question, { kind: "restore" }>;
 
 function RestoreChoice(props: {
   asked: Restoring;
+  days: number;
   locale?: string;
   t: Translate;
   onChoose: (settings: boolean) => void;
@@ -138,6 +139,12 @@ function RestoreChoice(props: {
           label={t("panel.restore.settings")}
           checked={settings}
           onChange={props.onChoose}
+        />
+      ) : null}
+      {preview.folding && !settings ? (
+        <ShStatusLine
+          state="warning"
+          label={t("panel.restore.folding", { count: preview.folding, days: props.days })}
         />
       ) : null}
       <ShButton shape="wide" variant="primary" onActivate={props.onRestore}>
@@ -177,6 +184,7 @@ export const notSaved = (t: Translate): Line => ({ ok: false, text: t("panel.poi
 function RestoreQuestion(props: {
   talk: ReturnType<typeof useTalk>;
   run: ReturnType<typeof useRestore>["run"];
+  days: number;
   locale?: string;
   t: Translate;
 }) {
@@ -190,6 +198,7 @@ function RestoreQuestion(props: {
   return (
     <RestoreChoice
       asked={question}
+      days={props.days}
       locale={props.locale}
       t={t}
       onChoose={talk.choose}
@@ -208,6 +217,7 @@ export function BackupActions(props: {
   t: Translate;
 }) {
   const { engine, files, t } = props;
+  const { retentionDays } = useStore(engine.state);
   const file = useBackup(engine);
   const talk = useTalk(engine);
   const { preview, run, tell } = useRestore(engine, t, talk);
@@ -254,7 +264,7 @@ export function BackupActions(props: {
       />
       {refusal ? <ShStatusLine state="warning" label={refusal} /> : null}
       {picker.inline}
-      <RestoreQuestion talk={talk} run={run} locale={props.locale} t={t} />
+      <RestoreQuestion talk={talk} run={run} days={retentionDays} locale={props.locale} t={t} />
       {line ? <ShStatusLine state={line.ok ? "ok" : "warning"} label={line.text} /> : null}
     </>
   );

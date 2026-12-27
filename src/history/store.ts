@@ -90,8 +90,9 @@ export interface MergeReport {
   /** Entries skipped. */
   readonly malformed: number;
   /**
-   * Entries that may be play the history has from another source, and stayed or went out; absent
-   * for none. Play recorded by QuickLayer always stays.
+   * Entries that stayed or went out in doubt; absent for none. They may be play the history has
+   * from another source, where play recorded by QuickLayer always stays, or be in a folded day
+   * that another took the place of, with more sessions but not all of the same hours.
    * @since 0.3.0
    */
   readonly doubtful?: number;
@@ -546,7 +547,7 @@ export class HistoryStore {
 
   /** Makes a matched import's change and writes it, with the compaction that follows, at once. */
   private async take(
-    { change, added, doubtful, displaced }: Matched,
+    { change, added, doubtful, displaced, unsure }: Matched,
     malformed: number,
     now: number,
     options: Partial<BuilderOptions>,
@@ -555,7 +556,7 @@ export class HistoryStore {
     this.keep(this.changed(change, now));
     this.meta.nextSeq = Math.max(this.meta.nextSeq, lastNumbered(this.stored) + 1);
     await this.compact(now, options, tzOffsetMin);
-    const inDoubt = doubtful.sessions.length + doubtful.daily.length + displaced;
+    const inDoubt = doubtful.sessions.length + doubtful.daily.length + displaced + unsure;
     return {
       sessions: added.sessions.length,
       daily: added.daily.length,

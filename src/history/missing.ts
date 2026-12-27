@@ -25,6 +25,8 @@ export interface Missing {
   readonly sessions: readonly ImportedSession[];
   readonly daily: readonly DailyAggregate[];
   readonly dropped: ReadonlySet<string>;
+  /** Entries of either side left out for a fuller part of the same day that does not cover them. */
+  readonly unsure: number;
 }
 
 /** Days of one game and account on one device, folded on either side, with the hours in common. */
@@ -144,6 +146,18 @@ function unfolds(
   );
 }
 
+const covers = (spans: readonly Span[], item: Span) =>
+  spans.some((span) => span.start <= item.start && span.end >= item.end);
+
+/** From the first start to the last end of a file's stretch. */
+function hoursOf({ sessions, days }: Stretch): Span {
+  const spans = [...sessions.map((s) => s.session), ...days];
+  return {
+    start: spans.reduce((first, s) => Math.min(first, s.start), Number.POSITIVE_INFINITY),
+    end: spans.reduce((last, s) => Math.max(last, s.end), 0),
+  };
+}
+
 /** What surely is not in the held days, each folded day of the file beside the held one. */
 function besideOf(stretch: Stretch, rests: readonly DailyAggregate[]) {
   const { folded } = stretch;
@@ -162,13 +176,19 @@ function besideOf(stretch: Stretch, rests: readonly DailyAggregate[]) {
 function missingPart(stretch: Stretch, whole: number): Missing {
   const { sessions, days, folded } = stretch;
   const rests = days.flatMap((d) => restOf(d, stretch.whole));
-  if (folded.length === 0) return { sessions, daily: rests, dropped: NONE };
+  if (folded.length === 0) return { sessions, daily: rests, dropped: NONE, unsure: 0 };
   const beside = besideOf(stretch, rests);
   const enough = count(rests, sessions) <= count([...folded, ...beside.days], beside.sessions);
   if (enough && !unfolds(stretch, beside.sessions, whole)) {
-    return { sessions: beside.sessions, daily: beside.daily, dropped: NONE };
+    const out = [
+      ...sessions.filter((s) => !beside.sessions.includes(s)).map((s) => s.session),
+      ...rests.filter((d) => !beside.days.includes(d)),
+    ];
+    const unsure = out.filter((item) => !covers(folded, item)).length;
+    return { sessions: beside.sessions, daily: beside.daily, dropped: NONE, unsure };
   }
-  return { sessions, daily: rests, dropped: new Set(folded.map(dailyKey)) };
+  const unsure = folded.filter((d) => !covers([hoursOf(stretch)], d)).length;
+  return { sessions, daily: rests, dropped: new Set(folded.map(dailyKey)), unsure };
 }
 
 /** Names that stand for one another. */
@@ -266,6 +286,7 @@ export function missingFrom(
     sessions: parts.flatMap((part) => part.sessions),
     daily: parts.flatMap((part) => part.daily),
     dropped: new Set(parts.flatMap((part) => [...part.dropped])),
+    unsure: parts.reduce((total, part) => total + part.unsure, 0),
   };
 }
 

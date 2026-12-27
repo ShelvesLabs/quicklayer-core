@@ -256,7 +256,13 @@
     "files.picker.replace-confirm": "Replace",
     "panel.cards.reload": "Reload the cards",
     "panel.import.too-large": "This file is too large: up to {size} MB",
-    "panel.import.too-many": "This file has too many rows: up to {count}"
+    "panel.import.too-many": "This file has too many rows: up to {count}",
+    "panel.restore.folding": {
+      "cardinal": {
+        "one": "This device keeps {days} days of sessions: {count} older one becomes a daily total",
+        "other": "This device keeps {days} days of sessions: {count} older ones become daily totals"
+      }
+    }
   },
   "pt": {
     "explanation.duration.under-minute": "menos de um minuto",
@@ -513,7 +519,13 @@
     "files.picker.replace-confirm": "Substituir",
     "panel.cards.reload": "Recarregar os cartões",
     "panel.import.too-large": "Este arquivo é grande demais: até {size} MB",
-    "panel.import.too-many": "Este arquivo tem linhas demais: até {count}"
+    "panel.import.too-many": "Este arquivo tem linhas demais: até {count}",
+    "panel.restore.folding": {
+      "cardinal": {
+        "one": "Este aparelho guarda {days} dias de sessões: {count} mais antiga vira total diário",
+        "other": "Este aparelho guarda {days} dias de sessões: {count} mais antigas viram totais diários"
+      }
+    }
   },
   "settings": {
     "sections": [

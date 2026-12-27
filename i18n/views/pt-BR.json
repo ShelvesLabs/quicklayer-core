@@ -99,6 +99,12 @@
   "panel.backup.failed": "Não foi possível ler tudo para o backup",
   "panel.restore.button": "Restaurar um backup",
   "panel.restore.preview": "Backup de {date}: {sessions} sessões · {daily} totais diários",
+  "panel.restore.folding": {
+    "cardinal": {
+      "one": "Este aparelho guarda {days} dias de sessões: {count} mais antiga vira total diário",
+      "other": "Este aparelho guarda {days} dias de sessões: {count} mais antigas viram totais diários"
+    }
+  },
   "panel.restore.settings": "Restaurar também as configurações",
   "panel.restore.confirm": "Restaurar",
   "panel.restore.cancel": "Cancelar",
