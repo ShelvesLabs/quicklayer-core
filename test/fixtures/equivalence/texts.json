@@ -196,7 +196,7 @@
     "stats.totals.battery": "Battery",
     "stats.totals.battery-used": "{percent}% used in {duration} on battery",
     "stats.note.estimated": "Some time is estimated",
-    "stats.note.overlap": "Two games at once count once",
+    "stats.note.overlap": "Time played at the same time counts once",
     "stats.games.title": "By game",
     "stats.games.empty": "No play in this period",
     "stats.games.sessions": {
@@ -460,7 +460,7 @@
     "stats.totals.battery": "Bateria",
     "stats.totals.battery-used": "{percent}% usados em {duration} na bateria",
     "stats.note.estimated": "Parte do tempo é estimada",
-    "stats.note.overlap": "Dois jogos ao mesmo tempo contam uma vez",
+    "stats.note.overlap": "Tempo jogado ao mesmo tempo conta uma vez",
     "stats.games.title": "Por jogo",
     "stats.games.empty": "Sem jogo neste período",
     "stats.games.sessions": {

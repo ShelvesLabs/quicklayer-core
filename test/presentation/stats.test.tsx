@@ -180,7 +180,7 @@ describe("statistics page", () => {
     // Counts take the font of the play time beside them.
     expect(section(c, "Today")?.querySelectorAll(".sh-mono")).toHaveLength(0);
     expect(section(c, "Today")?.querySelector(".sh-section__note")?.textContent).toBe(
-      "Some time is estimated · Two games at once count once",
+      "Some time is estimated · Time played at the same time counts once",
     );
     expect(rows(c, "By game")).toEqual([
       ["Beta", "1 session", "1 h"],
