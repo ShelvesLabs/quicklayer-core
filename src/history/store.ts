@@ -598,7 +598,7 @@ export class HistoryStore {
       daily: [...days.values()].sort(
         (a, b) => a.start - b.start || dailyKey(a).localeCompare(dailyKey(b)),
       ),
-      corrections: [...this.corrections, ...corrections],
+      corrections: latest([...this.corrections, ...corrections]),
     };
   }
 
@@ -798,6 +798,15 @@ function lastNumbered(sessions: readonly Session[]): number {
 }
 
 const numberIn = (id: string) => Number(/@(\d{1,12})$/.exec(id)?.[1] ?? 0);
+
+/** One correction a session: the last one made. */
+function latest(corrections: readonly Correction[]): Correction[] {
+  const byId = new Map<string, Correction>();
+  for (const each of corrections)
+    if (each.at >= (byId.get(each.sessionId)?.at ?? Number.NEGATIVE_INFINITY))
+      byId.set(each.sessionId, each);
+  return [...byId.values()];
+}
 
 interface Place {
   readonly data: Data;

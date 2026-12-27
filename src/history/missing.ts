@@ -212,6 +212,16 @@ type Play = Pick<Session, "appId" | "account" | "device">;
 const laneOf = (item: Play, own: string) =>
   `${item.device ?? own}/${item.appId}/${item.account ?? "none"}`;
 
+const observedMs = (s: Session) => s.corrected?.observedMs ?? s.activeMs;
+
+/** Whether the file tells further a session the history has cut: a backup taken while it was
+ *  running ends it at its last sign of life. */
+const goesOn = (cut: Session, whole: Session) =>
+  cut.endReason === "recovered" &&
+  whole.start === cut.start &&
+  whole.end > cut.end &&
+  whole.activeMs >= observedMs(cut) - SECOND;
+
 /** The file's play by stretches: its days, joined with the held ones whose hours they meet,
  *  since another time zone may have put the same play in another day. */
 class Stretches {
@@ -263,7 +273,16 @@ export function missingFrom(
   const own = held.device;
   const dayOf = (s: Session) =>
     dailyKey({ ...s, day: dayIndex(s.start, tzOffsetMin), device: s.device ?? own });
-  const known = new Set(held.sessions.map((s) => exportId(s, own)));
+  const known = new Map(held.sessions.map((s) => [exportId(s, own), s]));
+  const longer = file.sessions.filter(({ session: s }) => {
+    const here = known.get(s.id);
+    return here !== undefined && goesOn(here, s);
+  });
+  // A folded day it meets may have counted the rest of it: then the cut one stays, in doubt.
+  const foldedIn = group(held.daily, (d) => laneOf(d, own));
+  const clear = longer.filter(({ session: s }) =>
+    (foldedIn.get(laneOf(s, own)) ?? []).every((d) => outside(s, d)),
+  );
   // What the file has whole is not in its folded days, so it takes nothing from them.
   const apart = new Set(file.sessions.map(({ session }) => session.id));
   const others = group(
@@ -283,10 +302,10 @@ export function missingFrom(
   }
   const parts = stretches.filled().map((stretch) => missingPart(stretch, whole));
   return {
-    sessions: parts.flatMap((part) => part.sessions),
+    sessions: [...clear, ...parts.flatMap((part) => part.sessions)],
     daily: parts.flatMap((part) => part.daily),
     dropped: new Set(parts.flatMap((part) => [...part.dropped])),
-    unsure: parts.reduce((total, part) => total + part.unsure, 0),
+    unsure: parts.reduce((total, part) => total + part.unsure, longer.length - clear.length),
   };
 }
 
