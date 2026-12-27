@@ -60,4 +60,5 @@ export * from "./sessions/sessions";
 export * from "./shared/store";
 export * from "./shared/time";
 export * from "./stats/habits";
+export * from "./stats/periods";
 export * from "./stats/summary";

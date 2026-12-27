@@ -37,7 +37,7 @@ export function offsetsOf(timeZone: string): Offset | null {
  * The instant a zone's clock showed `local`. An hour the clock went through twice is the first of
  * the two; one it jumped over is read by the clock before the jump.
  */
-function zoned(local: number, offset: Offset): number {
+export function zoned(local: number, offset: Offset): number {
   const [before, after] = [offset(local - DAY), offset(local + DAY)];
   if (before === after) return local - before;
   const showed = [before, after].find((shift) => offset(local - shift) === shift);
