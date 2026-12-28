@@ -31,6 +31,8 @@ interface Play {
   readonly sessions: number;
   readonly account?: string;
   readonly device: string;
+  /** The source an import brought it from. */
+  readonly origin?: string;
   /** The session it is; a daily total has none, and no hours. */
   readonly session?: Session;
   /** The daily total it is. */
@@ -111,7 +113,8 @@ const COUNTS: Readonly<Record<string, Count>> = {
   "quicklayer.activeDays": (r) => days(r).size,
   "quicklayer.longestStreak": (r) => longestRun([...days(r)].sort((a, b) => a - b)),
   "quicklayer.hourOfDay": hours,
-  "quicklayer.devices": (r) => new Set(r.plays.map((p) => p.device)).size,
+  // Play brought from another source names that source as its device.
+  "quicklayer.devices": (r) => new Set(r.plays.filter((p) => !p.origin).map((p) => p.device)).size,
   "quicklayer.topGames": topGames,
 };
 
@@ -125,6 +128,7 @@ function playsOf({ view }: View): Play[] {
     sessions: 1,
     account: s.account,
     device: s.device ?? view.device,
+    origin: s.origin,
     session: s,
   }));
   const daily = view.daily.map((d) => ({ ...d, total: d }));

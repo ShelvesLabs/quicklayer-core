@@ -74,6 +74,25 @@ describe("the Deck Shelves history provider", () => {
     expect(top.map((t) => t.position)).toEqual(top.map((_, at) => at + 1));
   });
 
+  it("counts the devices played on, not the sources an import brought", async () => {
+    const { engine } = await weekOfPlay();
+    const start = T0 - 30 * HOUR;
+    const brought = { appId: 1, start, end: start + HOUR, activeMs: HOUR };
+    const day = { appId: 2, day: 0, start, end: start + HOUR, activeMs: HOUR, sessions: 1 };
+    const plan = { origin: "elsewhere", days: [], totals: [], leftOut: [] };
+    await engine.importPlan({ ...plan, sessions: [brought] });
+    await engine.importPlan({
+      ...plan,
+      origin: "another",
+      sessions: [],
+      days: [{ ...day, day: Math.floor(start / DAY) }],
+    });
+    const view = engine.historyView()?.view;
+    expect(view?.sessions.filter((s) => s.origin)).toHaveLength(1);
+    expect(view?.daily.filter((d) => d.origin)).toHaveLength(1);
+    expect(answered(await ask(engine, period()), "devices")).toBe(1);
+  });
+
   it("answers part of a period the history only partly covers", async () => {
     const { engine } = await weekOfPlay();
     const query = period({ from: T0 - 3000 * DAY, to: T0 + DAY });

@@ -119,7 +119,7 @@ function asProvided({ totals, days, devices, whole, games }: PeriodReport) {
     activeTime: Math.round((totals?.activeMs ?? 0) / MINUTE),
     activeDays: days.filter((d) => d.sessions > 0).length,
     longestStreak: totals?.longestStreak,
-    devices: devices.length,
+    devices: devices.filter((d) => !d.origin).length,
     hourOfDay,
     topGames: top,
   };
