@@ -13,6 +13,7 @@ import {
   timeOf,
   wholeSessions,
 } from "./plays";
+import { inScope, type PlayScope } from "./scope";
 import { longestOf, measuresOf, type SessionMeasures } from "./session-measures";
 
 export type { AccountCoverage, Coverage } from "./coverage";
@@ -150,6 +151,8 @@ export interface ReportInput extends PlayHistory {
   readonly period: CalendarPeriod;
   /** The calendar the period was made with. */
   readonly calendar: Calendar;
+  /** Whose play to count; every play when left out. The coverage reads the whole history. */
+  readonly scope?: PlayScope;
 }
 
 const counted = (plays: readonly Play[]): PlayCount => ({
@@ -289,7 +292,8 @@ export function periodReport(input: ReportInput): PeriodReport {
   const { period, calendar } = input;
   const all = playsOf(input, calendar);
   const coverage = coverageOf(all, period, calendar);
-  const plays = coverage.covered ? within(all, period) : [];
+  const scoped = all.filter(inScope(input.scope ?? {}));
+  const plays = coverage.covered ? within(scoped, period) : [];
   const days = daysOf(plays, coverage, input);
   const totals = coverage.covered ? totalsOf(plays, days) : null;
   return {
@@ -297,7 +301,7 @@ export function periodReport(input: ReportInput): PeriodReport {
     coverage,
     totals,
     whole: totals && wholeOf(plays, calendar),
-    games: gamesOf(plays, all, totals?.activeMs ?? 0),
+    games: gamesOf(plays, scoped, totals?.activeMs ?? 0),
     days,
     weekdays: weekdaysOf(days),
     devices: devicesOf(plays, input.device),

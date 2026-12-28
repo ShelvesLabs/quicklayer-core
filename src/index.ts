@@ -64,4 +64,11 @@ export * from "./stats/habits";
 export { type EarlierTime, earlierTime, type PlayHistory } from "./stats/plays";
 export * from "./stats/periods";
 export * from "./stats/report";
+export {
+  type GameList,
+  type ListOrder,
+  listGames,
+  type PlayScope,
+  scopedHistory,
+} from "./stats/scope";
 export * from "./stats/summary";

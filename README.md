@@ -129,6 +129,37 @@ cancel();
 Register from one edition only: Deck Shelves takes one integration per name, so the edition that
 holds the capture lease is the one that offers the fields and the history.
 
+## Reports
+
+Pure functions over the history's view, with the time zone asked at each session's own instant:
+
+```ts
+import {
+  listGames,
+  periodOf,
+  periodReport,
+  previousPeriod,
+  reportChange,
+  systemClock,
+} from "@shelveslabs/quicklayer-core";
+
+const read = engine.historyView();
+if (read) {
+  const calendar = { now: read.now, tzOffsetMin: systemClock.tzOffsetMin, weekStart: 1 as const };
+  const week = { unit: "week" } as const;
+  const report = periodReport({ ...read.view, calendar, period: periodOf(week, calendar) });
+  const before = periodReport({ ...read.view, calendar, period: previousPeriod(week, calendar) });
+  reportChange(report, before); // { activeMs, sessions, sameStretch: true, ... } or null
+  listGames(report.games, { name: "valley", order: "recent" });
+}
+```
+
+A session counts whole on the day it started. What the history does not hold is null, never zero:
+`totals` for a period it does not cover, and `whole` (the median, the hours, the longest session)
+where only daily totals are left. `scope` narrows the report to an account, a device or a set of
+games; `listGames` narrows only the list. `dayPlay` gives one day's sessions in order, cut at
+midnight.
+
 ## Ports
 
 An edition gives the engine what it reads from the platform; every port but storage, clock and
