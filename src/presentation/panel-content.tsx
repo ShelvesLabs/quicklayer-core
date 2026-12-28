@@ -58,7 +58,8 @@ export interface PanelContentProps {
   readonly engine: PanelContentEngine;
   /** Who records play in this client. */
   readonly lease?: Store<{ readonly state: LeaseState | null }>;
-  readonly display: PanelDisplay;
+  /** @deprecated The panel reads the settings alone; nothing reads this. */
+  readonly display?: PanelDisplay;
   /** Absent on a host without settings: the history's section starts at the capture's switch. */
   readonly settings?: PanelSettings;
   /** Absent where files cannot be saved or opened. */
@@ -137,7 +138,6 @@ function SettingsSections(
             key={section.id}
             section={section}
             settings={settings}
-            display={props.display}
             sections={props.sections}
             locale={props.locale}
             t={props.t}

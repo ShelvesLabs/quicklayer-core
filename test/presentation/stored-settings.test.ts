@@ -145,12 +145,10 @@ describe("the settings an edition on 0.2.3 saved", () => {
     expect(port.get()).toEqual(saved);
   });
 
-  it("are saved again with the same fields in the same order", async () => {
+  it("are saved again with the same fields", async () => {
     const { kv, port } = await loaded(holding(saved));
     port.set("gridSize", 2);
-    expect(JSON.stringify(await kv.get(SETTINGS_KEY))).toBe(
-      JSON.stringify({ ...saved, gridSize: 2 }),
-    );
+    expect(await kv.get(SETTINGS_KEY)).toEqual({ ...saved, gridSize: 2 });
   });
 
   it("read a field that holds what it cannot take as its default", async () => {
@@ -165,10 +163,10 @@ describe("the settings an edition on 0.2.3 saved", () => {
     });
   });
 
-  it("read a missing field as its default, and save it in its place", async () => {
+  it("read a missing field as its default, and save it with the others", async () => {
     const { kv, port } = await loaded(holding(without(saved, "noticeBatteryLevel", "ownTab")));
     expect(port.get()).toEqual({ ...saved, noticeBatteryLevel: 20, ownTab: false });
     port.set("ownTab", true);
-    expect(JSON.stringify(await kv.get(SETTINGS_KEY))).toBe(JSON.stringify(saved));
+    expect(await kv.get(SETTINGS_KEY)).toEqual(saved);
   });
 });

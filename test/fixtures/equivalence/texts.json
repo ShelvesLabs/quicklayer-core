@@ -71,10 +71,6 @@
         "other": "{count} sessions in the last 30 days"
       }
     },
-    "panel.display.label": "Card layout",
-    "panel.display.stack": "Stack",
-    "panel.display.list": "List",
-    "panel.display.grid": "Grid",
     "panel.privacy.title": "Privacy",
     "panel.privacy.note": "Everything stays on this device. Nothing about you or your play is sent anywhere.",
     "panel.history.title": "History",
@@ -335,10 +331,6 @@
         "other": "{count} sessões nos últimos 30 dias"
       }
     },
-    "panel.display.label": "Disposição dos cartões",
-    "panel.display.stack": "Pilha",
-    "panel.display.list": "Lista",
-    "panel.display.grid": "Grade",
     "panel.privacy.title": "Privacidade",
     "panel.privacy.note": "Tudo fica neste dispositivo. Nada sobre você ou suas partidas é enviado a lugar nenhum.",
     "panel.history.title": "Histórico",
@@ -539,19 +531,6 @@
         },
         "fields": [
           {
-            "id": "showCards",
-            "type": "toggle",
-            "label": {
-              "en-US": "Show cards",
-              "pt-BR": "Mostrar cartões"
-            },
-            "description": {
-              "en-US": "Hide the cards and keep remembering sessions",
-              "pt-BR": "Esconder os cartões e continuar guardando as sessões"
-            },
-            "default": true
-          },
-          {
             "id": "cardMode",
             "type": "select",
             "label": {
@@ -592,6 +571,19 @@
                 }
               }
             ]
+          },
+          {
+            "id": "showCards",
+            "type": "toggle",
+            "label": {
+              "en-US": "Show cards",
+              "pt-BR": "Mostrar cartões"
+            },
+            "description": {
+              "en-US": "Hide the cards and keep remembering sessions",
+              "pt-BR": "Esconder os cartões e continuar guardando as sessões"
+            },
+            "default": true
           },
           {
             "id": "gridSize",

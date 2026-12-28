@@ -76,6 +76,13 @@ const header = (c: HTMLElement, title: string) =>
 
 const openSection = (c: HTMLElement, title: string) => click(header(c, title));
 
+/** Opens the menu of a declared choice and picks the option with this label. */
+async function choose(c: HTMLElement, id: string, label: string) {
+  await click(c.querySelector(`[data-sh-setting=${id}] [aria-haspopup=listbox]`));
+  const options = [...document.querySelectorAll<HTMLElement>("[role=option]")];
+  await click(options.find((option) => option.textContent === label));
+}
+
 /** The notices' own rows, drawn only while the notices are on, and the hidden games' list, drawn
  *  as rows of its own. */
 const NOT_DRAWN = [
@@ -171,7 +178,7 @@ describe("panel pieces", () => {
     await view.unmount();
   });
 
-  it("draws each declared setting once, the mode on the Cards header, each only while it means something", async () => {
+  it("draws each declared setting once, each only while it means something", async () => {
     const { engine } = await startedEngine("week-of-play");
     const { view, settings } = await wholePanel(engine);
     const c = view.container;
@@ -184,10 +191,10 @@ describe("panel pieces", () => {
     await openSection(c, "History");
     expect(marked(c)).toEqual(without("gridSize", "gridText", "listPicture", "gridPicture"));
     expect(titles()).toEqual(["Cards", "History"]);
-    await click(byText(c, "List")?.closest("button"));
+    await choose(c, "cardMode", "Centered list");
     expect(settings.values().cardMode).toBe("list");
     expect(marked(c)).toEqual(without("gridSize", "gridText", "cardPicture", "gridPicture"));
-    await click(byText(c, "Grid")?.closest("button"));
+    await choose(c, "cardMode", "Centered grid");
     expect(settings.values().cardMode).toBe("grid");
     expect(marked(c)).toEqual(without("cardPicture", "listPicture"));
     await set("showIcons", false);
@@ -198,12 +205,20 @@ describe("panel pieces", () => {
     await engine.dispose();
   });
 
-  it("puts the cards' look last in Cards", async () => {
+  it("puts the layout first in Cards, in a menu, and the look last, on its row", async () => {
     const { engine } = await startedEngine("week-of-play");
-    const { view } = await wholePanel(engine);
+    const { view, settings } = await wholePanel(engine);
     const cards = header(view.container, "Cards")?.closest(".sh-collapsible");
     const fields = [...(cards?.querySelectorAll("[data-sh-setting]") ?? [])];
+    expect(fields.at(0)?.getAttribute("data-sh-setting")).toBe("cardMode");
+    expect(fields.at(0)?.querySelector("[aria-haspopup=listbox]")).not.toBeNull();
+    expect(cards?.querySelector(".sh-collapsible__after")).toBeNull();
     expect(fields.at(-1)?.getAttribute("data-sh-setting")).toBe("appearance");
+    const looks = [...(fields.at(-1)?.querySelectorAll<HTMLElement>("[role=radio]") ?? [])];
+    expect(looks.map((look) => look.textContent)).toEqual(["Native", "Clean"]);
+    await click(looks[1]);
+    expect(settings.values().appearance).toBe("clean");
+    expect(cards?.querySelectorAll("[role=radio]")).toHaveLength(2);
     await view.unmount();
     await engine.dispose();
   });
@@ -232,10 +247,10 @@ describe("panel pieces", () => {
     expect(retentionText(36_500, t)).toBe("All");
   });
 
-  it("reports a refused mode and draws every field disabled when not writable", async () => {
+  it("reports a refused layout and draws every field disabled when not writable", async () => {
     const { engine } = await startedEngine("week-of-play");
     const open = await wholePanel(engine, "cardMode");
-    await click(byText(open.view.container, "List")?.closest("button"));
+    await choose(open.view.container, "cardMode", "Centered list");
     expect(open.refused).toEqual(["cardMode locked"]);
     await open.view.unmount();
     const locked = await wholePanel(engine, "", false);

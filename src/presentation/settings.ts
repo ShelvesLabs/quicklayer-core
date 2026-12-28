@@ -150,8 +150,8 @@ export const NOTICES_SECTION: ShDeclaredSection = {
   ],
 };
 
-/** The settings every edition declares: the cards, their look last, the notices, and the
- *  history's length. */
+/** The settings every edition declares: the cards, their layout first and their look last, the
+ *  notices, and the history's length. */
 export const SETTINGS_DECLARATION: ShSettingsDeclaration = {
   sections: [
     {
@@ -161,19 +161,6 @@ export const SETTINGS_DECLARATION: ShSettingsDeclaration = {
         "pt-BR": "Cartões",
       },
       fields: [
-        {
-          id: "showCards",
-          type: "toggle",
-          label: {
-            "en-US": "Show cards",
-            "pt-BR": "Mostrar cartões",
-          },
-          description: {
-            "en-US": "Hide the cards and keep remembering sessions",
-            "pt-BR": "Esconder os cartões e continuar guardando as sessões",
-          },
-          default: true,
-        },
         {
           id: "cardMode",
           type: "select",
@@ -212,6 +199,19 @@ export const SETTINGS_DECLARATION: ShSettingsDeclaration = {
               },
             },
           ],
+        },
+        {
+          id: "showCards",
+          type: "toggle",
+          label: {
+            "en-US": "Show cards",
+            "pt-BR": "Mostrar cartões",
+          },
+          description: {
+            "en-US": "Hide the cards and keep remembering sessions",
+            "pt-BR": "Esconder os cartões e continuar guardando as sessões",
+          },
+          default: true,
         },
         {
           id: "gridSize",

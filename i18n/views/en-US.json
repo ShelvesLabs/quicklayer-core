@@ -24,10 +24,6 @@
       "other": "{count} sessions in the last 30 days"
     }
   },
-  "panel.display.label": "Card layout",
-  "panel.display.stack": "Stack",
-  "panel.display.list": "List",
-  "panel.display.grid": "Grid",
   "panel.cards.reload": "Reload the cards",
   "panel.privacy.title": "Privacy",
   "panel.privacy.note": "Everything stays on this device. Nothing about you or your play is sent anywhere.",

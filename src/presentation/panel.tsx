@@ -13,7 +13,6 @@ import {
   ShNavRow,
   ShRow,
   ShSection,
-  ShSegmented,
   type ShSectionMemory,
   type ShSettingsDeclaration,
   type ShSettingsPort,
@@ -45,7 +44,7 @@ import {
   notSaved,
 } from "./backup";
 import type { PresentationKey } from "./catalogs";
-import { CARD_MODES, type CardMode, type Display } from "./display";
+import type { Display } from "./display";
 import { useFileDialog } from "./file-dialog";
 import type { HistoryFiles } from "./files";
 import { HiddenGames } from "./hidden-games";
@@ -55,7 +54,6 @@ import type { GameNames } from "./names";
 import type { CardsReload } from "./overlay-root";
 import { OpenFileIcon, SaveFileIcon } from "./panel-icons";
 import { changedSwitches, Section } from "./sections";
-import { IN } from "./theme";
 
 type Translate = TranslateOf<PresentationKey>;
 
@@ -69,7 +67,7 @@ export type PanelEngine = Pick<
 > &
   BackupEngine;
 
-/** What the panel needs from the display state: the options read from the declared settings. */
+/** The display options an edition may hand the panel. */
 export type PanelDisplay = Pick<Display, "state">;
 
 /** The declared settings the panel draws: the declaration and the edition's settings. */
@@ -90,50 +88,6 @@ const CAPTURE: Record<CaptureState, { state: ShState; key: PresentationKey }> = 
   paused: { state: "off", key: "panel.capture.paused" },
   unavailable: { state: "warning", key: "panel.capture.unavailable" },
 };
-
-const MODE: Record<CardMode, PresentationKey> = {
-  stack: "panel.display.stack",
-  list: "panel.display.list",
-  grid: "panel.display.grid",
-};
-
-/** The declared field the mode choice draws, at the end of its section's title line. */
-const MODE_FIELD = "cardMode";
-
-/** The attribute that marks the element drawing one declared field. */
-const SETTING_MARKER = "data-sh-setting";
-
-// The choice shares the Cards header's line with the title and the chevron: its options take a
-// narrower padding than other section headers give them, so all three fit beside the title in a
-// Quick Access panel in every language, and the title is cut short rather than the line broken.
-const HEADER = `${IN} .sh-collapsible__header:has([${SETTING_MARKER}="${MODE_FIELD}"])`;
-const MODE_CSS = `${HEADER}{flex-wrap:nowrap}
-${HEADER}>.sh-collapsible__main{min-width:0}
-${HEADER} .sh-collapsible__title>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-${HEADER}>.sh-collapsible__after{margin-inline-start:auto}
-${HEADER} .sh-segmented__opt{padding:0 8px}`;
-
-/** The cards' mode as a choice of three, as wide as its texts. */
-function ModeChoice(props: { settings: PanelSettings; display: PanelDisplay; t: Translate }) {
-  const { settings, t } = props;
-  const { mode } = useStore(props.display.state).options;
-  const choose = (next: CardMode) => {
-    const result = settings.port.set(MODE_FIELD, next);
-    if (result.status === "refused") settings.onRefused?.(MODE_FIELD, result.reason ?? "");
-  };
-  return (
-    <span {...{ [SETTING_MARKER]: MODE_FIELD }}>
-      <style>{MODE_CSS}</style>
-      <ShSegmented
-        ariaLabel={t("panel.display.label")}
-        value={mode}
-        options={CARD_MODES.map((value) => ({ value, label: t(MODE[value]) }))}
-        disabled={!settings.writable}
-        onChange={choose}
-      />
-    </span>
-  );
-}
 
 /** The declared field after which the history's size is shown. */
 const SIZE_AFTER = "retentionDays";
@@ -157,7 +111,10 @@ function HistorySize(props: { history: Pick<Engine, "state">; locale: string; t:
   );
 }
 
-/** A declared section's fields shown now, the mode choice left to the header. */
+/** The declared field whose two options sit on its row; the others keep their menu. */
+const LOOK_FIELD = "appearance";
+
+/** A declared section's fields shown now. */
 function DeclaredFields(props: {
   section: ShDeclaredSection;
   settings: PanelSettings;
@@ -169,22 +126,21 @@ function DeclaredFields(props: {
   const { settings, locale } = props;
   return (
     <>
-      {props.section.fields
-        .filter((field) => field.id !== MODE_FIELD)
-        .map((field) => (
-          <Fragment key={field.id}>
-            <ShDeclaredSetting
-              field={field}
-              port={settings.port}
-              locale={locale}
-              disabled={!settings.writable}
-              onRefused={settings.onRefused}
-            />
-            {field.id === SIZE_AFTER && props.history ? (
-              <HistorySize history={props.history} locale={locale} t={props.t} />
-            ) : null}
-          </Fragment>
-        ))}
+      {props.section.fields.map((field) => (
+        <Fragment key={field.id}>
+          <ShDeclaredSetting
+            field={field}
+            port={settings.port}
+            locale={locale}
+            disabled={!settings.writable}
+            presentation={field.id === LOOK_FIELD ? "auto" : undefined}
+            onRefused={settings.onRefused}
+          />
+          {field.id === SIZE_AFTER && props.history ? (
+            <HistorySize history={props.history} locale={locale} t={props.t} />
+          ) : null}
+        </Fragment>
+      ))}
     </>
   );
 }
@@ -193,13 +149,10 @@ function DeclaredFields(props: {
 const CARDS = "cards";
 
 /** One manifest section that folds, with only the fields shown now; closed, it counts its switches
- *  away from their default. The one holding the mode puts the choice at the end of its header,
- *  where it is reached while closed too. A section down to one row draws it alone, without
- *  folding. */
+ *  away from their default. A section down to one row draws it alone, without folding. */
 export function DeclaredSection(props: {
   section: ShDeclaredSection;
   settings: PanelSettings;
-  display: PanelDisplay;
   sections: ShSectionMemory;
   locale: string;
   t: Translate;
@@ -208,11 +161,10 @@ export function DeclaredSection(props: {
 }) {
   const { settings, section } = props;
   const values = useSettingsValues(settings.port);
-  const hasMode = section.fields.some((field) => field.id === MODE_FIELD);
   const fields = (
     <DeclaredFields section={section} settings={settings} locale={props.locale} t={props.t} />
   );
-  if (section.fields.filter((field) => field.id !== MODE_FIELD).length === 1) return fields;
+  if (section.fields.length === 1) return fields;
   return (
     <Section
       id={section.id}
@@ -220,9 +172,6 @@ export function DeclaredSection(props: {
       sections={props.sections}
       initialOpen={section.id === CARDS}
       summary={changedSwitches(section.fields, values)}
-      after={
-        hasMode ? <ModeChoice settings={settings} display={props.display} t={props.t} /> : undefined
-      }
     >
       {fields}
       {section.id === CARDS ? (

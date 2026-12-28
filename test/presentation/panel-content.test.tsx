@@ -123,22 +123,6 @@ describe("the panel", () => {
     await engine.dispose();
   });
 
-  it("keeps the mode choice on the Cards header's line, also while the section is closed", async () => {
-    const { engine } = await startedEngine("first-run");
-    const view = await panel(engine);
-    const c = view.container;
-    await click(toggle(c, "Cards"));
-    expect(headers(c)[0]).toEqual({ title: "Cards", open: false });
-    expect(c.querySelector("[data-sh-setting=showCards]")).toBeNull();
-    expect(c.querySelector(".sh-collapsible__after [data-sh-setting=cardMode]")).not.toBeNull();
-    const css = c.querySelector("[data-sh-setting=cardMode] style")?.textContent;
-    expect(css).toContain("flex-wrap:nowrap");
-    expect(css).toContain(".sh-segmented__opt{padding:0 8px}");
-    expect(css).not.toContain("max-content");
-    await view.unmount();
-    await engine.dispose();
-  });
-
   it("toggles a section from its header, which is a single stop, and leaves B to the client", async () => {
     const { engine } = await startedEngine("first-run");
     const view = await panel(engine);

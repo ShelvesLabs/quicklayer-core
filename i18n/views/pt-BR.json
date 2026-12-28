@@ -25,10 +25,6 @@
       "other": "{count} sessões nos últimos 30 dias"
     }
   },
-  "panel.display.label": "Disposição dos cartões",
-  "panel.display.stack": "Pilha",
-  "panel.display.list": "Lista",
-  "panel.display.grid": "Grade",
   "panel.cards.reload": "Recarregar os cartões",
   "panel.privacy.title": "Privacidade",
   "panel.privacy.note": "Tudo fica neste dispositivo. Nada sobre você ou suas partidas é enviado a lugar nenhum.",
