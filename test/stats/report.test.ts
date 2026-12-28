@@ -5,7 +5,7 @@ import {
   historyProvider,
   type ProviderView,
 } from "../../src/deck-shelves/history";
-import { buildSessions } from "../../src/sessions/sessions";
+import { buildSessions, type Session } from "../../src/sessions/sessions";
 import { DAY, dayIndex, HOUR, MINUTE } from "../../src/shared/time";
 import { type Calendar, type PeriodSpan, periodOf, previousPeriod } from "../../src/stats/periods";
 import { earlierTime, type PlayHistory } from "../../src/stats/plays";
@@ -263,6 +263,20 @@ describe("what a report says", () => {
   });
 });
 
+describe("sessions dated after now", () => {
+  const ahead = [NOW + HOUR, NOW + DAY, NOW + 2 * DAY].map((start) => session(1, start, 30));
+  const view = history([session(1, morning("2026-12-01"), 60), ...ahead]);
+
+  it("count today and not on days to come, in the totals and the days alike", () => {
+    const { totals, days, games, coverage } = reportOf(view, { unit: "month" }, utc);
+    expect(totals).toMatchObject({ sessions: 2, activeDays: 2, activeMs: 90 * MINUTE });
+    expect(days.reduce((n, d) => n + d.sessions, 0)).toBe(2);
+    expect(games[0].sessions).toBe(2);
+    expect(coverage.accounts[0].sessions).toBe(2);
+    expectSummary(view, NOW, 0);
+  });
+});
+
 describe("what the history does not hold", () => {
   const old = [
     session(1, morning("2026-12-10"), 60),
@@ -373,10 +387,73 @@ describe("the change from the period before", () => {
     });
   });
 
-  it("is approximate when the cut falls on a day told only by its total", () => {
-    const day = session(1, morning("2026-12-16"), 60);
-    const view = foldedBefore([...sessions, day], morning("2026-12-17"), 0);
-    expect(change(view, week)).toMatchObject({ sameStretch: true, approximate: true });
+  const evening = (day: string) => at(`${day}T17:00:00Z`);
+  const sixInTheEvening = { now: evening("2026-12-23") + HOUR, tzOffsetMin: () => 0 };
+  const running = session(1, evening("2026-12-23"), 60, { endReason: "open" });
+  const long = (day: string, over = {}) => session(1, evening(day), 240, over);
+  const first = session(2, morning("2024-01-02"), 5);
+  const changeAtSix = (view: PlayHistory, span: PeriodSpan) =>
+    reportChange(
+      reportOf(view, span, sixInTheEvening),
+      periodReport({
+        ...view,
+        calendar: sixInTheEvening,
+        period: previousPeriod(span, sixInTheEvening),
+      }),
+    );
+
+  it.each([
+    ["day", "2026-12-22"],
+    ["week", "2026-12-16"],
+    ["month", "2026-11-23"],
+    ["year", "2025-12-23"],
+  ] as const)("counts a session that crossed the cut only up to it (%s)", (unit, day) => {
+    const view = { ...history([first, long(day)]), open: [running] };
+    expect(changeAtSix(view, { unit })).toMatchObject({
+      activeMs: 0,
+      sessions: 0,
+      activeDays: 0,
+      sameStretch: true,
+      approximate: false,
+    });
+  });
+
+  it("gives every number of a cut period as it stood at the cut", () => {
+    const crossed = long("2026-12-22", { activeMs: 120 * MINUTE, idleMs: 120 * MINUTE });
+    const other = session(2, evening("2026-12-22") + 30 * MINUTE, 90);
+    const view = history([first, crossed, other]);
+    const period = previousPeriod({ unit: "day" }, sixInTheEvening);
+    const { totals, whole, games } = periodReport({ ...view, calendar: sixInTheEvening, period });
+    expect(totals).toMatchObject({ gamesMs: HOUR, sharedMs: 30 * MINUTE, approximate: true });
+    expect(whole).toMatchObject({ idleMs: 30 * MINUTE, longest: { activeMs: 30 * MINUTE } });
+    expect(whole?.hours[17].activeMs).toBe(HOUR);
+    expect(games.map((g) => g.lastPlayed)).toEqual([period.to, period.to]);
+    expect(games.map((g) => g.lastKept)).toContain(crossed.end);
+  });
+
+  it("leaves a session whole in a period that ended", () => {
+    const view = history([first, long("2026-12-22")]);
+    const span = { unit: "day", day: dayIndex(evening("2026-12-22")) } as const;
+    expect(reportOf(view, span, sixInTheEvening).totals).toMatchObject({
+      activeMs: 4 * HOUR,
+      approximate: false,
+    });
+  });
+
+  it("is approximate when the share of a session before the cut is estimated", () => {
+    const view = { ...history([first, long("2026-12-22", { activeMs: HOUR })]), open: [running] };
+    expect(changeAtSix(view, { unit: "day" })).toMatchObject({
+      activeMs: 45 * MINUTE,
+      approximate: true,
+    });
+  });
+
+  it("is approximate when a daily total crosses the cut, and not when it ended before", () => {
+    const crossing = session(1, NOW - 7 * DAY - 30 * MINUTE, 60);
+    const ended = session(1, morning("2026-12-16"), 60);
+    const folding = (day: Session) => foldedBefore([...sessions, day], morning("2026-12-17"), 0);
+    expect(change(folding(crossing), week)).toMatchObject({ sameStretch: true, approximate: true });
+    expect(change(folding(ended), week)).toMatchObject({ sameStretch: true, approximate: false });
   });
 
   it("is unknown when the history begins too late", () => {

@@ -1,5 +1,6 @@
 // One report of a period, read from the history's view: the totals, and the same play by game, by
-// day, by day of the week and by device. A session counts whole on the local day it started.
+// day, by day of the week and by device. A session counts whole on the local day it started, but in
+// a cut period only up to the cut.
 import { type Coverage, coverageOf, within } from "./coverage";
 import { type Calendar, type CalendarPeriod, localDay, type Weekday, weekdayOf } from "./periods";
 import {
@@ -9,6 +10,8 @@ import {
   type Play,
   type PlayHistory,
   playsOf,
+  playUntil,
+  splitUnsurely,
   summed,
   timeOf,
   wholeSessions,
@@ -105,6 +108,8 @@ export interface ReportTotals extends PlayCount {
   readonly sharedMs: number;
   /** Whether some time was measured without being sure, or shared. */
   readonly estimated: boolean;
+  /** Whether play went on past a `cut` period's end and how much came before it is an estimate. */
+  readonly approximate: boolean;
   /** Days with play. */
   readonly activeDays: number;
   /** The mean session, in ms; null without a session. */
@@ -255,7 +260,10 @@ const longestDay = (days: readonly ReportDay[]) =>
     null,
   );
 
-function totalsOf(plays: readonly Play[], days: readonly ReportDay[]): ReportTotals {
+function totalsOf(
+  plays: readonly Play[],
+  days: readonly ReportDay[],
+): Omit<ReportTotals, "approximate"> {
   const time = timeOf(plays);
   const count = counted(plays);
   return {
@@ -277,8 +285,20 @@ function wholeOf(plays: readonly Play[], calendar: Calendar): SessionMeasures | 
   return sessions.length > 0 || plays.length === 0 ? measuresOf(sessions, calendar) : null;
 }
 
+/** The plays a period counts. A cut one is compared with play still going on, so what crosses its
+ *  end counts as it stood then. */
+function countedIn(plays: readonly Play[], { period, calendar }: ReportInput) {
+  const own = within(plays, period, calendar);
+  if (!period.cut) return { plays: own, approximate: false };
+  return {
+    plays: own.map((p) => playUntil(p, period.to)),
+    approximate: own.some((p) => splitUnsurely(p, period.to)),
+  };
+}
+
 /**
- * The report of a period, the running sessions included.
+ * The report of a period, the running sessions included. In a `cut` period a session that went on
+ * past the end counts only up to it.
  * @since 0.3.0
  * @example
  * const read = engine.historyView();
@@ -293,9 +313,9 @@ export function periodReport(input: ReportInput): PeriodReport {
   const all = playsOf(input, calendar);
   const coverage = coverageOf(all, period, calendar);
   const scoped = all.filter(inScope(input.scope ?? {}));
-  const plays = coverage.covered ? within(scoped, period) : [];
+  const { plays, approximate } = countedIn(coverage.covered ? scoped : [], input);
   const days = daysOf(plays, coverage, input);
-  const totals = coverage.covered ? totalsOf(plays, days) : null;
+  const totals = coverage.covered ? { ...totalsOf(plays, days), approximate } : null;
   return {
     period,
     coverage,
@@ -321,7 +341,10 @@ export interface ReportChange {
   readonly activeDays: number;
   /** Whether the period before was cut where now is in the current one, still in progress. */
   readonly sameStretch: boolean;
-  /** Whether the cut fell on a day only a daily total tells of, counted whole. */
+  /**
+   * Whether the numbers before are an estimate at the cut: a session with idle time crossed it, or
+   * a daily total did, which counts whole.
+   */
   readonly approximate: boolean;
 }
 
@@ -332,13 +355,12 @@ export interface ReportChange {
 export function reportChange(current: PeriodReport, previous: PeriodReport): ReportChange | null {
   const [now, before] = [knownTotals(current), knownTotals(previous)];
   if (!now || !before) return null;
-  const sameStretch = previous.period.cut;
   return {
     activeMs: now.activeMs - before.activeMs,
     sessions: now.sessions - before.sessions,
     activeDays: now.activeDays - before.activeDays,
-    sameStretch,
-    approximate: sameStretch && (previous.days.at(-1)?.folded ?? 0) > 0,
+    sameStretch: previous.period.cut,
+    approximate: before.approximate,
   };
 }
 

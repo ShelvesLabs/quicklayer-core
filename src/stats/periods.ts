@@ -135,7 +135,9 @@ function samePoint(first: number, current: CalendarPeriod, calendar: Calendar): 
 
 /**
  * The period before a span's: the calendar unit before, or as many days just before a range.
- * Against a period still in progress it is `cut` where now is in that one, unless it ends before.
+ * Against a period still in progress it is `cut` where now is in that one, unless it ends before:
+ * as many days after its first and at the same time of day, so after a 29 February the date it
+ * stops on is not the same one.
  * @since 0.3.0
  */
 export function previousPeriod(span: PeriodSpan, calendar: Calendar): CalendarPeriod {

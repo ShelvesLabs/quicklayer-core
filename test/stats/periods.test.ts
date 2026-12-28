@@ -128,6 +128,11 @@ describe("the period before", () => {
     expect(previousPeriod({ unit: "month" }, calendar).cut).toBe(false);
   });
 
+  it("stops as many days in, on another date after a 29 February", () => {
+    const calendar = calendarIn("UTC", "2028-03-01T14:00:00Z");
+    expect(previousPeriod({ unit: "year" }, calendar).to).toBe(at("2027-03-02T14:00:00Z"));
+  });
+
   it("stops at the same time of day across a clock change", () => {
     const calendar = calendarIn("America/New_York", "2026-03-08T18:00:00Z");
     expect(previousPeriod({ unit: "day" }, calendar).to).toBe(at("2026-03-07T19:00:00Z"));

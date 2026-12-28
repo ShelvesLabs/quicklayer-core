@@ -1,6 +1,5 @@
 // What a history can say of a period: what it does not hold is told as unknown, never as zero.
-import type { Calendar, CalendarPeriod } from "./periods";
-import { dayStart } from "./periods";
+import { type Calendar, type CalendarPeriod, dayStart, localDay } from "./periods";
 import { grouped, type Play } from "./plays";
 
 /**
@@ -37,15 +36,24 @@ export interface Coverage {
 
 const firstOf = (plays: readonly Play[]) => plays.reduce((a, b) => (b.start < a.start ? b : a));
 
-export const within = (plays: readonly Play[], period: CalendarPeriod) =>
-  plays.filter((p) => p.start >= period.from && p.start < period.to);
+/** The plays that started in the period, up to the end of today: a clock set back, or another
+ *  device's ahead, leaves some on days still to come. */
+export function within(plays: readonly Play[], period: CalendarPeriod, calendar: Calendar) {
+  const tomorrow = dayStart(localDay(calendar.now, calendar) + 1, calendar);
+  const end = Math.min(period.to, tomorrow);
+  return plays.filter((p) => p.start >= period.from && p.start < end);
+}
 
-function accountsOf(plays: readonly Play[], period: CalendarPeriod): AccountCoverage[] {
+function accountsOf(
+  plays: readonly Play[],
+  period: CalendarPeriod,
+  calendar: Calendar,
+): AccountCoverage[] {
   return [...grouped(plays, (p) => p.account ?? null)]
     .map(([account, own]) => ({
       account,
       since: firstOf(own).start,
-      sessions: within(own, period).reduce((n, p) => n + p.sessions, 0),
+      sessions: within(own, period, calendar).reduce((n, p) => n + p.sessions, 0),
     }))
     .sort((a, b) => a.since - b.since);
 }
@@ -55,7 +63,7 @@ export function coverageOf(
   period: CalendarPeriod,
   calendar: Calendar,
 ): Coverage {
-  const accounts = accountsOf(plays, period);
+  const accounts = accountsOf(plays, period, calendar);
   if (plays.length === 0) return { status: "unknown", since: null, covered: null, accounts };
   const since = dayStart(firstOf(plays).day, calendar);
   const from = Math.max(period.from, since);

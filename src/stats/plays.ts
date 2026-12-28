@@ -143,3 +143,22 @@ export function activeBy(s: Session, at: number): number {
   if (at >= s.end) return s.activeMs;
   return Math.round((s.activeMs * (at - s.start)) / (s.end - s.start));
 }
+
+function sessionUntil(s: Session, at: number): Session {
+  const activeMs = activeBy(s, at);
+  const part = (ms: number) => Math.round((ms * (at - s.start)) / (s.end - s.start));
+  return { ...s, end: at, activeMs, idleMs: part(s.idleMs), uncertainMs: part(s.uncertainMs) };
+}
+
+/** A play as it stood at an instant. A daily total stays whole: it has no hours to cut it by. */
+export function playUntil(play: Play, at: number): Play {
+  if (!play.session || play.end <= at) return play;
+  const session = sessionUntil(play.session, at);
+  return { ...play, end: at, activeMs: session.activeMs, session };
+}
+
+/** Whether how much of a play came before an instant is only an estimate. */
+export function splitUnsurely(play: Play, at: number): boolean {
+  if (play.end <= at) return false;
+  return !play.session || play.activeMs !== play.end - play.start;
+}
