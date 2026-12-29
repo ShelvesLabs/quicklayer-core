@@ -12,7 +12,6 @@ import {
   ShIcon,
   ShNavRow,
   ShRow,
-  ShSection,
   type ShSectionMemory,
   type ShSettingsDeclaration,
   type ShSettingsPort,
@@ -427,20 +426,19 @@ export function HistorySection(props: HistorySectionProps) {
       title={rules ? pickLocalizedText(rules.section.label, locale) : t("panel.history.title")}
       sections={props.sections}
       summary={retentionText(engine.retentionDays, t)}
+      note={t("panel.privacy.note")}
     >
-      <ShSection note={t("panel.privacy.note")}>
-        {rules ? <DeclaredFields {...rules} locale={locale} t={t} history={props.engine} /> : null}
-        <PauseRow engine={props.engine} t={t} />
-        <ShValueRow label={t("panel.storage.label")} value={storageText(engine, t)} />
-        {props.files ? (
-          <>
-            <HistoryFile engine={props.engine} files={props.files} ready={engine.ready} t={t} />
-            <BackupActions engine={props.engine} files={props.files} locale={locale} t={t} />
-          </>
-        ) : null}
-        <RestorePoints engine={props.engine} locale={locale} t={t} />
-        <PurgeControl engine={props.engine} name={props.name} t={t} />
-      </ShSection>
+      {rules ? <DeclaredFields {...rules} locale={locale} t={t} history={props.engine} /> : null}
+      <PauseRow engine={props.engine} t={t} />
+      <ShValueRow label={t("panel.storage.label")} value={storageText(engine, t)} />
+      {props.files ? (
+        <>
+          <HistoryFile engine={props.engine} files={props.files} ready={engine.ready} t={t} />
+          <BackupActions engine={props.engine} files={props.files} locale={locale} t={t} />
+        </>
+      ) : null}
+      <RestorePoints engine={props.engine} locale={locale} t={t} />
+      <PurgeControl engine={props.engine} name={props.name} t={t} />
     </Section>
   );
 }

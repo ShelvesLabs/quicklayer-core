@@ -243,6 +243,18 @@ describe("panel pieces", () => {
     await engine.dispose();
   });
 
+  it("draws the history's rows straight in its fold, with the privacy note last", async () => {
+    const { engine } = await startedEngine("week-of-play");
+    const { view } = await wholePanel(engine);
+    await openSection(view.container, "History");
+    const size = byText(view.container, "History size")?.closest(".sh-row");
+    const fold = size?.parentElement;
+    expect(fold?.classList.contains("sh-collapsible__content")).toBe(true);
+    expect(fold?.lastElementChild?.textContent).toMatch(/^Everything stays on this device\./);
+    await view.unmount();
+    await engine.dispose();
+  });
+
   it("writes a size in kilobytes, then megabytes with one decimal", () => {
     expect(sizeText(120, "en-US")).toBe("1 kB");
     expect(sizeText(312_400, "en-US")).toBe("312 kB");
