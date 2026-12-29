@@ -28,6 +28,17 @@ export type OverlayLayout = "compact" | "800p" | "1080p";
 /** Why the cards are not live: capture paused, or no signals available here. */
 export type Degraded = "paused" | "capture-unavailable" | null;
 
+/**
+ * How the panel is drawn, for the edition to choose; the other layouts are the same with it.
+ * @since 0.3.0
+ */
+export interface PanelLook {
+  /** The look's own background behind the cards and a header over them; the cards alone without. */
+  readonly filled?: boolean;
+  /** Takes more of the space, so less is left for what opens beside it. */
+  readonly wide?: boolean;
+}
+
 /** App id → its art candidates (the art state keeps image addresses only). */
 export type ArtByGame = Readonly<Record<number, GameArt>>;
 
@@ -64,6 +75,11 @@ export interface OverlayCardsProps {
   readonly art?: ArtByGame;
   /** What loaded and what did not, so a card starts from the address that worked. */
   readonly memory?: ArtMemory;
+  /**
+   * How the panel is drawn.
+   * @since 0.3.0
+   */
+  readonly panel?: PanelLook;
   /** Forces a layout, for previews. */
   readonly layout?: OverlayLayout;
   /** Why the cards are not live, when they are not. */
@@ -231,6 +247,23 @@ function cardsOf(props: OverlayCardsProps & { cards: readonly ContextCard[] }) {
   ));
 }
 
+function panelMarks(mode: CardMode, { filled, wide }: PanelLook = {}) {
+  if (mode !== "panel") return undefined;
+  return [filled && "filled", wide && "wide"].filter(Boolean).join(" ") || undefined;
+}
+
+// Over the game alone a header would hardly read, so only a panel with a background has one.
+function headerOf(props: OverlayCardsProps & { cards: readonly ContextCard[] }) {
+  if (!props.panel?.filled) return undefined;
+  const { t = viewsInEnglish } = props;
+  const first = props.cards[0];
+  const text =
+    first?.kind === "current"
+      ? t("overlay.panel.open", { name: gameName(first, t, props.names) })
+      : undefined;
+  return { name: t("overlay.quiet.title"), text };
+}
+
 function Arrangement(props: OverlayCardsProps & { cards: readonly ContextCard[]; quiet: boolean }) {
   const { result, cards, display = DEFAULT_DISPLAY, degraded = null, t = viewsInEnglish } = props;
   return (
@@ -240,6 +273,7 @@ function Arrangement(props: OverlayCardsProps & { cards: readonly ContextCard[];
       featured={cards[0]?.kind === "current"}
       dense={isDense(display, cards.length)}
       text={display.gridText}
+      header={headerOf(props)}
     >
       {props.quiet ? <Quiet text={quietText(result, degraded, t)} t={t} /> : cardsOf(props)}
     </ShCardArrangement>
@@ -262,6 +296,7 @@ export function OverlayCards(props: OverlayCardsProps) {
       data-ql-state={quiet ? "quiet" : "cards"}
       data-ql-appearance={display.appearance}
       data-ql-layout={props.layout}
+      data-ql-panel={panelMarks(display.mode, props.panel)}
       inert={!actions}
     >
       {space && (

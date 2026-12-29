@@ -48,12 +48,19 @@ const TOKENS = tokens(`
 --ql-lead-height:var(--sh-layer-featured-row);
 --ql-lead-grid-min:var(--sh-layer-featured-min);
 --ql-panel-width:var(--sh-layer-panel-width);
+--ql-panel-width-wide:clamp(min(100cqi,19em),78cqi,32.5em);
+--ql-panel-bg:var(--ql-surface-overlay);
+--ql-panel-bg-clean:var(--ql-surface);
+--ql-panel-card-bg:transparent;
 --ql-panel-line:var(--sh-layer-panel-line);
 --ql-panel-line-clean:1px solid var(--ql-border);
 --ql-panel-card-shadow:var(--sh-layer-panel-card-shadow);
 --ql-quiet-opacity:.72;
 --ql-quiet-why-size:var(--ql-fs-xs);
 `);
+
+// The cards of a native panel with its own background, set on it as the list's rows are.
+const PLAIN_ROWS = `${IN} .ql-layer[data-ql-appearance="native"][data-ql-panel~="filled"]`;
 
 /**
  * The arrangement's own stylesheet text, which `OverlayCardRoot` mounts beside the UI library's.
@@ -67,9 +74,15 @@ ${IN} .ql-layer{--sh-layer-media:var(--ql-icon);--sh-layer-media-list:var(--ql-i
 ${IN} .ql-layer{--sh-layer-panel-width:var(--ql-panel-width);--sh-layer-panel-line:var(--ql-panel-line);--sh-layer-panel-card-shadow:var(--ql-panel-card-shadow)}
 ${IN}.ql-root{height:100%}
 ${IN} .ql-layer{height:100%;contain:layout}
-${IN} .ql-layer[data-ql-appearance="clean"]{--ql-card-bg:var(--ql-card-bg-clean);--ql-layer-bg:var(--ql-layer-bg-clean);--ql-layer-pad:0;--ql-panel-line:var(--ql-panel-line-clean);--ql-text-shadow:var(--ql-list-text-shadow)}
+${IN} .ql-layer[data-ql-appearance="clean"]{--ql-card-bg:var(--ql-card-bg-clean);--ql-layer-bg:var(--ql-layer-bg-clean);--ql-layer-pad:0;--ql-panel-bg:var(--ql-panel-bg-clean);--ql-panel-line:var(--ql-panel-line-clean);--ql-text-shadow:var(--ql-list-text-shadow)}
 ${IN} .ql-layer[data-ql-appearance="clean"] .ql-card:not(.ql-card--current){--sh-layer-card-shadow:var(--ql-card-shadow-clean)}
 ${IN} .ql-card{border-radius:var(--ql-card-radius)}
+${IN} .ql-layer[data-ql-panel~="wide"]{--ql-panel-width:var(--ql-panel-width-wide)}
+${IN} .ql-layer[data-ql-panel~="filled"]{--sh-layer-panel-bg:var(--ql-panel-bg)}
+${PLAIN_ROWS}{--ql-card-bg:var(--ql-panel-card-bg);--ql-panel-card-shadow:var(--ql-card-shadow-clean);--ql-lead-bg:var(--ql-lead-bg-list)}
+${PLAIN_ROWS} .sh-card-arrangement__items{gap:0}
+${PLAIN_ROWS} .ql-card{border-radius:0}
+${PLAIN_ROWS} .ql-card+.ql-card{border-top:var(--ql-list-divider)}
 ${IN} .ql-card.sh-focusable:is(.sh-focus,.gpfocus,:focus-visible){transform:scale(var(--ql-card-focus-scale))}
 ${IN} .sh-layer-card__media>.ql-icon{border-radius:var(--ql-icon-radius)}
 ${IN} .sh-layer-card__media>.ql-icon--type{display:flex;align-items:center;justify-content:center;padding:calc(var(--sh-layer-media) * .18);background:var(--ql-type-bg);color:var(--ql-type-color)}

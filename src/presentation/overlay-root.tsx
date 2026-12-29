@@ -9,7 +9,7 @@ import type { PresentationKey } from "./catalogs";
 import type { Display } from "./display";
 import { useStore, useTranslator } from "./hooks";
 import type { GameNames } from "./names";
-import { type Degraded, OverlayCards, shownCards } from "./overlay-cards";
+import { type Degraded, OverlayCards, type PanelLook, shownCards } from "./overlay-cards";
 import { OVERLAY_CSS } from "./overlay-styles";
 import { QUICKLAYER_ID } from "./theme";
 
@@ -45,6 +45,11 @@ export interface OverlayCardRootProps {
   readonly actions?: CardActions;
   /** The way in the edition calls to move the focus to the cards. */
   readonly focus?: CardsFocus;
+  /**
+   * How the panel is drawn.
+   * @since 0.3.0
+   */
+  readonly panel?: PanelLook;
   /** The client's focus and menus, as the edition lends them. */
   readonly ui?: HostUiPort;
 }
@@ -173,6 +178,7 @@ function LiveCards(props: OverlayCardRootProps) {
         degraded={degraded}
         t={t}
         names={props.names}
+        panel={props.panel}
         actions={props.actions}
         focus={props.focus}
       />

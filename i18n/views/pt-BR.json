@@ -8,6 +8,7 @@
   "overlay.menu.play": "Jogar",
   "overlay.menu.resume": "Voltar ao jogo",
   "overlay.menu.hide": "Esconder dos cartões",
+  "overlay.panel.open": "{name} está aberto",
   "overlay.quiet.title": "QuickLayer",
   "overlay.quiet.paused": "A captura está pausada. Nada novo está sendo lembrado.",
   "overlay.quiet.capture-unavailable": "O registro das sessões de jogo ainda não está disponível neste sistema.",

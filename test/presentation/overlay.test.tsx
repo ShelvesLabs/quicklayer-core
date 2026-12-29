@@ -312,6 +312,48 @@ describe("overlay cards", () => {
     expect(lines(OVERLAY_CSS)).toContain("--ql-panel-line:var(--sh-layer-panel-line);");
   });
 
+  it("puts a header over the panel's cards only with a background", async () => {
+    const headerIn = async (props: Partial<Parameters<typeof OverlayCards>[0]>) => {
+      const view = await mount(
+        <OverlayCards result={five} display={options({ mode: "panel" })} {...props} />,
+      );
+      const header = view.container.querySelector(".sh-card-panel__header");
+      const parts = [...(header?.children ?? [])].map((part) => part.textContent);
+      await view.unmount();
+      return parts;
+    };
+    expect(await headerIn({})).toEqual([]);
+    expect(await headerIn({ panel: { wide: true } })).toEqual([]);
+    expect(await headerIn({ panel: { filled: true } })).toEqual(["QuickLayer", "G0 is open"]);
+    expect(await headerIn({ panel: { filled: true }, result: others(3) })).toEqual(["QuickLayer"]);
+    expect(await headerIn({ panel: { filled: true }, result: none })).toEqual(["QuickLayer"]);
+  });
+
+  it("marks how the panel is drawn on the layer, and nothing in the other layouts", async () => {
+    const drawn = async (mode: CardMode, panel?: { filled?: boolean; wide?: boolean }) => {
+      const view = await mount(
+        <OverlayCards result={five} display={options({ mode })} panel={panel} />,
+      );
+      const html = view.container.innerHTML;
+      const mark = view.container.querySelector(".ql-layer")?.getAttribute("data-ql-panel");
+      await view.unmount();
+      return { html, mark };
+    };
+    const both = { filled: true, wide: true };
+    expect((await drawn("panel")).mark).toBeNull();
+    expect((await drawn("panel", { filled: true })).mark).toBe("filled");
+    expect((await drawn("panel", both)).mark).toBe("filled wide");
+    for (const mode of ["stack", "list", "grid"] as const)
+      expect((await drawn(mode, both)).html).toBe((await drawn(mode)).html);
+  });
+
+  it("sets the native cards on a filled panel as the list's rows", () => {
+    const rows = `${SCOPE} .ql-layer[data-ql-appearance="native"][data-ql-panel~="filled"]`;
+    const own = lines(OVERLAY_CSS).filter((line) => line.startsWith(rows));
+    expect(own[0]).toContain("--ql-card-bg:var(--ql-panel-card-bg)");
+    expect(own.at(-1)).toContain("border-top:var(--ql-list-divider)");
+  });
+
   it("shows the quiet note alone in the panel", async () => {
     const view = await mount(<OverlayCards result={none} display={options({ mode: "panel" })} />);
     const cards = view.container.querySelectorAll(".sh-card-panel .ql-card");

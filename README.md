@@ -215,10 +215,12 @@ shows the tab and takes it away.
 `OverlayCardRoot` draws the cards on the UI library's card layer, filling the root the edition gives
 them, as a stack, a list, a grid or a panel. The panel is one column as tall as that root against
 the menu's side, so for it the root touches the menu and both bars; the cards that do not fit scroll
-after the focus. With `actions`, each card is a focus stop: A opens the game's detail, the options
-button offers the detail, the game's page, playing or going back to it, and hiding it from the
-cards; B, and Right from a card on the arrangement's right edge, call `onLeave`, and the other
-directions stay among the cards. The game's page and play are optional, and the menu leaves out the ones the edition
+after the focus. `panel` says how it is drawn: `filled` puts the look's background behind the cards
+and a header over them, and `wide` gives it more of the space. With `actions`, each card is a focus
+stop: A opens the game's detail, the options button offers the detail, the game's page, playing or
+going back to it, and hiding it from the cards; B, and Right from a card on the arrangement's right
+edge, call `onLeave`, and the other directions stay among the cards. The game's page and play are
+optional, and the menu leaves out the ones the edition
 does not bind. The edition calls `focusCards()` to bring the focus over. The game's name and the
 reason take one line each, and move to show the rest while the card has the focus; in a grid block
 a recent game's card has no heading, and its name and reason take up to two lines each. `StatsPage` opens
@@ -314,6 +316,10 @@ carry, so a theme can reach each part by its class.
 | `--ql-lead-height` | the height the grid keeps for the running game's card |
 | `--ql-lead-grid-min` | the grid's smallest width with the running game's card |
 | `--ql-panel-width` | the panel's width |
+| `--ql-panel-width-wide` | the panel's width when the edition asks for a wide one |
+| `--ql-panel-bg` | the native panel's background when the edition asks for one |
+| `--ql-panel-bg-clean` | that background in the clean look |
+| `--ql-panel-card-bg` | a card's background in the native panel that has its own: none |
 | `--ql-panel-line` | the line at the panel's edge: none |
 | `--ql-panel-line-clean` | that line in the clean look |
 | `--ql-panel-card-shadow` | a card's shadow in the native panel, and the running game's in both looks |
@@ -344,7 +350,7 @@ from the number of cards and that space; a theme changes the block through `--ql
 | Class | Is |
 |---|---|
 | `.ql-root` | the cards' root, the element with the plugin id |
-| `.ql-layer` | the element the cards fill, the root the edition gives them; its `data-ql-*` attributes carry the look, the layout and the state |
+| `.ql-layer` | the element the cards fill, the root the edition gives them; its `data-ql-*` attributes carry the look, the layout, how the panel is drawn and the state |
 | `.ql-slot` | the cards' arrangement, the layer's `.sh-card-arrangement` |
 | `.ql-card` | one card, the layer's `.sh-layer-card`, with its parts the layer's `.sh-layer-card__*` |
 | `.ql-card--icon` | a card with its art |

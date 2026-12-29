@@ -8,6 +8,7 @@
   "overlay.menu.play": "Play",
   "overlay.menu.resume": "Back to the game",
   "overlay.menu.hide": "Hide from the cards",
+  "overlay.panel.open": "{name} is open",
   "overlay.quiet.title": "QuickLayer",
   "overlay.quiet.paused": "Capture is paused. Nothing new is being remembered.",
   "overlay.quiet.capture-unavailable": "Play tracking is not available on this system yet.",
