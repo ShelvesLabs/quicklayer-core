@@ -260,7 +260,13 @@
       }
     },
     "panel.history.failed": "The change to the history could not be saved. What was saved before is still there; try again",
-    "overlay.panel.open": "{name} is open"
+    "overlay.panel.open": "{name} is open",
+    "overlay.play.today": "Today",
+    "overlay.play.week": "Week",
+    "overlay.play.device": "Device",
+    "overlay.play.sessions": "Sessions",
+    "overlay.play.last": "Last sessions",
+    "overlay.play.stats": "Open statistics"
   },
   "pt": {
     "explanation.duration.under-minute": "menos de um minuto",
@@ -521,7 +527,13 @@
       }
     },
     "panel.history.failed": "Não foi possível salvar a mudança no histórico. O que já estava salvo continua lá; tente de novo",
-    "overlay.panel.open": "{name} está aberto"
+    "overlay.panel.open": "{name} está aberto",
+    "overlay.play.today": "Hoje",
+    "overlay.play.week": "Semana",
+    "overlay.play.device": "Aparelho",
+    "overlay.play.sessions": "Sessões",
+    "overlay.play.last": "Últimas sessões",
+    "overlay.play.stats": "Abrir estatísticas"
   },
   "settings": {
     "sections": [

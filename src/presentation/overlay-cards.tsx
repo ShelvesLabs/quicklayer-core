@@ -1,9 +1,15 @@
 // The cards in the mode's layout, or one quiet note, on the UI library's card layer. The running
 // game's card leads the others: wider in the stack, taller in the panel, a row of its own above the
 // grid, a larger first line in the list. Without actions they are inert, as in a preview; with them
-// each card is a focus stop, and Right or B take the focus back.
+// each card is a focus stop, and Right or B take the focus back. In the panel a card opens the
+// game's play in a column beside it.
 import { elementSpace, type ShColumnSpace } from "@shelveslabs/ui";
-import { ShCardArrangement, ShCardLayer, ShLayerCard } from "@shelveslabs/ui/card-layer";
+import {
+  ShCardArrangement,
+  ShCardLayer,
+  ShLayerCard,
+  ShLayerFlyout,
+} from "@shelveslabs/ui/card-layer";
 import { useCallback, useState } from "react";
 import { type ContextCard, explain, type RankResult, type Translate } from "../index";
 import type { ArtMemory, GameArt } from "./art";
@@ -19,6 +25,7 @@ import {
   isDense,
   type Picture,
 } from "./display";
+import { type GamePlay, GamePlayView } from "./game-play";
 import { type GameNames, gameName } from "./names";
 import { TypeIcon } from "./overlay-icons";
 
@@ -92,6 +99,17 @@ export interface OverlayCardsProps {
   readonly actions?: CardActions;
   /** The way in to the first card. */
   readonly focus?: CardsFocus;
+  /**
+   * A game's play, read while the panel shows it beside a card; without it a card of the panel
+   * opens the game's detail, as in the other layouts.
+   * @since 0.3.0
+   */
+  readonly play?: (appId: number) => GamePlay;
+  /**
+   * The language the dates of that play are written in; English when left out.
+   * @since 0.3.0
+   */
+  readonly tag?: string;
 }
 
 interface IconProps {
@@ -139,6 +157,8 @@ interface CardProps {
   readonly t: Translate<PresentationKey>;
   readonly names?: GameNames;
   readonly actions?: CardActions;
+  /** What A does in place of opening the game's detail. */
+  readonly onOpen?: (card: ContextCard) => void;
 }
 
 // A on the card opens the game's detail; the options button offers the rest.
@@ -146,7 +166,7 @@ function stopOf(props: CardProps, name: string) {
   const { card, actions, t } = props;
   if (!actions) return {};
   return {
-    onActivate: () => actions.openDetail(card.appId),
+    onActivate: () => (props.onOpen ? props.onOpen(card) : actions.openDetail(card.appId)),
     menu: menuActions(card, actions, t),
     menuTitle: name,
     optionsLabel: t("overlay.card.options"),
@@ -176,6 +196,7 @@ function Card(props: CardProps) {
       name={name}
       detail={explain(card.evidence, card.place, t)}
       media={mediaOf(props)}
+      cardId={String(card.appId)}
       {...stopOf(props, name)}
     />
   );
@@ -226,8 +247,14 @@ function useRootSpace() {
 // Right leaves a card on the arrangement's right edge, toward the Quick Access menu.
 const BACK = ["right"] as const;
 
+interface ShownCards extends OverlayCardsProps {
+  readonly cards: readonly ContextCard[];
+  readonly quiet: boolean;
+  readonly onOpen?: (card: ContextCard) => void;
+}
+
 // The arrangement places its children, so the cards are its children themselves.
-function cardsOf(props: OverlayCardsProps & { cards: readonly ContextCard[] }) {
+function cardsOf(props: ShownCards) {
   const { display = DEFAULT_DISPLAY, art = NO_ART, t = viewsInEnglish } = props;
   const grid = display.mode === "grid";
   const kind = ART_OF[display[PICTURE_IN[display.mode]]];
@@ -236,6 +263,7 @@ function cardsOf(props: OverlayCardsProps & { cards: readonly ContextCard[] }) {
       key={card.appId}
       card={card}
       actions={props.actions}
+      onOpen={props.onOpen}
       icons={display.icons}
       grid={grid}
       kind={kind}
@@ -253,7 +281,7 @@ function panelMarks(mode: CardMode, { filled, wide }: PanelLook = {}) {
 }
 
 // Over the game alone a header would hardly read, so only a panel with a background has one.
-function headerOf(props: OverlayCardsProps & { cards: readonly ContextCard[] }) {
+function headerOf(props: ShownCards) {
   if (!props.panel?.filled) return undefined;
   const { t = viewsInEnglish } = props;
   const first = props.cards[0];
@@ -264,7 +292,7 @@ function headerOf(props: OverlayCardsProps & { cards: readonly ContextCard[] }) 
   return { name: t("overlay.quiet.title"), text };
 }
 
-function Arrangement(props: OverlayCardsProps & { cards: readonly ContextCard[]; quiet: boolean }) {
+function Arrangement(props: ShownCards) {
   const { result, cards, display = DEFAULT_DISPLAY, degraded = null, t = viewsInEnglish } = props;
   return (
     <ShCardArrangement
@@ -280,6 +308,71 @@ function Arrangement(props: OverlayCardsProps & { cards: readonly ContextCard[];
   );
 }
 
+interface OpenPlayProps extends ShownCards {
+  readonly open: ContextCard | null;
+  readonly play: (appId: number) => GamePlay;
+  readonly actions: CardActions;
+  readonly onClose: () => void;
+}
+
+function OpenPlay(props: OpenPlayProps & { readonly open: ContextCard }) {
+  const {
+    open,
+    art = NO_ART,
+    display = DEFAULT_DISPLAY,
+    tag = "en-US",
+    t = viewsInEnglish,
+  } = props;
+  const { appId } = open;
+  return (
+    <GamePlayView
+      appId={appId}
+      name={gameName(open, t, props.names)}
+      reason={explain(open.evidence, open.place, t)}
+      candidates={(display.icons && art[appId]?.header) || NONE}
+      memory={props.memory}
+      play={props.play(appId)}
+      tag={tag}
+      t={t}
+      onOpenStats={() => props.actions.openDetail(appId)}
+    />
+  );
+}
+
+// It stays mounted while closed, so the column can move out.
+function PlayColumn({ open, ...props }: OpenPlayProps) {
+  const name = open ? gameName(open, props.t ?? viewsInEnglish, props.names) : "";
+  return (
+    <ShLayerFlyout card={open && String(open.appId)} label={name} onClose={props.onClose}>
+      {open && <OpenPlay {...props} open={open} />}
+    </ShLayerFlyout>
+  );
+}
+
+// The game keeps the column until the user closes it, also once its card has left the ranking.
+function PanelCards(props: ShownCards) {
+  const { actions, play } = props;
+  const [opened, setOpened] = useState<ContextCard | null>(null);
+  // The quiet note has no card to go back to.
+  if (props.quiet && opened) setOpened(null);
+  if (!actions || !play) return <Arrangement {...props} />;
+  const open = props.cards.find((card) => card.appId === opened?.appId) ?? opened;
+  return (
+    <>
+      <Arrangement {...props} onOpen={setOpened} />
+      <PlayColumn
+        {...props}
+        actions={actions}
+        play={play}
+        open={open}
+        onClose={() => setOpened(null)}
+      />
+    </>
+  );
+}
+
+const cardsIn = (mode: CardMode) => (mode === "panel" ? PanelCards : Arrangement);
+
 /**
  * The cards as one arrangement: a stack, a list, a grid or a panel, with a quiet line when there is
  * nothing to show.
@@ -289,6 +382,7 @@ export function OverlayCards(props: OverlayCardsProps) {
   const quiet = isQuiet(props.result, props.degraded ?? null);
   const cards = quiet ? [] : shownCards(props.result, display);
   const { root, space } = useRootSpace();
+  const Cards = cardsIn(display.mode);
   return (
     <div
       ref={root}
@@ -307,7 +401,7 @@ export function OverlayCards(props: OverlayCardsProps) {
           onBack={actions && (() => actions.onLeave())}
           entry={props.focus}
         >
-          <Arrangement {...props} cards={cards} quiet={quiet} />
+          <Cards {...props} cards={cards} quiet={quiet} />
         </ShCardLayer>
       )}
     </div>

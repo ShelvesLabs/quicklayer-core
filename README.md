@@ -219,7 +219,9 @@ after the focus. `panel` says how it is drawn: `filled` puts the look's backgrou
 and a header over them, and `wide` gives it more of the space. With `actions`, each card is a focus
 stop: A opens the game's detail, the options button offers the detail, the game's page, playing or
 going back to it, and hiding it from the cards; B, and Right from a card on the arrangement's right
-edge, call `onLeave`, and the other directions stay among the cards. The game's page and play are
+edge, call `onLeave`, and the other directions stay among the cards. In the panel, A opens a column
+beside the cards instead, with the game's play today, this week and on this device, its last
+sessions and the way to its detail; B, or Right, goes back to the card. The game's page and play are
 optional, and the menu leaves out the ones the edition
 does not bind. The edition calls `focusCards()` to bring the focus over. The game's name and the
 reason take one line each, and move to show the rest while the card has the focus; in a grid block
@@ -323,6 +325,8 @@ carry, so a theme can reach each part by its class.
 | `--ql-panel-line` | the line at the panel's edge: none |
 | `--ql-panel-line-clean` | that line in the clean look |
 | `--ql-panel-card-shadow` | a card's shadow in the native panel, and the running game's in both looks |
+| `--ql-play-banner-ratio` | the shape of the game's banner in the column beside the panel |
+| `--ql-play-head` | how much of the name and the banner over that column's first line shows with it |
 | `--ql-quiet-opacity` | the quiet line's opacity |
 | `--ql-quiet-why-size` | the quiet line's text size |
 | `--ql-game-art-size` | a game's picture beside its name in the statistics |
@@ -362,6 +366,8 @@ from the number of cards and that space; a theme changes the block through `--ql
 | `.ql-icon--type` | the type icon shown without art |
 | `.ql-icon--capsule` | the tall cover art |
 | `.ql-icon--header` | the wide header art |
+| `.ql-play-banner` | the game's banner in the column beside the panel, the layer's `.sh-layer-flyout` |
+| `.ql-play-totals` | that column's lines of play time and sessions |
 | `.ql-playing` | the running game's card in the panel |
 | `.ql-title-row` | the panel's title, from `PanelTitle` |
 | `.ql-title-row__name` | the product's name in it |

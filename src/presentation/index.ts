@@ -11,6 +11,7 @@ export * from "./display";
 export * from "./en-us";
 export * from "./files";
 export * from "./game-detail";
+export type { GamePlay, LastSession } from "./game-play";
 export * from "./hidden-games";
 export * from "./hooks";
 export * from "./names";

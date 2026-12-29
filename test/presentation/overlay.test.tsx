@@ -580,7 +580,7 @@ describe("the cards root", () => {
     // Throws until the failure is reported, the first time; for good the second.
     let broken = true;
     const flaky = {
-      state: engine.state,
+      ...engine,
       rankNow: () => {
         if (broken) throw new Error("drawing failed");
         return engine.rankNow();
@@ -619,7 +619,7 @@ describe("the cards root", () => {
     const { engine, art, display } = await rootOver("week-of-play");
     let failing = true;
     const flaky = {
-      state: engine.state,
+      ...engine,
       rankNow: () => {
         if (failing) throw new Error("drawing failed");
         return engine.rankNow();

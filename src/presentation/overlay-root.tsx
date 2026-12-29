@@ -7,14 +7,16 @@ import type { Art, ArtMemory } from "./art";
 import type { CardActions, CardsFocus } from "./card-actions";
 import type { PresentationKey } from "./catalogs";
 import type { Display } from "./display";
+import { type GamePlayEngine, gamePlay } from "./game-play";
 import { useStore, useTranslator } from "./hooks";
 import type { GameNames } from "./names";
 import { type Degraded, OverlayCards, type PanelLook, shownCards } from "./overlay-cards";
 import { OVERLAY_CSS } from "./overlay-styles";
 import { QUICKLAYER_ID } from "./theme";
 
-/** What the arrangement needs from the engine: its read model and the cached ranking. */
-export type OverlayEngine = Pick<Engine, "state" | "rankNow">;
+/** What the arrangement needs from the engine: its read model, the cached ranking and, for the
+ *  panel, a game's play. */
+export type OverlayEngine = Pick<Engine, "state" | "rankNow"> & GamePlayEngine;
 /** What the arrangement needs from the display: its state. */
 export type OverlayDisplay = Pick<Display, "state">;
 /** What it needs from the art: the known art, the call that reads more and the end of a drawing. */
@@ -151,6 +153,7 @@ function LiveCards(props: OverlayCardRootProps) {
   const display = useStore(props.display.state).options;
   const known = useStore(art.state).art;
   const t = useTranslator(props.i18n);
+  const { tag } = useStore(props.i18n.state);
   const wanted = display.icons ? shownCards(result, display).map((card) => card.appId) : [];
   const key = JSON.stringify(wanted);
   useEffect(() => {
@@ -181,6 +184,8 @@ function LiveCards(props: OverlayCardRootProps) {
         panel={props.panel}
         actions={props.actions}
         focus={props.focus}
+        play={(appId) => gamePlay(props.engine, appId)}
+        tag={tag}
       />
     </ShProvider>
   );

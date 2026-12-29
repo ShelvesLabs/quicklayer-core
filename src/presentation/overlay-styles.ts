@@ -55,6 +55,8 @@ const TOKENS = tokens(`
 --ql-panel-line:var(--sh-layer-panel-line);
 --ql-panel-line-clean:1px solid var(--ql-border);
 --ql-panel-card-shadow:var(--sh-layer-panel-card-shadow);
+--ql-play-banner-ratio:460/215;
+--ql-play-head:20em;
 --ql-quiet-opacity:.72;
 --ql-quiet-why-size:var(--ql-fs-xs);
 `);
@@ -92,6 +94,9 @@ ${IN} .sh-layer-card__media>.ql-icon--header{width:calc(var(--sh-layer-media) * 
 ${IN} .ql-slot[data-sh-arrange="list"]{--sh-layer-featured-bg:var(--ql-lead-bg-list)}
 ${IN} .ql-slot[data-sh-arrange="grid"] .sh-layer-card__text{align-self:stretch}
 ${IN} .ql-slot[data-sh-arrange="grid"] :is(.sh-layer-card__name,.sh-layer-card__detail){display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal;overflow-wrap:anywhere}
+${IN} .ql-play-banner{display:block;width:calc(100% - 2 * var(--ql-pad-x));margin:0 var(--ql-pad-x);aspect-ratio:var(--ql-play-banner-ratio);border-radius:var(--ql-icon-radius);object-fit:cover}
+${IN} .ql-play-banner[hidden]{display:none}
+${IN} .ql-play-totals>.sh-row:first-child{scroll-margin-top:var(--ql-play-head)}
 ${IN} .ql-quiet{opacity:var(--ql-quiet-opacity)}
 ${IN} .ql-quiet .sh-layer-card__name{white-space:normal;font-size:var(--ql-quiet-why-size);font-weight:normal;color:var(--ql-why-color)}
 ${IN} .ql-layer[data-ql-state="quiet"] :is([data-sh-arrange="list"],[data-sh-arrange="grid"]) .ql-quiet{width:var(--ql-quiet-width);max-width:100%}
