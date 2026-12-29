@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { CardType, ContextCard } from "../../src/index";
 import {
   type ArtSource,
+  CARD_MODES,
   type CardActions,
   type CardMode,
   createArt,
@@ -118,10 +119,11 @@ describe("overlay cards", () => {
     expect(quietText({ ...none, empty: "thin-evidence" }, null)).toMatch(/Not enough play/);
   });
 
-  it("lays the cards out by mode: the stack, the list and every grid size", async () => {
+  it("lays the cards out by mode: the stack, the list, the panel and every grid size", async () => {
     const flat = { text: null, cards: 5, rows: null, lead: true };
     expect(await layout(options({ mode: "stack" }))).toEqual({ mode: "stack", ...flat });
     expect(await layout(options({ mode: "list" }))).toEqual({ mode: "list", ...flat });
+    expect(await layout(options({ mode: "panel" }))).toEqual({ mode: "panel", ...flat });
     const sizes: GridSize[] = [2, 3, 4, 6];
     const grids = sizes.flatMap((gridSize) =>
       (["beside", "below"] as const).map((gridText) => ({ gridSize, gridText })),
@@ -153,7 +155,7 @@ describe("overlay cards", () => {
       "resume",
       "achievement",
     ]);
-    for (const mode of ["stack", "list", "grid"] as const)
+    for (const mode of CARD_MODES)
       expect(await iconsOf(options({ mode, icons: false }), art)).toEqual([]);
   });
 
@@ -171,6 +173,9 @@ describe("overlay cards", () => {
     expect(await third({ mode: "stack", listPicture: "cover" })).toBe("/3/icon.jpg");
     expect(await third({ mode: "list", picture: "cover" })).toBe("/3/icon.jpg");
     expect(await third({ mode: "list", gridPicture: "banner" })).toBe("/3/icon.jpg");
+    expect(await third({ mode: "panel", panelPicture: "cover" })).toBe("/3/cover.jpg");
+    expect(await third({ mode: "panel", picture: "cover" })).toBe("/3/icon.jpg");
+    expect(await third({ mode: "stack", panelPicture: "cover" })).toBe("/3/icon.jpg");
     expect(await third({ mode: "stack", picture: "kind" })).toBe("streak");
     expect(await third({ mode: "grid", gridSize: 6, gridPicture: "kind" })).toBe("streak");
   });
@@ -210,8 +215,8 @@ describe("overlay cards", () => {
     }
   });
 
-  it("makes four to six cards dense in the stack and the list, never fewer", async () => {
-    const cases = (["stack", "list"] as const).flatMap((mode) =>
+  it("makes four to six cards dense everywhere but in the grid, never fewer", async () => {
+    const cases = (["stack", "list", "panel"] as const).flatMap((mode) =>
       [1, 2, 3, 4, 5, 6].map((n) => ({ mode, n })),
     );
     for (const { mode, n } of cases) expect(await denseOf(mode, n)).toBe(n >= 4);
@@ -232,7 +237,7 @@ describe("overlay cards", () => {
       null,
       null,
     ]);
-    for (const mode of ["stack", "list"] as const)
+    for (const mode of ["stack", "list", "panel"] as const)
       expect(await titlesIn(options({ mode }))).toEqual([
         "Current session",
         "Recently",
@@ -258,7 +263,14 @@ describe("overlay cards", () => {
   });
 
   it("takes the cards' widths from the library's card layer", () => {
-    const widths = ["stack-width", "list-width", "lead-width", "block-max", "lead-grid-min"];
+    const widths = [
+      "stack-width",
+      "list-width",
+      "lead-width",
+      "block-max",
+      "lead-grid-min",
+      "panel-width",
+    ];
     for (const name of widths) {
       const token = lines(OVERLAY_CSS).find((line) => line.startsWith(`--ql-${name}:`));
       expect(token).toMatch(/^--ql-[\w-]+:var\(--sh-layer-[\w-]+\);$/);
@@ -294,6 +306,20 @@ describe("overlay cards", () => {
     expect(OVERLAY_CSS).not.toMatch(/inset/);
   });
 
+  it("draws a line at the panel's edge in the clean look alone", () => {
+    const clean = lines(OVERLAY_CSS).find((line) => line.includes('[data-ql-appearance="clean"]{'));
+    expect(clean).toContain("--ql-panel-line:var(--ql-panel-line-clean)");
+    expect(lines(OVERLAY_CSS)).toContain("--ql-panel-line:var(--sh-layer-panel-line);");
+  });
+
+  it("shows the quiet note alone in the panel", async () => {
+    const view = await mount(<OverlayCards result={none} display={options({ mode: "panel" })} />);
+    const cards = view.container.querySelectorAll(".sh-card-panel .ql-card");
+    expect(cards).toHaveLength(1);
+    expect(cards[0]?.classList.contains("ql-quiet")).toBe(true);
+    await view.unmount();
+  });
+
   it("sets a game's name and the reason on one line each, to move while the card has the focus", async () => {
     const view = await mount(<OverlayCards result={ranked(1)} />);
     const card = view.container.querySelector(".ql-card");
@@ -314,7 +340,7 @@ describe("overlay cards", () => {
   });
 
   it("leads with the running game's card in every mode", async () => {
-    for (const mode of ["stack", "list", "grid"] as const) {
+    for (const mode of CARD_MODES) {
       const view = await mount(
         <OverlayCards result={five} display={options({ mode, gridSize: 6 })} />,
       );
@@ -332,7 +358,7 @@ describe("overlay cards", () => {
     );
     expect(gridOf(view.container)).toEqual({ cards: 4, columns: 2, rows: 2 });
     await view.unmount();
-    for (const mode of ["stack", "list", "grid"] as const) {
+    for (const mode of CARD_MODES) {
       const plain = await mount(<OverlayCards result={others(3)} display={options({ mode })} />);
       expect(plain.container.querySelector("[data-sh-featured]")).toBeNull();
       await plain.unmount();
@@ -654,7 +680,7 @@ const key = (el: Element | null | undefined, k: string) =>
 
 describe("the cards that take the focus", () => {
   it("make every card one stop in each mode, the running game's included", async () => {
-    for (const mode of ["stack", "list", "grid"] as const) {
+    for (const mode of CARD_MODES) {
       const { actions } = recordedActions();
       const view = await focusable(
         <OverlayCards result={five} display={options({ mode, gridSize: 6 })} actions={actions} />,

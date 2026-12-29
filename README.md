@@ -213,10 +213,12 @@ edition when the user's switch (`OWN_TAB_SWITCH`) asks for that tab and when it 
 shows the tab and takes it away.
 
 `OverlayCardRoot` draws the cards on the UI library's card layer, filling the root the edition gives
-them. With `actions`, each card is a focus stop: A opens the game's detail, the options button
-offers the detail, the game's page, playing or going back to it, and hiding it from the cards; B,
-and Right from a card on the arrangement's right edge, call `onLeave`, and the other directions stay
-among the cards. The game's page and play are optional, and the menu leaves out the ones the edition
+them, as a stack, a list, a grid or a panel. The panel is one column as tall as that root against
+the menu's side, so for it the root touches the menu and both bars; the cards that do not fit scroll
+after the focus. With `actions`, each card is a focus stop: A opens the game's detail, the options
+button offers the detail, the game's page, playing or going back to it, and hiding it from the
+cards; B, and Right from a card on the arrangement's right edge, call `onLeave`, and the other
+directions stay among the cards. The game's page and play are optional, and the menu leaves out the ones the edition
 does not bind. The edition calls `focusCards()` to bring the focus over. The game's name and the
 reason take one line each, and move to show the rest while the card has the focus; in a grid block
 a recent game's card has no heading, and its name and reason take up to two lines each. `StatsPage` opens
@@ -311,6 +313,10 @@ carry, so a theme can reach each part by its class.
 | `--ql-lead-width` | the running game's card width in the stack |
 | `--ql-lead-height` | the height the grid keeps for the running game's card |
 | `--ql-lead-grid-min` | the grid's smallest width with the running game's card |
+| `--ql-panel-width` | the panel's width |
+| `--ql-panel-line` | the line at the panel's edge: none |
+| `--ql-panel-line-clean` | that line in the clean look |
+| `--ql-panel-card-shadow` | a card's shadow in the native panel, and the running game's in both looks |
 | `--ql-quiet-opacity` | the quiet line's opacity |
 | `--ql-quiet-why-size` | the quiet line's text size |
 | `--ql-game-art-size` | a game's picture beside its name in the statistics |

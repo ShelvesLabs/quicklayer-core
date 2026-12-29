@@ -1,9 +1,9 @@
-// The cards are the UI library's card layer, which lays out the stack, the list and the grid and
-// sizes them by the space the edition gives. QuickLayer sets the layer's tokens from its own, so a
-// theme reaches the cards through --ql-*, and adds what is its own: the clean look, the type icon,
-// the art's shapes and the quiet note, whose text may take more than one line. In a grid block the
-// name and the reason take up to two lines each, as wide as the block, and the list draws the
-// running game's row on the list's own background.
+// The cards are the UI library's card layer, which lays out the stack, the list, the grid and the
+// panel and sizes them by the space the edition gives. QuickLayer sets the layer's tokens from its
+// own, so a theme reaches the cards through --ql-*, and adds what is its own: the clean look, the
+// type icon, the art's shapes and the quiet note, whose text may take more than one line. In a grid
+// block the name and the reason take up to two lines each, as wide as the block, and the list draws
+// the running game's row on the list's own background.
 import { IN, tokens } from "./theme";
 
 const TOKENS = tokens(`
@@ -47,6 +47,10 @@ const TOKENS = tokens(`
 --ql-lead-width:var(--sh-layer-featured-width);
 --ql-lead-height:var(--sh-layer-featured-row);
 --ql-lead-grid-min:var(--sh-layer-featured-min);
+--ql-panel-width:var(--sh-layer-panel-width);
+--ql-panel-line:var(--sh-layer-panel-line);
+--ql-panel-line-clean:1px solid var(--ql-border);
+--ql-panel-card-shadow:var(--sh-layer-panel-card-shadow);
 --ql-quiet-opacity:.72;
 --ql-quiet-why-size:var(--ql-fs-xs);
 `);
@@ -60,9 +64,10 @@ ${IN} .ql-layer{--sh-layer-gap:var(--ql-gap);--sh-layer-cards-gap:var(--ql-items
 ${IN} .ql-layer{--sh-layer-card-bg:var(--ql-card-bg);--sh-layer-card-pad:var(--ql-card-pad);--sh-layer-card-shadow:var(--ql-card-shadow);--sh-layer-list-bg:var(--ql-layer-bg);--sh-layer-list-pad:var(--ql-layer-pad);--sh-layer-list-divider:var(--ql-list-divider);--sh-layer-text-shadow:var(--ql-text-shadow,none)}
 ${IN} .ql-layer{--sh-layer-name:var(--ql-name-color);--sh-layer-detail:var(--ql-why-color);--sh-layer-accent:var(--ql-lead-accent);--sh-layer-featured-bg:var(--ql-lead-bg)}
 ${IN} .ql-layer{--sh-layer-media:var(--ql-icon);--sh-layer-media-list:var(--ql-icon-list);--sh-layer-media-dense:var(--ql-icon-dense);--sh-layer-media-list-dense:var(--ql-icon-list-dense);--sh-layer-media-below:var(--ql-icon-below);--sh-layer-media-beside:var(--ql-icon-beside);--sh-layer-media-featured:var(--ql-lead-icon);--sh-layer-media-featured-grid:var(--ql-lead-icon-grid)}
+${IN} .ql-layer{--sh-layer-panel-width:var(--ql-panel-width);--sh-layer-panel-line:var(--ql-panel-line);--sh-layer-panel-card-shadow:var(--ql-panel-card-shadow)}
 ${IN}.ql-root{height:100%}
 ${IN} .ql-layer{height:100%;contain:layout}
-${IN} .ql-layer[data-ql-appearance="clean"]{--ql-card-bg:var(--ql-card-bg-clean);--ql-layer-bg:var(--ql-layer-bg-clean);--ql-layer-pad:0;--ql-text-shadow:var(--ql-list-text-shadow)}
+${IN} .ql-layer[data-ql-appearance="clean"]{--ql-card-bg:var(--ql-card-bg-clean);--ql-layer-bg:var(--ql-layer-bg-clean);--ql-layer-pad:0;--ql-panel-line:var(--ql-panel-line-clean);--ql-text-shadow:var(--ql-list-text-shadow)}
 ${IN} .ql-layer[data-ql-appearance="clean"] .ql-card:not(.ql-card--current){--sh-layer-card-shadow:var(--ql-card-shadow-clean)}
 ${IN} .ql-card{border-radius:var(--ql-card-radius)}
 ${IN} .ql-card.sh-focusable:is(.sh-focus,.gpfocus,:focus-visible){transform:scale(var(--ql-card-focus-scale))}

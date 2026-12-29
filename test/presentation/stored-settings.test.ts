@@ -140,15 +140,18 @@ describe("the stored settings", () => {
 });
 
 describe("the settings an edition on 0.2.3 saved", () => {
+  // The panel's picture came later: it starts from its default.
+  const now = { ...saved, panelPicture: "icon" };
+
   it("read as they were saved", async () => {
     const { port } = await loaded(holding(saved));
-    expect(port.get()).toEqual(saved);
+    expect(port.get()).toEqual(now);
   });
 
-  it("are saved again with the same fields", async () => {
+  it("are saved again with the same values", async () => {
     const { kv, port } = await loaded(holding(saved));
     port.set("gridSize", 2);
-    expect(await kv.get(SETTINGS_KEY)).toEqual({ ...saved, gridSize: 2 });
+    expect(await kv.get(SETTINGS_KEY)).toEqual({ ...now, gridSize: 2 });
   });
 
   it("read a field that holds what it cannot take as its default", async () => {
@@ -156,7 +159,7 @@ describe("the settings an edition on 0.2.3 saved", () => {
       holding({ ...saved, cardMode: "pile", minSessionMinutes: 99, showIcons: "no" }),
     );
     expect(port.get()).toEqual({
-      ...saved,
+      ...now,
       cardMode: "stack",
       minSessionMinutes: 5,
       showIcons: true,
@@ -165,8 +168,8 @@ describe("the settings an edition on 0.2.3 saved", () => {
 
   it("read a missing field as its default, and save it with the others", async () => {
     const { kv, port } = await loaded(holding(without(saved, "noticeBatteryLevel", "ownTab")));
-    expect(port.get()).toEqual({ ...saved, noticeBatteryLevel: 20, ownTab: false });
+    expect(port.get()).toEqual({ ...now, noticeBatteryLevel: 20, ownTab: false });
     port.set("ownTab", true);
-    expect(await kv.get(SETTINGS_KEY)).toEqual(saved);
+    expect(await kv.get(SETTINGS_KEY)).toEqual(now);
   });
 });

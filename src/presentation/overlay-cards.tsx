@@ -1,7 +1,7 @@
 // The cards in the mode's layout, or one quiet note, on the UI library's card layer. The running
-// game's card leads the others: wider in the stack, a row of its own above the grid, a larger first
-// line in the list. Without actions they are inert, as in a preview; with them each card is a focus
-// stop, and Right or B take the focus back.
+// game's card leads the others: wider in the stack, taller in the panel, a row of its own above the
+// grid, a larger first line in the list. Without actions they are inert, as in a preview; with them
+// each card is a focus stop, and Right or B take the focus back.
 import { elementSpace, type ShColumnSpace } from "@shelveslabs/ui";
 import { ShCardArrangement, ShCardLayer, ShLayerCard } from "@shelveslabs/ui/card-layer";
 import { useCallback, useState } from "react";
@@ -11,7 +11,14 @@ import { chainKey, useArtChain } from "./art-chain";
 import type { CardActions, CardsFocus } from "./card-actions";
 import { menuActions } from "./card-menu";
 import { type PresentationKey, viewsInEnglish } from "./catalogs";
-import { capacity, DEFAULT_DISPLAY, type DisplayOptions, isDense, type Picture } from "./display";
+import {
+  type CardMode,
+  capacity,
+  DEFAULT_DISPLAY,
+  type DisplayOptions,
+  isDense,
+  type Picture,
+} from "./display";
 import { type GameNames, gameName } from "./names";
 import { TypeIcon } from "./overlay-icons";
 
@@ -38,6 +45,14 @@ const ART_OF: Readonly<Record<Picture, ArtKind>> = {
   banner: "header",
   kind: null,
 };
+
+// The option that holds each layout's picture.
+const PICTURE_IN = {
+  stack: "picture",
+  list: "listPicture",
+  grid: "gridPicture",
+  panel: "panelPicture",
+} as const satisfies Record<CardMode, keyof DisplayOptions>;
 
 /** What the cards draw from. */
 export interface OverlayCardsProps {
@@ -199,8 +214,7 @@ const BACK = ["right"] as const;
 function cardsOf(props: OverlayCardsProps & { cards: readonly ContextCard[] }) {
   const { display = DEFAULT_DISPLAY, art = NO_ART, t = viewsInEnglish } = props;
   const grid = display.mode === "grid";
-  const picture = { stack: display.picture, list: display.listPicture, grid: display.gridPicture };
-  const kind = ART_OF[picture[display.mode]];
+  const kind = ART_OF[display[PICTURE_IN[display.mode]]];
   return props.cards.map((card) => (
     <Card
       key={card.appId}
@@ -233,7 +247,8 @@ function Arrangement(props: OverlayCardsProps & { cards: readonly ContextCard[];
 }
 
 /**
- * The cards as one arrangement: a stack, a list or a grid, with a quiet line when there is nothing to show.
+ * The cards as one arrangement: a stack, a list, a grid or a panel, with a quiet line when there is
+ * nothing to show.
  */
 export function OverlayCards(props: OverlayCardsProps) {
   const { display = DEFAULT_DISPLAY, actions, t = viewsInEnglish } = props;

@@ -169,10 +169,8 @@ export const SETTINGS_DECLARATION: ShSettingsDeclaration = {
             "pt-BR": "Disposição",
           },
           description: {
-            "en-US":
-              "How the cards sit left of the menu: stacked in a block beside it, or a list or a grid across the whole area",
-            "pt-BR":
-              "Como os cartões ficam à esquerda do menu: empilhados num bloco ao lado dele, ou em lista ou grade na área inteira",
+            "en-US": "How the cards sit left of the menu",
+            "pt-BR": "Como os cartões ficam à esquerda do menu",
           },
           default: "stack",
           shownWhen: CARDS_ON,
@@ -196,6 +194,13 @@ export const SETTINGS_DECLARATION: ShSettingsDeclaration = {
               label: {
                 "en-US": "Centered grid",
                 "pt-BR": "Grade centralizada",
+              },
+            },
+            {
+              value: "panel",
+              label: {
+                "en-US": "Panel beside the menu",
+                "pt-BR": "Painel ao lado do menu",
               },
             },
           ],
@@ -345,6 +350,21 @@ export const SETTINGS_DECLARATION: ShSettingsDeclaration = {
           default: "cover",
           shownWhen: [...ICONS_ON, { field: "cardMode", is: ["grid"] }],
           options: [GAME_COVER, GAME_BANNER, GAME_ICON, KIND_ICON],
+        },
+        {
+          id: "panelPicture",
+          type: "select",
+          label: {
+            "en-US": "Picture in the panel",
+            "pt-BR": "Imagem no painel",
+          },
+          description: {
+            "en-US": "Which of the game's pictures each card shows",
+            "pt-BR": "Qual imagem do jogo cada cartão mostra",
+          },
+          default: "icon",
+          shownWhen: [...ICONS_ON, { field: "cardMode", is: ["panel"] }],
+          options: [GAME_ICON, GAME_COVER, KIND_ICON],
         },
         {
           id: "showCurrentSession",

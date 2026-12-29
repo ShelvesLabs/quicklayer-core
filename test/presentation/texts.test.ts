@@ -45,14 +45,15 @@ describe("the views' texts", () => {
   it("declare the settings as recorded, each in both languages", () => {
     expect(SETTINGS_DECLARATION).toEqual(recorded.settings);
     expect(DEFAULT_SETTINGS).toEqual({
-      showCards: true,
       cardMode: "stack",
+      showCards: true,
       gridSize: 4,
       gridText: "below",
       showIcons: true,
       cardPicture: "icon",
       listPicture: "icon",
       gridPicture: "cover",
+      panelPicture: "icon",
       showCurrentSession: true,
       appearance: "native",
       hiddenGames: "",
@@ -82,6 +83,7 @@ describe("display options", () => {
         cardPicture: "kind",
         listPicture: "cover",
         gridPicture: "banner",
+        panelPicture: "cover",
       }),
     ).toEqual({
       showCards: false,
@@ -92,6 +94,7 @@ describe("display options", () => {
       picture: "kind",
       listPicture: "cover",
       gridPicture: "banner",
+      panelPicture: "cover",
       appearance: "native",
     });
     expect(
@@ -104,9 +107,17 @@ describe("display options", () => {
         cardPicture: "hero",
         listPicture: "hero",
         gridPicture: 2,
+        panelPicture: "banners",
         appearance: "plain",
       }),
     ).toEqual(DEFAULT_DISPLAY);
+  });
+
+  it("reads every arrangement the settings offer", () => {
+    const layout = SETTINGS_DECLARATION.sections[0]?.fields.find((f) => f.id === "cardMode");
+    const offered = layout?.options?.map((option) => option.value);
+    expect(offered).toEqual(["stack", "list", "grid", "panel"]);
+    expect(offered?.map((cardMode) => displayOptions({ cardMode }).mode)).toEqual(offered);
   });
 
   it("takes the chosen look unless the edition imposes one", () => {
