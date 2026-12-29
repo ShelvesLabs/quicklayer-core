@@ -123,21 +123,25 @@ interface BannerProps {
 
 function BannerImage(props: BannerProps) {
   const chain = useArtChain(props.memory, props.appId, "header", props.candidates);
-  const [loaded, setLoaded] = useState<string>();
+  const [loaded, setLoaded] = useState(false);
   if (chain.address === undefined) return null;
-  // It takes no room until it loads, so a game without one leaves no gap.
+  // It takes no room until it loads, so a game without one leaves no gap; a new revision of the
+  // same picture keeps the one on screen meanwhile.
   return (
     <img
       className="ql-play-banner"
       src={chain.src}
       alt=""
       draggable={false}
-      hidden={loaded !== chain.address}
+      hidden={!loaded}
       onLoad={(event) => {
         chain.onLoad(event);
-        if (event.currentTarget.naturalWidth > 0) setLoaded(chain.address);
+        setLoaded(event.currentTarget.naturalWidth > 0);
       }}
-      onError={chain.onError}
+      onError={() => {
+        chain.onError();
+        setLoaded(false);
+      }}
     />
   );
 }

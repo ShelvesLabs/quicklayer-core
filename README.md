@@ -221,13 +221,13 @@ stop: A opens the game's detail, the options button offers the detail, the game'
 going back to it, and hiding it from the cards; B, and Right from a card on the arrangement's right
 edge, call `onLeave`, and the other directions stay among the cards. In the panel, A opens a column
 beside the cards instead, with the game's play today, this week and on this device, its last
-sessions and the way to its detail; B, or Right, goes back to the card. The game's page and play are
-optional, and the menu leaves out the ones the edition
-does not bind. The edition calls `focusCards()` to bring the focus over. The game's name and the
-reason take one line each, and move to show the rest while the card has the focus; in a grid block
-a recent game's card has no heading, and its name and reason take up to two lines each. `StatsPage` opens
-on one game's detail with `game`, and back from it leaves the page. The hidden games are a declared
-setting (`hideGame`), listed in Cards with the way to show each again.
+sessions and the way to its detail; B, Right or the card itself closes it. The game's page and play
+are optional, and the menu leaves out the ones the edition does not bind. The edition calls
+`focusCards()` to bring the focus over. The game's name and the reason take one line each, and move
+to show the rest while the card has the focus; in a grid block a recent game's card has no heading,
+and its name and reason take up to two lines each. `StatsPage` opens on one game's detail with
+`game`, and back from it leaves the page. The hidden games are a declared setting (`hideGame`),
+listed in Cards with the way to show each again.
 
 The native integrations are a section in two of the client's tabs: the running game in the
 performance tab and the capture's switch in Quick Settings. Each has its own switch and its own consent, and shows only in

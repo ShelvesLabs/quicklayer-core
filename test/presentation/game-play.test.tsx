@@ -117,6 +117,53 @@ describe("a game's play beside the panel", () => {
     await view.unmount();
   });
 
+  it("closes on A on the card it is open from, and opens again on the next", async () => {
+    const { asked, actions } = recorded();
+    const view = await mount(cardsWith({ actions }));
+    const c = view.container;
+    await click(cardsOf(c)[1]);
+    // A tap on the card takes the focus out of the column before it presses the card.
+    await act(async () => cardsOf(c)[1]?.focus());
+    await click(cardsOf(c)[1]);
+    expect(column(c)).toBeNull();
+    expect(document.activeElement).toBe(cardsOf(c)[1]);
+    await click(cardsOf(c)[1]);
+    expect(column(c)?.contains(document.activeElement)).toBe(true);
+    expect(asked).toEqual([]);
+    await view.unmount();
+  });
+
+  it("closes as the edition sends the focus to the cards again", async () => {
+    const { actions } = recorded();
+    const focus = createCardsFocus();
+    const view = await mount(cardsWith({ actions, focus }));
+    const c = view.container;
+    await click(cardsOf(c)[2]);
+    let entered = false;
+    await act(async () => {
+      entered = focus.focusCards();
+    });
+    expect(entered).toBe(true);
+    expect(column(c)).toBeNull();
+    expect(document.activeElement).toBe(cardsOf(c)[0]);
+    await view.unmount();
+    expect(focus.focusCards()).toBe(false);
+  });
+
+  it("closes as a card gives the focus back to the menu", async () => {
+    const { asked, actions } = recorded();
+    const view = await mount(cardsWith({ actions }));
+    const c = view.container;
+    for (const press of ["Escape", "ArrowRight"]) {
+      await click(cardsOf(c)[1]);
+      await act(async () => cardsOf(c)[1]?.focus());
+      await key(cardsOf(c)[1], press);
+      expect(column(c)).toBeNull();
+    }
+    expect(asked).toEqual(["leave", "leave"]);
+    await view.unmount();
+  });
+
   it("leads to the game's statistics", async () => {
     const { asked, actions } = recorded();
     const view = await mount(cardsWith({ actions }));
@@ -195,6 +242,10 @@ describe("a game's play beside the panel", () => {
     await tell("error");
     expect(banner()?.getAttribute("src")).toBe("/banner.jpg");
     await tell("load");
+    expect(banner()?.hidden).toBe(false);
+    const renewed = { 2: { capsule: [], icon: [], header: ["/gone.jpg", "/banner.jpg?c=2"] } };
+    await act(async () => view.root.render(cardsWith({ actions, art: renewed })));
+    expect(banner()?.getAttribute("src")).toBe("/banner.jpg?c=2");
     expect(banner()?.hidden).toBe(false);
     const display = { ...panel, icons: false };
     await act(async () => view.root.render(cardsWith({ actions, art, display })));

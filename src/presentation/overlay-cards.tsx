@@ -2,7 +2,7 @@
 // game's card leads the others: wider in the stack, taller in the panel, a row of its own above the
 // grid, a larger first line in the list. Without actions they are inert, as in a preview; with them
 // each card is a focus stop, and Right or B take the focus back. In the panel a card opens the
-// game's play in a column beside it.
+// game's play in a column beside it, and closes it when pressed again.
 import { elementSpace, type ShColumnSpace } from "@shelveslabs/ui";
 import {
   ShCardArrangement,
@@ -10,7 +10,7 @@ import {
   ShLayerCard,
   ShLayerFlyout,
 } from "@shelveslabs/ui/card-layer";
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { type ContextCard, explain, type RankResult, type Translate } from "../index";
 import type { ArtMemory, GameArt } from "./art";
 import { chainKey, useArtChain } from "./art-chain";
@@ -250,7 +250,36 @@ const BACK = ["right"] as const;
 interface ShownCards extends OverlayCardsProps {
   readonly cards: readonly ContextCard[];
   readonly quiet: boolean;
+  /** The card whose play the panel shows. */
+  readonly column: OpenedCard;
   readonly onOpen?: (card: ContextCard) => void;
+}
+
+interface OpenedCard {
+  readonly card: ContextCard | null;
+  readonly set: (card: ContextCard | null) => void;
+}
+
+// The panel's column goes with the panel, and the quiet note has no card to go back to.
+function useOpenedCard(mode: CardMode, quiet: boolean): OpenedCard {
+  const [card, set] = useState<ContextCard | null>(null);
+  if (card && (quiet || mode !== "panel")) set(null);
+  return { card, set };
+}
+
+// The focus comes in to a card, so the column closes as it does: it is never open without it.
+function useEntry(focus: CardsFocus | undefined, { set }: OpenedCard) {
+  return useMemo(() => {
+    if (!focus) return undefined;
+    const closing = (take: () => boolean) => () => {
+      set(null);
+      return take();
+    };
+    return {
+      enter: focus.enter,
+      hold: (take: (() => boolean) | null) => focus.hold(take && closing(take)),
+    };
+  }, [focus, set]);
 }
 
 // The arrangement places its children, so the cards are its children themselves.
@@ -351,21 +380,19 @@ function PlayColumn({ open, ...props }: OpenPlayProps) {
 
 // The game keeps the column until the user closes it, also once its card has left the ranking.
 function PanelCards(props: ShownCards) {
-  const { actions, play } = props;
-  const [opened, setOpened] = useState<ContextCard | null>(null);
-  // The quiet note has no card to go back to.
-  if (props.quiet && opened) setOpened(null);
+  const { actions, play, column } = props;
   if (!actions || !play) return <Arrangement {...props} />;
-  const open = props.cards.find((card) => card.appId === opened?.appId) ?? opened;
+  const openId = column.card?.appId;
+  const open = props.cards.find((card) => card.appId === openId) ?? column.card;
   return (
     <>
-      <Arrangement {...props} onOpen={setOpened} />
+      <Arrangement {...props} onOpen={(card) => column.set(card.appId === openId ? null : card)} />
       <PlayColumn
         {...props}
         actions={actions}
         play={play}
         open={open}
-        onClose={() => setOpened(null)}
+        onClose={() => column.set(null)}
       />
     </>
   );
@@ -383,6 +410,12 @@ export function OverlayCards(props: OverlayCardsProps) {
   const cards = quiet ? [] : shownCards(props.result, display);
   const { root, space } = useRootSpace();
   const Cards = cardsIn(display.mode);
+  const column = useOpenedCard(display.mode, quiet);
+  const entry = useEntry(props.focus, column);
+  const leave = (to: CardActions) => () => {
+    column.set(null);
+    to.onLeave();
+  };
   return (
     <div
       ref={root}
@@ -398,10 +431,10 @@ export function OverlayCards(props: OverlayCardsProps) {
           space={space}
           label={t("overlay.quiet.title")}
           back={BACK}
-          onBack={actions && (() => actions.onLeave())}
-          entry={props.focus}
+          onBack={actions && leave(actions)}
+          entry={entry}
         >
-          <Cards {...props} cards={cards} quiet={quiet} />
+          <Cards {...props} cards={cards} quiet={quiet} column={column} />
         </ShCardLayer>
       )}
     </div>
