@@ -148,6 +148,33 @@ describe("a backup restored with its settings", () => {
     expect(engine.state.get().retentionDays).toBe(90);
   });
 
+  it("comes back whole when tried again after a write that failed", async () => {
+    const text = await backupOf(storeOf(historyOver(90)), { retentionDays: 90 });
+    const choice = { settings: true, withoutRestorePoint: true };
+    for (let kept = 0; kept < 12; kept++) {
+      const kv = storeOf([played(50, 2)]);
+      const { engine } = await edition(kv, { retentionDays: 30 });
+      const { set } = kv;
+      let left = kept;
+      kv.set = async (key, value) => {
+        if (left-- <= 0) throw new Error("disk full");
+        await set(key, value);
+      };
+      const failed = await engine.restoreBackup(text, choice).then(
+        () => false,
+        () => true,
+      );
+      if (failed) expect(heldBy(engine)).toEqual({ whole: 1, folded: 0 });
+      kv.set = set;
+      await engine.importText("{}");
+      await engine.restoreBackup(text, choice);
+      const whole = { whole: 10, folded: 0 };
+      expect(heldBy(engine)).toEqual(whole);
+      const again = await edition(memoryKeyValue(kv.dump()), { retentionDays: 90 });
+      expect(heldBy(again.engine)).toEqual(whole);
+    }
+  });
+
   it("joins nothing when the settings cannot be kept", async () => {
     const text = await backupOf(storeOf(historyOver(90)), { retentionDays: 90 });
     const { engine, settings } = await edition(storeOf([]), { retentionDays: 30 });
@@ -202,5 +229,30 @@ describe("a backup restored with its settings", () => {
     const { engine } = await edition(storeOf([]), { minSessionMinutes: 5 });
     await engine.restoreBackup(text);
     expect(heldBy(engine).whole).toBe(1);
+  });
+
+  // Four minutes apart: the backup's own join decides, and one without it joins within 2.
+  it.each([
+    [{ mergeGapMinutes: 5 }, 2, 1],
+    [{ minSessionMinutes: 5 }, 10, 2],
+  ])("joins a game opened again as the backup's settings %o did", async (kept, here, whole) => {
+    const at = (seq: number, minutes: number, kind: string) => ({
+      kind,
+      appId: 910006,
+      seq,
+      run: 1,
+      at: T0 - HOUR + minutes * MINUTE,
+      mono: minutes * MINUTE,
+    });
+    const raw = [
+      at(1, 0, "app.start"),
+      at(2, 6, "app.stop"),
+      at(3, 10, "app.start"),
+      at(4, 16, "app.stop"),
+    ];
+    const text = await backupOf(storeOf([], { raw }), kept);
+    const { engine } = await edition(storeOf([]), { mergeGapMinutes: here });
+    await engine.restoreBackup(text);
+    expect(heldBy(engine).whole).toBe(whole);
   });
 });

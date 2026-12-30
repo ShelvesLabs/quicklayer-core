@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { REASONS_EN_US } from "../../src/index";
+import { DEFAULT_BUILDER_OPTIONS, REASONS_EN_US } from "../../src/index";
+import { MINUTE } from "../../src/shared/time";
 import {
   CATALOGS,
   capacity,
@@ -45,17 +46,19 @@ describe("the views' texts", () => {
   it("declare the settings as recorded, each in both languages", () => {
     expect(SETTINGS_DECLARATION).toEqual(recorded.settings);
     expect(DEFAULT_SETTINGS).toEqual({
-      showCards: true,
       cardMode: "stack",
+      showCards: true,
       gridSize: 4,
       gridText: "below",
       showIcons: true,
       cardPicture: "icon",
       listPicture: "icon",
       gridPicture: "cover",
+      panelPicture: "icon",
       showCurrentSession: true,
       appearance: "native",
       hiddenGames: "",
+      idleLeftOut: "",
       showNotices: false,
       noticeDuration: false,
       noticeDurationMinutes: 60,
@@ -65,7 +68,24 @@ describe("the views' texts", () => {
       noticeSaveFailed: false,
       retentionDays: 30,
       minSessionMinutes: 5,
+      mergeGapMinutes: 2,
     });
+  });
+});
+
+describe("the history settings", () => {
+  it("join a game opened again within 1 to 10 minutes, the builder's 2 by default", () => {
+    const fields = SETTINGS_DECLARATION.sections.flatMap((section) => section.fields);
+    const gap = fields.find((field) => field.id === "mergeGapMinutes");
+    expect(gap).toMatchObject({
+      type: "number",
+      default: DEFAULT_BUILDER_OPTIONS.mergeGapMs / MINUTE,
+      min: 1,
+      max: 10,
+      step: 1,
+    });
+    const ids = fields.map((field) => field.id);
+    expect(ids.indexOf("mergeGapMinutes")).toBe(ids.indexOf("minSessionMinutes") + 1);
   });
 });
 
@@ -82,6 +102,7 @@ describe("display options", () => {
         cardPicture: "kind",
         listPicture: "cover",
         gridPicture: "banner",
+        panelPicture: "cover",
       }),
     ).toEqual({
       showCards: false,
@@ -92,6 +113,7 @@ describe("display options", () => {
       picture: "kind",
       listPicture: "cover",
       gridPicture: "banner",
+      panelPicture: "cover",
       appearance: "native",
     });
     expect(
@@ -104,9 +126,17 @@ describe("display options", () => {
         cardPicture: "hero",
         listPicture: "hero",
         gridPicture: 2,
+        panelPicture: "banners",
         appearance: "plain",
       }),
     ).toEqual(DEFAULT_DISPLAY);
+  });
+
+  it("reads every arrangement the settings offer", () => {
+    const layout = SETTINGS_DECLARATION.sections[0]?.fields.find((f) => f.id === "cardMode");
+    const offered = layout?.options?.map((option) => option.value);
+    expect(offered).toEqual(["stack", "list", "grid", "panel"]);
+    expect(offered?.map((cardMode) => displayOptions({ cardMode }).mode)).toEqual(offered);
   });
 
   it("takes the chosen look unless the edition imposes one", () => {

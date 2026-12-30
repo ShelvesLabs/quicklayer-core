@@ -7,8 +7,16 @@ import {
   backupHistory,
   readBackup,
 } from "../history/backup";
+import type { CsvLimit } from "../history/csv";
+import { type CsvTableName, exportCsv, readSessionsCsv } from "../history/csv-export";
 import { exportHistory } from "../history/export";
 import { type ExportFile, readExport } from "../history/import";
+import type { GameState } from "../history/notes";
+import { patientPlaces, patientReads, ReadTries } from "../history/patient";
+import type { ImportPlan, PlanRefusal } from "../history/plan";
+import type { ImportPreview } from "../history/preview";
+import type { RevisionOutcome, RevisionPreview } from "../history/propose";
+import { type SessionChange, sessionsOf } from "../history/revisions";
 import { type HistoryView, HistoryStore, type MergeReport } from "../history/store";
 import {
   type DataPlaces,
@@ -23,8 +31,9 @@ import {
   type StoreStatus,
 } from "../history/records";
 import { rank, type RankerOptions, type RankResult } from "../ranking/ranker";
+import { type PowerSample, type PowerSource, type PowerSupply, powerSample } from "../power/power";
 import type { BuilderOptions } from "../sessions/sessions";
-import { type CaptureSignal, isHexId, type RawEvent } from "../sessions/events";
+import { type CaptureSignal, type InputState, isHexId, type RawEvent } from "../sessions/events";
 import { createStore, type Store } from "../shared/store";
 import { DAY, dayIndex, MINUTE } from "../shared/time";
 import {
@@ -49,8 +58,9 @@ import {
 import { DEFAULT_ENGINE_SETTINGS, type EngineSettings, engineSettings } from "./settings";
 
 // Event-driven: work happens when a signal arrives. The only timer is the checkpoint, armed only
-// while a game runs, and the battery is read only beside a signal. Idle and focus changes stay in
-// memory until the next checkpoint, start, stop or other signal writes the log.
+// while a game runs, and the battery and the power are read only beside a signal. Idle, focus and
+// a change of supply stay in memory until the next checkpoint, start, stop or other signal writes
+// the log.
 
 /** `persistent`: kept across restarts; `memory`: until the edition restarts. */
 export type StorageKind = "persistent" | "memory";
@@ -93,6 +103,12 @@ export interface EngineState {
   readonly historyBytes: number;
   /** The last signal could not be stored; cleared when one is. */
   readonly saveFailed: boolean;
+  /**
+   * Revisions dropped since the start because their sessions were no longer in the history: a
+   * version that does not know them folded those as observed. Absent for none.
+   * @since 0.3.0
+   */
+  readonly orphanedRevisions?: number;
   /** Grows with every change of the history; a view re-reads when it moves. */
   readonly revision: number;
 }
@@ -109,6 +125,18 @@ export interface EngineOptions {
   readonly account?: AccountSource;
   /** The battery, where the platform reads it. */
   readonly battery?: BatterySource;
+  /**
+   * The power, where the platform reads more of it than the battery's level; read in place of
+   * `battery`, at the same moments, and the session's battery comes from it.
+   * @since 0.3.0
+   */
+  readonly power?: PowerSource;
+  /**
+   * The player's input, where the platform reads the input devices; the time with and without it
+   * comes from here in place of the source's idle state.
+   * @since 0.3.0
+   */
+  readonly input?: InputSource;
   /** Wall and monotonic time, and the time zone. */
   readonly clock: Clock;
   /** The one timer the engine arms, only while a game runs. */
@@ -149,6 +177,22 @@ export interface BackupPreview {
   readonly sessions: number;
   /** Daily totals in the backup. */
   readonly daily: number;
+  /**
+   * Entries that would stay or go out in doubt; absent for none.
+   * @since 0.3.0
+   */
+  readonly doubtful?: number;
+  /**
+   * Sessions older than this device keeps whole: under its settings they become daily totals.
+   * Absent for none.
+   * @since 0.3.0
+   */
+  readonly folding?: number;
+  /**
+   * Sessions here that would go out for good: the backup says they were deleted. Absent for none.
+   * @since 0.3.0
+   */
+  readonly removed?: number;
   /** True when the backup holds settings and this edition can set them. */
   readonly settings: boolean;
 }
@@ -201,10 +245,69 @@ export interface Engine {
   historyView(): { readonly now: number; readonly view: HistoryView } | null;
   /** Sets a closed session's active time; false when refused. */
   correct(sessionId: string, activeMs: number): Promise<boolean>;
+  /**
+   * Takes back what `correct` set for a session; false when there is nothing to.
+   * @since 0.3.0
+   */
+  uncorrect(sessionId: string): Promise<boolean>;
+  /**
+   * Changes closed sessions beside what was observed, or says why not. The `undo` change takes a
+   * revision back. A change of several sessions at once takes a restore point first.
+   * @since 0.3.0
+   */
+  revise(change: SessionChange, options?: ChangeOptions): Promise<RevisionOutcome>;
+  /**
+   * What `revise` would answer, changing nothing; null before the history opens.
+   * @since 0.3.0
+   */
+  previewRevision(change: SessionChange): RevisionPreview | null;
+  /**
+   * Deletes sessions for good, after a restore point: nothing brings them back but it. False when
+   * one is unknown, still going on or a part of a split one, or no restore point could be taken.
+   * @since 0.3.0
+   */
+  removeForGood(sessionIds: readonly string[], options?: ChangeOptions): Promise<boolean>;
+  /**
+   * Gives a game one of the states, or none with null; false when refused. The account is the one
+   * signed in when left out, and none for null.
+   * @since 0.3.0
+   */
+  setGameState(appId: number, state: GameState | null, account?: string | null): Promise<boolean>;
+  /**
+   * Writes the note of a game or of a closed session, an empty text removing it; false when
+   * refused. A game's account is the one signed in when left out, and none for null.
+   * @since 0.3.0
+   */
+  setNote(
+    of: { readonly appId: number; readonly account?: string | null } | { readonly session: string },
+    text: string,
+  ): Promise<boolean>;
   /** The history as a file to save, or null before the history opens. */
   exportFile(): { readonly name: string; readonly text: string } | null;
-  /** Merges an export's text into the history. */
+  /**
+   * One table of the history as a CSV file to save, or null before the history opens.
+   * @since 0.3.0
+   */
+  exportCsv(table: CsvTableName): { readonly name: string; readonly text: string } | null;
+  /** Merges an export's text into the history: the history file or the sessions' CSV. */
   importText(text: string, options?: ChangeOptions): Promise<ImportOutcome>;
+  /**
+   * What importing an export's text would do, changing nothing.
+   * @since 0.3.0
+   */
+  previewText(text: string): ImportPreview | "unreadable" | CsvLimit;
+  /**
+   * What importing a plan would do, changing nothing, or why it is not used; null before the
+   * history opens.
+   * @since 0.3.0
+   */
+  previewPlan(plan: ImportPlan): ImportPreview | PlanRefusal | null;
+  /**
+   * Adds what a plan brings and the history lacks, in one write after its restore point. What is
+   * in doubt stays out, and a plan refused takes no restore point.
+   * @since 0.3.0
+   */
+  importPlan(plan: ImportPlan, options?: ChangeOptions): Promise<ImportOutcome | PlanRefusal>;
   /** The full backup as a file to save, or why there is none; null before the history opens. */
   backupFile(): Promise<BackupFile | null>;
   /** What restoring a backup's text would bring back, or why it cannot be read. */
@@ -239,14 +342,15 @@ export interface Engine {
   dispose(): Promise<void>;
 }
 
-/** How long idle time still counts as play: a menu, a scene or a game followed without touching
- *  the controls is play too. */
-const IDLE_COUNTED_MS = 10 * MINUTE;
-
+/** A session is all the time its game is open with the device awake: a sleep or the game's end
+ *  ends it, never its length, and time without input counts unless the game leaves it out. */
 function builderOptions(settings: EngineSettings): Partial<BuilderOptions> {
   return {
     minSessionMs: Math.max(1, settings.minSessionMinutes) * MINUTE,
-    idleCountedMs: IDLE_COUNTED_MS,
+    mergeGapMs: Math.min(10, Math.max(1, settings.mergeGapMinutes)) * MINUTE,
+    maxSessionMs: Number.POSITIVE_INFINITY,
+    idleCountedMs: Number.POSITIVE_INFINITY,
+    idleLeftOut: settings.idleLeftOut,
   };
 }
 
@@ -275,7 +379,15 @@ const SAMPLED: ReadonlySet<string> = new Set(["app.start", "checkpoint", "resume
 
 /** The signals that only change how the time between events counts: they are written with the
  *  next event that is not one of them, so going idle and back rewrites nothing. */
-const HELD: ReadonlySet<string> = new Set(["idle", "focus"]);
+const HELD: ReadonlySet<string> = new Set(["idle", "input", "focus", "power"]);
+
+/** The signals of one power reading: the battery sample in it, as a battery source gives it, and
+ *  the reading. A level under an unknown supply is no battery sample. */
+function powerSignals(sample: PowerSample): CaptureSignal[] {
+  const power: CaptureSignal = { kind: "power", ...sample };
+  if (sample.level === undefined || sample.supply === "unknown") return [power];
+  return [{ kind: "battery", level: sample.level, charging: sample.supply !== "battery" }, power];
+}
 
 /** One write for a signal and its battery sample, none for a held one. */
 function saveAfter(store: HistoryStore, signal: CaptureSignal): Promise<void> {
@@ -372,15 +484,37 @@ function historySettings(values: Readonly<Record<string, unknown>>): Partial<Eng
   };
 }
 
+const inDoubt = (found: ImportPreview | undefined) =>
+  found ? found.sessions.doubtful + found.days.doubtful + found.displaced + found.unsure : 0;
+
+const orNoPoint = (guarded: boolean): RevisionOutcome | null =>
+  guarded ? null : { ok: false, reason: "no-restore-point" };
+
+const goingIn = (found: ImportPreview | undefined) => ({
+  folding: found?.folding ?? 0,
+  removed: found?.removed ?? 0,
+});
+
+/** The entries of either file the history exports. */
+const readText = (text: string) => readExport(text) ?? readSessionsCsv(text) ?? "unreadable";
+
+type PreviewCounts = Readonly<Record<"doubtful" | "folding" | "removed", number>>;
+
+/** The counts above none, each under its name. */
+const counted = (counts: PreviewCounts): Partial<PreviewCounts> =>
+  Object.fromEntries(Object.entries(counts).filter(([, count]) => count > 0));
+
 function previewOf(
   contents: BackupContents,
   file: ExportFile | null,
+  counts: PreviewCounts,
   canSet: boolean,
 ): BackupPreview {
   return {
     createdAt: contents.createdAt,
     sessions: file?.sessions.length ?? 0,
     daily: file?.daily.length ?? 0,
+    ...counted(counts),
     settings: canSet && contents.settings !== undefined,
   };
 }
@@ -410,12 +544,16 @@ export function createEngine(options: EngineOptions): Engine {
   const recovery = createStore<RecoveryState>({ offer: null });
   let handle: CaptureHandle | null = null;
   let offAccount: (() => void) | null = null;
+  let offPower: (() => void) | null = null;
+  let offInput: (() => void) | null = null;
+  let supply: PowerSupply | null = null;
   // The newest event of the runs before this one. A restarted edition learns of the running game
   // dated by its first start, often inside the previous run; read at that date, the run's next
   // step would count that stretch a second time.
   let runFloor = Number.NEGATIVE_INFINITY;
   let timer: unknown = null;
   let disposed = false;
+  const reads = new ReadTries(scheduler);
   let pending: Promise<unknown> = Promise.resolve();
   // Every render asks again: each read is computed once per change and per minute.
   const cache = new Map<string, unknown>();
@@ -507,17 +645,41 @@ export function createEngine(options: EngineOptions): Engine {
   async function compactNow(store: HistoryStore): Promise<void> {
     const now = clock.now();
     const report = await store.compact(now, builderOptions(settings), clock.tzOffsetMin(now));
-    state.set({ historyBytes: report.bytes });
+    state.set({ historyBytes: report.bytes, ...orphanedWith(report.orphaned ?? 0) });
   }
+
+  const orphanedWith = (more: number) =>
+    more > 0 ? { orphanedRevisions: (state.get().orphanedRevisions ?? 0) + more } : {};
 
   const measure = (store: HistoryStore) => state.set({ historyBytes: store.bytes() });
 
+  function powerNow(power: PowerSource): PowerSample {
+    const sample = powerSample(power.current());
+    supply = sample.supply;
+    return sample;
+  }
+
+  /** What is read beside a signal: the battery's sample and, from a power source, its reading. */
+  function samplesNow(): CaptureSignal[] {
+    if (options.power) return powerSignals(powerNow(options.power));
+    const reading = options.battery?.current();
+    if (reading?.level === undefined) return [];
+    return [{ kind: "battery", level: reading.level, charging: ON_POWER.has(reading.state) }];
+  }
+
   async function sampleBattery(store: HistoryStore, at: number, mono: number): Promise<void> {
     if (disposed) return;
-    const reading = options.battery?.current();
-    if (reading?.level === undefined) return;
-    const charging = ON_POWER.has(reading.state);
-    await store.append({ kind: "battery", level: reading.level, charging }, at, mono, true);
+    for (const sample of samplesNow()) await store.append(sample, at, mono, true);
+  }
+
+  /** A change the source tells of is kept only during a game and when the supply is another. It
+   *  carries its own moment: the writes ahead of it may take a while. */
+  function supplyChanged(power: PowerSource): void {
+    const before = supply;
+    if (!state.get().gameRunning) return;
+    const read = powerNow(power);
+    if (read.supply === before) return;
+    void record({ kind: "power", ...read, changed: true }, clock.now());
   }
 
   const stopsGame = (signal: CaptureSignal) =>
@@ -603,12 +765,24 @@ export function createEngine(options: EngineOptions): Engine {
     handle = source.start((signal, at) => void record(signal, at));
     // After the source's replay of the running apps, so their dated starts keep their own time.
     if (options.account) followAccount(options.account);
+    followPower(options.power);
+    offInput =
+      options.input?.follow((input, at) => void record({ kind: "input", state: input }, at)) ??
+      null;
     state.set({ capture: handle ? "running" : "unavailable" });
+  }
+
+  function followPower(power: PowerSource | undefined): void {
+    offPower = power?.onChange?.(() => supplyChanged(power)) ?? null;
   }
 
   function stopCapture(): void {
     offAccount?.();
     offAccount = null;
+    offPower?.();
+    offPower = null;
+    offInput?.();
+    offInput = null;
     handle?.stop();
     handle = null;
     arm();
@@ -628,13 +802,118 @@ export function createEngine(options: EngineOptions): Engine {
     if (options.beforeCapture) await options.beforeCapture(opened, clock.now());
   }
 
-  async function mergeFile(store: HistoryStore, file: ExportFile): Promise<ImportOutcome> {
+  /** The arguments a merge and its preview read the history with, as of now. */
+  function asOfNow() {
     const now = clock.now();
-    const merged = await store.merge(file, now, builderOptions(settings), clock.tzOffsetMin(now));
-    if (!merged) return "read-only";
+    return [now, builderOptions(settings), clock.tzOffsetMin(now)] as const;
+  }
+
+  async function mergeFile(
+    store: HistoryStore,
+    file: ExportFile,
+  ): Promise<MergeReport | "read-only"> {
+    const merged = await store.merge(file, ...asOfNow());
+    return merged ? told(store, merged) : "read-only";
+  }
+
+  async function importFile(
+    store: HistoryStore,
+    file: ExportFile,
+    choice: ChangeOptions | undefined,
+  ): Promise<ImportOutcome> {
+    await pending;
+    if (!(await guard(store, "pre-import", choice))) return "no-restore-point";
+    return mergeFile(store, file);
+  }
+
+  async function mergePlan(
+    store: HistoryStore,
+    plan: ImportPlan,
+  ): Promise<ImportOutcome | PlanRefusal> {
+    const merged = await store.mergePlan(plan, ...asOfNow());
+    if (merged === null) return "read-only";
+    return typeof merged === "string" ? merged : told(store, merged);
+  }
+
+  /** A plan refused stops before the restore point, so it leaves nothing at all. */
+  async function applyPlan(
+    store: HistoryStore,
+    plan: ImportPlan,
+    choice: ChangeOptions | undefined,
+  ): Promise<ImportOutcome | PlanRefusal> {
+    const preview = store.previewPlan(plan, ...asOfNow());
+    if (typeof preview === "string") return preview;
+    const guarded = await guard(store, "pre-import", choice);
+    return guarded ? mergePlan(store, plan) : "no-restore-point";
+  }
+
+  function told(store: HistoryStore, merged: MergeReport): MergeReport {
     measure(store);
-    if (merged.sessions + merged.daily > 0) refresh();
+    const {
+      sessions,
+      daily,
+      revised = 0,
+      removed = 0,
+      earlier = 0,
+      states = 0,
+      notes = 0,
+    } = merged;
+    if (sessions + daily + revised + removed + earlier + states + notes > 0) refresh();
     return merged;
+  }
+
+  /** A change refused stops before the restore point. */
+  async function applyChange(
+    store: HistoryStore,
+    change: SessionChange,
+    choice: ChangeOptions | undefined,
+  ): Promise<RevisionOutcome> {
+    const refused = await refusedFirst(store, change, choice);
+    if (refused) return refused;
+    const outcome = await store.revise(change, ...asOfNow());
+    if (outcome.ok) changed(store);
+    return outcome;
+  }
+
+  /** A change of several sessions is checked before its restore point, so that a refused one
+   *  takes none; one of a single session takes none, and the revision alone checks it. */
+  async function refusedFirst(
+    store: HistoryStore,
+    change: SessionChange,
+    choice: ChangeOptions | undefined,
+  ): Promise<RevisionOutcome | null> {
+    const several = sessionsOf(change).length > 1;
+    const preview = several ? store.previewRevision(change, ...asOfNow()) : null;
+    if (preview?.ok !== true) return preview;
+    return orNoPoint(await guard(store, "pre-operation", choice));
+  }
+
+  async function removeNow(
+    store: HistoryStore,
+    ids: readonly string[],
+    choice: ChangeOptions | undefined,
+  ): Promise<boolean> {
+    if (!store.canRemove(ids, ...asOfNow())) return false;
+    if (!(await guard(store, "pre-operation", choice))) return false;
+    const removed = await store.removeForGood(ids, ...asOfNow());
+    changed(store);
+    return removed;
+  }
+
+  function changed(store: HistoryStore): void {
+    measure(store);
+    refresh();
+  }
+
+  /** The account a state or a note is of: the one signed in when it is not said, none for null. */
+  const whose = (account: string | null | undefined) =>
+    (account === undefined ? state.get().account : account) ?? undefined;
+
+  /** A state or a note kept is read by every view. */
+  async function noted(store: HistoryStore, kept: Promise<boolean>): Promise<boolean> {
+    const done = await kept;
+    if (done) changed(store);
+    return done;
   }
 
   async function pauseCapture(store: HistoryStore): Promise<void> {
@@ -650,6 +929,28 @@ export function createEngine(options: EngineOptions): Engine {
     await store.startRun();
     startCapture();
     await pending;
+  }
+
+  /** The stored history and the accounts' names, read as a host still coming up allows: each
+   *  read is bounded and tried again. */
+  async function readStored(): Promise<Data> {
+    const kv = patientReads(options.kv, reads);
+    const over = await openHistoryData(kv, {
+      ...patientPlaces(places, reads),
+      clock: dataClock(clock),
+    });
+    data = over;
+    state.set({ accountNames: readNames(await kv.get(NAMES_KEY)) });
+    return over;
+  }
+
+  /** `readStored`, or null once the engine is disposed: its reads stop with it. */
+  async function openStored(): Promise<Data | null> {
+    const over = await readStored().catch((error: unknown) => {
+      if (!disposed) throw error;
+      return null;
+    });
+    return disposed ? null : over;
   }
 
   /** Opens the history over the data library and starts capturing. */
@@ -700,7 +1001,7 @@ export function createEngine(options: EngineOptions): Engine {
    *  the user chose to go on without one. */
   async function guard(
     store: HistoryStore,
-    kind: "pre-import" | "pre-reset",
+    kind: "pre-import" | "pre-reset" | "pre-operation",
     options: ChangeOptions = {},
   ): Promise<boolean> {
     if (!places.restorePoints || !data || options.withoutRestorePoint) return true;
@@ -729,10 +1030,12 @@ export function createEngine(options: EngineOptions): Engine {
 
   /** A backup's history as its device showed it: with its settings, or what is known of them. */
   function historyIn(contents: BackupContents, now: number): Promise<ExportFile | null> {
-    const minSessionMinutes = contents.settings
-      ? engineSettings(contents.settings).minSessionMinutes
-      : Math.min(settings.minSessionMinutes, DEFAULT_ENGINE_SETTINGS.minSessionMinutes);
-    const built = builderOptions({ ...settings, minSessionMinutes });
+    const kept = contents.settings ? engineSettings(contents.settings) : null;
+    const minSessionMinutes =
+      kept?.minSessionMinutes ??
+      Math.min(settings.minSessionMinutes, DEFAULT_ENGINE_SETTINGS.minSessionMinutes);
+    const mergeGapMinutes = kept?.mergeGapMinutes ?? DEFAULT_ENGINE_SETTINGS.mergeGapMinutes;
+    const built = builderOptions({ ...settings, minSessionMinutes, mergeGapMinutes });
     return backupHistory(contents, now, clock.tzOffsetMin(now), built);
   }
 
@@ -808,10 +1111,8 @@ export function createEngine(options: EngineOptions): Engine {
     state,
     recovery,
     async start() {
-      const over = await openHistoryData(options.kv, { ...places, clock: dataClock(clock) });
-      data = over;
-      state.set({ accountNames: readNames(await options.kv.get(NAMES_KEY)) });
-      if (disposed) return;
+      const over = await openStored();
+      if (!over) return;
       const offer = await offerAtOpen(over);
       if (offer) recovery.set({ offer });
       else await begin(over);
@@ -896,6 +1197,37 @@ export function createEngine(options: EngineOptions): Engine {
       if (accepted) refresh();
       return accepted;
     },
+    async uncorrect(sessionId) {
+      const store = history;
+      if (!store) return false;
+      await pending;
+      const taken = await store.uncorrect(sessionId);
+      if (taken) refresh();
+      return taken;
+    },
+    async revise(change, choice) {
+      const store = history;
+      if (!store) return { ok: false, reason: "unknown" };
+      return serialized(() => applyChange(store, change, choice));
+    },
+    previewRevision(change) {
+      return history?.previewRevision(change, ...asOfNow()) ?? null;
+    },
+    async removeForGood(ids, choice) {
+      const store = history;
+      return store ? serialized(() => removeNow(store, ids, choice)) : false;
+    },
+    async setGameState(appId, to, account) {
+      const [store, of] = [history, whose(account)];
+      if (!store) return false;
+      return serialized(() => noted(store, store.setGameState(appId, to, of, clock.now())));
+    },
+    async setNote(of, text) {
+      const store = history;
+      if (!store) return false;
+      const subject = "session" in of ? of : { appId: of.appId, account: whose(of.account) };
+      return serialized(() => noted(store, store.setNote(subject, text, ...asOfNow())));
+    },
     exportFile() {
       if (!history) return null;
       const now = clock.now();
@@ -906,13 +1238,33 @@ export function createEngine(options: EngineOptions): Engine {
         text: exportHistory({ view, now, tzOffsetMin, timeZone: clock.timeZone?.() }),
       };
     },
+    exportCsv(table) {
+      if (!history) return null;
+      const now = clock.now();
+      const tzOffsetMin = clock.tzOffsetMin(now);
+      return {
+        name: `quicklayer-${table}-${localDate(now, tzOffsetMin)}.csv`,
+        text: exportCsv({ view: viewAt(history, now), now, tzOffsetMin }, table),
+      };
+    },
     async importText(text, choice) {
-      const file = readExport(text);
+      const file = readText(text);
       const store = history;
-      if (!file || !store) return "unreadable";
-      await pending;
-      if (!(await guard(store, "pre-import", choice))) return "no-restore-point";
-      return mergeFile(store, file);
+      if (typeof file === "string") return file;
+      return store ? importFile(store, file, choice) : "unreadable";
+    },
+    previewText(text) {
+      const file = readText(text);
+      if (typeof file === "string") return file;
+      return history?.previewFile(file, ...asOfNow()) ?? "unreadable";
+    },
+    previewPlan(plan) {
+      return history?.previewPlan(plan, ...asOfNow()) ?? null;
+    },
+    async importPlan(plan, choice) {
+      const store = history;
+      if (!store) return "unreadable";
+      return serialized(() => applyPlan(store, plan, choice));
     },
     async backupFile() {
       const [store, over] = [history, data];
@@ -927,7 +1279,9 @@ export function createEngine(options: EngineOptions): Engine {
       if (typeof contents === "string") return contents;
       const now = clock.now();
       const file = await historyIn(contents, now);
-      return previewOf(contents, file, places.settings !== undefined);
+      const found = file ? history?.previewFile(file, ...asOfNow()) : undefined;
+      const counts = { doubtful: inDoubt(found), ...goingIn(found) };
+      return previewOf(contents, file, counts, places.settings !== undefined);
     },
     async restoreBackup(text, choice = {}) {
       const contents = await readBackup(text);
@@ -976,8 +1330,9 @@ export function createEngine(options: EngineOptions): Engine {
       await pending;
       if (!(await guard(store, "pre-reset", choice))) return false;
       await store.purge();
-      await options.kv.remove(NAMES_KEY);
       state.set({ accountNames: {} });
+      // The history is gone by now: names left behind are no failure of the deletion.
+      await options.kv.remove(NAMES_KEY).catch((error) => report("account", error));
       measure(store);
       refresh();
       arm();
@@ -988,6 +1343,7 @@ export function createEngine(options: EngineOptions): Engine {
       if (disposed) return;
       stopCapture();
       disposed = true;
+      reads.stop();
       arm();
       // Started before anything awaits: the teardown that calls this ends the edition's storage.
       const stopped = history
@@ -1023,6 +1379,16 @@ export interface CaptureSource {
   start(sink: CaptureSink): CaptureHandle | null;
 }
 
+/**
+ * A reading of the device's input devices.
+ * @since 0.3.0
+ */
+export interface InputSource {
+  /** Calls the listener with the state now, then with each change and when it happened, in ms
+   *  since the epoch; returns the unsubscribe. */
+  follow(listener: (state: InputState, at?: number) => void): () => void;
+}
+
 /** The signed-in account as the engine reads it. */
 export interface AccountSource {
   /** The signed-in account's id, or null. */
@@ -1041,7 +1407,12 @@ export interface BatterySource {
 }
 
 /** What an import added, or why it read nothing. */
-export type ImportOutcome = MergeReport | "unreadable" | "read-only" | "no-restore-point";
+export type ImportOutcome =
+  | MergeReport
+  | "unreadable"
+  | CsvLimit
+  | "read-only"
+  | "no-restore-point";
 
 /** The clocks the engine stamps events with and the calendar offset it folds days by. */
 export interface Clock {

@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { CardType, ContextCard } from "../../src/index";
 import {
   type ArtSource,
+  CARD_MODES,
   type CardActions,
   type CardMode,
   createArt,
@@ -41,6 +42,7 @@ const none = { cards: [], empty: "no-data" as const, considered: 0, suppressed: 
 
 const NAME = ".sh-layer-card__name";
 const SCOPE = `:where([data-sh-plugin="${QUICKLAYER_ID}"])`;
+const CLEAN_PANEL = `${SCOPE} .ql-layer[data-ql-appearance="clean"] .ql-slot[data-sh-arrange="panel"]{`;
 
 const options = (patch: Partial<DisplayOptions>): DisplayOptions => ({
   ...DEFAULT_DISPLAY,
@@ -118,10 +120,11 @@ describe("overlay cards", () => {
     expect(quietText({ ...none, empty: "thin-evidence" }, null)).toMatch(/Not enough play/);
   });
 
-  it("lays the cards out by mode: the stack, the list and every grid size", async () => {
+  it("lays the cards out by mode: the stack, the list, the panel and every grid size", async () => {
     const flat = { text: null, cards: 5, rows: null, lead: true };
     expect(await layout(options({ mode: "stack" }))).toEqual({ mode: "stack", ...flat });
     expect(await layout(options({ mode: "list" }))).toEqual({ mode: "list", ...flat });
+    expect(await layout(options({ mode: "panel" }))).toEqual({ mode: "panel", ...flat });
     const sizes: GridSize[] = [2, 3, 4, 6];
     const grids = sizes.flatMap((gridSize) =>
       (["beside", "below"] as const).map((gridText) => ({ gridSize, gridText })),
@@ -153,7 +156,7 @@ describe("overlay cards", () => {
       "resume",
       "achievement",
     ]);
-    for (const mode of ["stack", "list", "grid"] as const)
+    for (const mode of CARD_MODES)
       expect(await iconsOf(options({ mode, icons: false }), art)).toEqual([]);
   });
 
@@ -171,6 +174,9 @@ describe("overlay cards", () => {
     expect(await third({ mode: "stack", listPicture: "cover" })).toBe("/3/icon.jpg");
     expect(await third({ mode: "list", picture: "cover" })).toBe("/3/icon.jpg");
     expect(await third({ mode: "list", gridPicture: "banner" })).toBe("/3/icon.jpg");
+    expect(await third({ mode: "panel", panelPicture: "cover" })).toBe("/3/cover.jpg");
+    expect(await third({ mode: "panel", picture: "cover" })).toBe("/3/icon.jpg");
+    expect(await third({ mode: "stack", panelPicture: "cover" })).toBe("/3/icon.jpg");
     expect(await third({ mode: "stack", picture: "kind" })).toBe("streak");
     expect(await third({ mode: "grid", gridSize: 6, gridPicture: "kind" })).toBe("streak");
   });
@@ -210,8 +216,8 @@ describe("overlay cards", () => {
     }
   });
 
-  it("makes four to six cards dense in the stack and the list, never fewer", async () => {
-    const cases = (["stack", "list"] as const).flatMap((mode) =>
+  it("makes four to six cards dense everywhere but in the grid, never fewer", async () => {
+    const cases = (["stack", "list", "panel"] as const).flatMap((mode) =>
       [1, 2, 3, 4, 5, 6].map((n) => ({ mode, n })),
     );
     for (const { mode, n } of cases) expect(await denseOf(mode, n)).toBe(n >= 4);
@@ -232,7 +238,7 @@ describe("overlay cards", () => {
       null,
       null,
     ]);
-    for (const mode of ["stack", "list"] as const)
+    for (const mode of ["stack", "list", "panel"] as const)
       expect(await titlesIn(options({ mode }))).toEqual([
         "Current session",
         "Recently",
@@ -258,7 +264,14 @@ describe("overlay cards", () => {
   });
 
   it("takes the cards' widths from the library's card layer", () => {
-    const widths = ["stack-width", "list-width", "lead-width", "block-max", "lead-grid-min"];
+    const widths = [
+      "stack-width",
+      "list-width",
+      "lead-width",
+      "block-max",
+      "lead-grid-min",
+      "panel-width",
+    ];
     for (const name of widths) {
       const token = lines(OVERLAY_CSS).find((line) => line.startsWith(`--ql-${name}:`));
       expect(token).toMatch(/^--ql-[\w-]+:var\(--sh-layer-[\w-]+\);$/);
@@ -291,7 +304,79 @@ describe("overlay cards", () => {
       '[data-ql-appearance="clean"] .ql-card:not(.ql-card--current){--sh-layer-card-shadow:var(--ql-card-shadow-clean)}',
     );
     expect(clean).toContain("--ql-layer-bg:var(--ql-layer-bg-clean)");
-    expect(OVERLAY_CSS).not.toMatch(/inset/);
+    expect(OVERLAY_CSS).not.toMatch(/(?<![\w-])inset/);
+  });
+
+  it("draws a line at the panel's edge in the clean look alone", () => {
+    const clean = lines(OVERLAY_CSS).find((line) => line.includes('[data-ql-appearance="clean"]{'));
+    expect(clean).toContain("--ql-panel-line:var(--ql-panel-line-clean)");
+    expect(lines(OVERLAY_CSS)).toContain("--ql-panel-line:var(--sh-layer-panel-line);");
+  });
+
+  it("closes the native panel's background more than the cards', in the menu's own colour", () => {
+    expect(lines(OVERLAY_CSS)).toContain(
+      "--ql-panel-bg:color-mix(in srgb,var(--sh-qam-bg) 97%,transparent);",
+    );
+    expect(lines(OVERLAY_CSS)).toContain("--ql-card-bg:var(--sh-layer-card-bg);");
+  });
+
+  it("gives the text a stronger shadow in the clean panel alone", () => {
+    const strong = lines(OVERLAY_CSS).filter((line) =>
+      line.includes("var(--ql-panel-text-shadow-clean)"),
+    );
+    expect(strong).toHaveLength(1);
+    expect(strong[0]?.startsWith(CLEAN_PANEL)).toBe(true);
+    expect(lines(OVERLAY_CSS)).toContain("--ql-list-text-shadow:0 1px 3px rgba(0,0,0,.7);");
+  });
+
+  it("puts a header over the panel's cards only with a background", async () => {
+    const headerIn = async (props: Partial<Parameters<typeof OverlayCards>[0]>) => {
+      const view = await mount(
+        <OverlayCards result={five} display={options({ mode: "panel" })} {...props} />,
+      );
+      const header = view.container.querySelector(".sh-card-panel__header");
+      const parts = [...(header?.children ?? [])].map((part) => part.textContent);
+      await view.unmount();
+      return parts;
+    };
+    expect(await headerIn({})).toEqual([]);
+    expect(await headerIn({ panel: { wide: true } })).toEqual([]);
+    expect(await headerIn({ panel: { filled: true } })).toEqual(["QuickLayer", "G0 is open"]);
+    expect(await headerIn({ panel: { filled: true }, result: others(3) })).toEqual(["QuickLayer"]);
+    expect(await headerIn({ panel: { filled: true }, result: none })).toEqual(["QuickLayer"]);
+  });
+
+  it("marks how the panel is drawn on the layer, and nothing in the other layouts", async () => {
+    const drawn = async (mode: CardMode, panel?: { filled?: boolean; wide?: boolean }) => {
+      const view = await mount(
+        <OverlayCards result={five} display={options({ mode })} panel={panel} />,
+      );
+      const html = view.container.innerHTML;
+      const mark = view.container.querySelector(".ql-layer")?.getAttribute("data-ql-panel");
+      await view.unmount();
+      return { html, mark };
+    };
+    const both = { filled: true, wide: true };
+    expect((await drawn("panel")).mark).toBeNull();
+    expect((await drawn("panel", { filled: true })).mark).toBe("filled");
+    expect((await drawn("panel", both)).mark).toBe("filled wide");
+    for (const mode of ["stack", "list", "grid"] as const)
+      expect((await drawn(mode, both)).html).toBe((await drawn(mode)).html);
+  });
+
+  it("sets the native cards on a filled panel as the list's rows", () => {
+    const rows = `${SCOPE} .ql-layer[data-ql-appearance="native"][data-ql-panel~="filled"]`;
+    const own = lines(OVERLAY_CSS).filter((line) => line.startsWith(rows));
+    expect(own[0]).toContain("--ql-card-bg:var(--ql-panel-card-bg)");
+    expect(own.at(-1)).toContain("border-top:var(--ql-list-divider)");
+  });
+
+  it("shows the quiet note alone in the panel", async () => {
+    const view = await mount(<OverlayCards result={none} display={options({ mode: "panel" })} />);
+    const cards = view.container.querySelectorAll(".sh-card-panel .ql-card");
+    expect(cards).toHaveLength(1);
+    expect(cards[0]?.classList.contains("ql-quiet")).toBe(true);
+    await view.unmount();
   });
 
   it("sets a game's name and the reason on one line each, to move while the card has the focus", async () => {
@@ -314,7 +399,7 @@ describe("overlay cards", () => {
   });
 
   it("leads with the running game's card in every mode", async () => {
-    for (const mode of ["stack", "list", "grid"] as const) {
+    for (const mode of CARD_MODES) {
       const view = await mount(
         <OverlayCards result={five} display={options({ mode, gridSize: 6 })} />,
       );
@@ -332,7 +417,7 @@ describe("overlay cards", () => {
     );
     expect(gridOf(view.container)).toEqual({ cards: 4, columns: 2, rows: 2 });
     await view.unmount();
-    for (const mode of ["stack", "list", "grid"] as const) {
+    for (const mode of CARD_MODES) {
       const plain = await mount(<OverlayCards result={others(3)} display={options({ mode })} />);
       expect(plain.container.querySelector("[data-sh-featured]")).toBeNull();
       await plain.unmount();
@@ -469,6 +554,30 @@ describe("the cards root", () => {
     await engine.dispose();
   });
 
+  it("leaves its rules in the document between showings, and adds none the next time", async () => {
+    const { engine } = await startedEngine("week-of-play");
+    const art = createArt({ source: artSource([]) });
+    const display = createDisplay({ declared: DEFAULT_DISPLAY });
+    const { i18n } = languages();
+    const css = ".sh-root{--library:1}";
+    const element = (
+      <OverlayCardRoot engine={engine} display={display} art={art} i18n={i18n} css={css} />
+    );
+    const styles = () => [...document.head.querySelectorAll("style")].map((el) => el.textContent);
+    const first = await mount(element);
+    await first.unmount();
+    expect(styles()).toEqual(expect.arrayContaining([css, OVERLAY_CSS]));
+    const changes: MutationRecord[] = [];
+    const seen = new MutationObserver((records) => changes.push(...records));
+    seen.observe(document.head, { childList: true, subtree: true, attributes: true });
+    const again = await mount(element);
+    await again.unmount();
+    await act(flush);
+    seen.disconnect();
+    expect(changes).toEqual([]);
+    await engine.dispose();
+  });
+
   it("reads the art again on the next drawing, never in the same one", async () => {
     const { reads, element, engine } = await rootOver("week-of-play");
     const first = await mount(element);
@@ -512,7 +621,7 @@ describe("the cards root", () => {
     // Throws until the failure is reported, the first time; for good the second.
     let broken = true;
     const flaky = {
-      state: engine.state,
+      ...engine,
       rankNow: () => {
         if (broken) throw new Error("drawing failed");
         return engine.rankNow();
@@ -551,7 +660,7 @@ describe("the cards root", () => {
     const { engine, art, display } = await rootOver("week-of-play");
     let failing = true;
     const flaky = {
-      state: engine.state,
+      ...engine,
       rankNow: () => {
         if (failing) throw new Error("drawing failed");
         return engine.rankNow();
@@ -654,7 +763,7 @@ const key = (el: Element | null | undefined, k: string) =>
 
 describe("the cards that take the focus", () => {
   it("make every card one stop in each mode, the running game's included", async () => {
-    for (const mode of ["stack", "list", "grid"] as const) {
+    for (const mode of CARD_MODES) {
       const { actions } = recordedActions();
       const view = await focusable(
         <OverlayCards result={five} display={options({ mode, gridSize: 6 })} actions={actions} />,
@@ -715,6 +824,23 @@ describe("the cards that take the focus", () => {
     expect(document.activeElement).toBe(view.container.querySelector(".ql-card[tabindex]"));
     await view.unmount();
     expect(focus.focusCards()).toBe(false);
+  });
+
+  it("take no focus from a client that lends its focus without its button codes", async () => {
+    const focus = createCardsFocus();
+    const { actions } = recordedActions();
+    const cards = <OverlayCards result={five} actions={actions} focus={focus} />;
+    for (const buttonCodes of [undefined, {}]) {
+      const view = await focusable(cards, { focus: { FocusTarget: Target, buttonCodes } });
+      expect(focus.focusCards()).toBe(false);
+      expect(view.container.querySelector(".ql-layer")?.hasAttribute("inert")).toBe(true);
+      expect(view.container.querySelector(".ql-card[tabindex]")).toBeNull();
+      await view.unmount();
+    }
+    const view = await focusable(cards, CLIENT);
+    expect(focus.focusCards()).toBe(true);
+    expect(view.container.querySelector(".ql-layer")?.hasAttribute("inert")).toBe(false);
+    await view.unmount();
   });
 
   it("offer the four things to do with the game from the options button", async () => {

@@ -29,6 +29,7 @@ import { chainKey, useArtChain } from "./art-chain";
 import type { PresentationKey } from "./catalogs";
 import { type PageArt, useGamesArt } from "./game-art";
 import { useStore, useTranslator } from "./hooks";
+import { KeptStyles } from "./kept-styles";
 import { type GameNames, gameName } from "./names";
 import { PauseRow } from "./panel";
 import { runningText } from "./playing-now";
@@ -200,7 +201,7 @@ function TabBody(props: { area: NativeArea; o: NativeTabSectionsOptions }) {
       css={o.css}
       className={AREA_CLASS[props.area]}
     >
-      <style>{TAB_CSS}</style>
+      <KeptStyles library={o.css} own={TAB_CSS} id="quicklayer-tab" />
       <Rows o={o} t={t} whole={whole} />
     </ShProvider>
   );

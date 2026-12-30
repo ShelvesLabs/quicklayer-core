@@ -1,15 +1,24 @@
 // The history as one self-describing file: units, unambiguous instants, sources and ids an
 // importer can dedupe by. Pure, so the same history always exports the same text.
+import type { KeptMeasure } from "../power/power";
 import type { BatteryReading, Session } from "../sessions/sessions";
+import type { PowerStretch, SupplyTimes } from "../sessions/stretches";
 import { DAY } from "../shared/time";
+import { earlierEntry } from "./earlier";
+import { playOf } from "./ids";
+import { stateEntries } from "./notes";
 import { dailyKey, type DailyAggregate } from "./records";
+import { retiredByDevice, revisionEntry } from "./revision-records";
 import type { HistoryView } from "./store";
 import { meanMs, seconds } from "./units";
 
 /** What an export is written from. */
 export interface ExportInput {
   /** The history to write. */
-  readonly view: Pick<HistoryView, "sessions" | "daily" | "device">;
+  readonly view: Pick<
+    HistoryView,
+    "sessions" | "daily" | "device" | "revised" | "earlier" | "notes"
+  >;
   /** When the export is made, in ms since the epoch. */
   readonly now: number;
   /** The client's offset at `now`, with `Date#getTimezoneOffset` meaning. */
@@ -47,11 +56,14 @@ const sessionDetails = (s: Session) =>
   told({
     idleSeconds: someSeconds(s.idleMs),
     uncertainSeconds: someSeconds(s.corrected?.uncertainMs ?? s.uncertainMs),
+    noInputSeconds: someSeconds(s.noInputMs ?? 0),
     interruptions: s.interruptions,
     restarts: s.restarts,
     resumed: s.resumed,
+    play: s.resumed ? playOf(s) : undefined,
     endReason: s.endReason !== "stop" && s.endReason,
     correctedAt: s.corrected && dated(s.corrected.at),
+    origin: s.origin,
   });
 
 const batteryEntry = (b: BatteryReading) => ({
@@ -59,6 +71,32 @@ const batteryEntry = (b: BatteryReading) => ({
   from: b.from,
   to: b.to,
   ...told({ used: b.used, usedSeconds: someSeconds(b.usedMs ?? 0), unplugged: b.unplugged }),
+});
+
+/** A measure under its unit's name. */
+const measureEntry = (unit: "wh" | "watts", { value, ...of }: KeptMeasure) => ({
+  [unit]: value,
+  ...of,
+});
+
+const timesEntry = (times: SupplyTimes) =>
+  Object.fromEntries(Object.entries(times).map(([supply, ms]) => [supply, seconds(ms)]));
+
+const stretchEntry = (s: PowerStretch) => ({
+  supply: s.supply,
+  start: instant(s.start),
+  seconds: seconds(s.ms),
+  activeSeconds: seconds(s.activeMs),
+  ...(s.from !== undefined && { from: s.from, to: s.to }),
+  ...(s.energy && { energy: measureEntry("wh", s.energy) }),
+  ...(s.power && { power: measureEntry("watts", s.power) }),
+  ...(s.joined && { joined: s.joined }),
+  ...(s.times && { times: timesEntry(s.times) }),
+});
+
+const powerEntries = (s: Session) => ({
+  ...(s.battery ? { battery: batteryEntry(s.battery) } : {}),
+  ...(s.stretches ? { stretches: s.stretches.map(stretchEntry) } : {}),
 });
 
 function sessionEntry(s: Session, device: string) {
@@ -76,7 +114,7 @@ function sessionEntry(s: Session, device: string) {
     account: s.account ?? null,
     marks: marks(s),
     ...sessionDetails(s),
-    ...(s.battery ? { battery: batteryEntry(s.battery) } : {}),
+    ...powerEntries(s),
   };
 }
 
@@ -100,17 +138,43 @@ function dailyEntry(d: DailyAggregate) {
     activeSeconds: seconds(d.activeMs),
     corrected: d.corrected ?? 0,
     source: d.corrected ? "mixed" : "observed",
-    ...told({ longestSeconds: longestSeconds(d), continued: d.continued }),
+    ...told({ longestSeconds: longestSeconds(d), continued: d.continued, origin: d.origin }),
   };
+}
+
+/** The closed sessions, each as its entry. */
+export const sessionEntries = ({
+  sessions,
+  device,
+}: {
+  readonly sessions: readonly Session[];
+  readonly device: string;
+}) => sessions.filter((s) => s.endReason !== "open").map((s) => sessionEntry(s, device));
+
+/** What the user did to the sessions, when anything: a reader that knows nothing of it reads the
+ *  sessions as observed. */
+function revised({ revised: held }: ExportInput["view"]) {
+  if (!held) return {};
+  return {
+    revisions: held.revisions.map(revisionEntry),
+    retired: retiredByDevice(held.retired),
+  };
+}
+
+/** The states the user gave to games, when any; the notes stay out of the file. */
+function states({ notes }: ExportInput["view"]) {
+  const entries = stateEntries(notes?.records ?? []);
+  return entries.length > 0 ? { states: entries } : {};
 }
 
 /** The closed sessions and the daily totals of the view; open sessions wait for their end. */
 export function exportHistory(input: ExportInput): string {
   const { view } = input;
-  const entries = [
-    ...view.sessions.filter((s) => s.endReason !== "open").map((s) => sessionEntry(s, view.device)),
-    ...view.daily.map(dailyEntry),
-  ].sort((a, b) => a.start.localeCompare(b.start) || a.id.localeCompare(b.id));
+  const sessions = view.revised?.observed ?? view.sessions;
+  const entries = [...sessionEntries({ ...view, sessions }), ...view.daily.map(dailyEntry)].sort(
+    (a, b) => a.start.localeCompare(b.start) || a.id.localeCompare(b.id),
+  );
+  const totals = (view.earlier ?? []).map(earlierEntry);
   const doc = {
     format: "quicklayer-history",
     version: 1,
@@ -120,7 +184,9 @@ export function exportHistory(input: ExportInput): string {
     utcOffsetMinutes: input.tzOffsetMin === 0 ? 0 : -input.tzOffsetMin,
     durationUnit: "seconds",
     device: view.device,
-    entries,
+    ...revised(view),
+    ...states(view),
+    entries: [...entries, ...totals.sort((a, b) => a.id.localeCompare(b.id))],
   };
   return `${JSON.stringify(doc, null, 2)}\n`;
 }

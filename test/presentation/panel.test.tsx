@@ -76,10 +76,18 @@ const header = (c: HTMLElement, title: string) =>
 
 const openSection = (c: HTMLElement, title: string) => click(header(c, title));
 
-/** The notices' own rows, drawn only while the notices are on, and the hidden games' list, drawn
- *  as rows of its own. */
+/** Opens the menu of a declared choice and picks the option with this label. */
+async function choose(c: HTMLElement, id: string, label: string) {
+  await click(c.querySelector(`[data-sh-setting=${id}] [aria-haspopup=listbox]`));
+  const options = [...document.querySelectorAll<HTMLElement>("[role=option]")];
+  await click(options.find((option) => option.textContent === label));
+}
+
+/** The notices' own rows, drawn only while the notices are on, the hidden games' list, drawn as
+ *  rows of its own, and the games counted only with input, chosen on each game's page. */
 const NOT_DRAWN = [
   "hiddenGames",
+  "idleLeftOut",
   "noticeDuration",
   "noticeDurationMinutes",
   "noticeBattery",
@@ -151,6 +159,30 @@ async function history(engine: Engine, files?: HistoryFiles) {
   );
 }
 
+/** An engine over a copy of what `first` keeps: the same history on the same device. */
+async function sameHistory(first: Awaited<ReturnType<typeof startedEngine>>) {
+  // The backup waits for the history to be written.
+  await first.engine.backupFile();
+  const copy = memoryKeyValue(structuredClone(first.kv.dump()));
+  return startedEngine("first-run", undefined, undefined, copy);
+}
+
+const sessionIds = (engine: Engine) => engine.historyView()?.view.sessions.map((s) => s.id);
+
+/** A history that holds a session its own file, written after deleting it for good, says is
+ *  gone: the file, the engine and the session's id. */
+async function deletedElsewhere() {
+  const { engine } = await startedEngine("week-of-play");
+  const whole = engine.exportFile()?.text ?? "";
+  const [first] = engine.historyView()?.view.sessions ?? [];
+  const without = { withoutRestorePoint: true };
+  await engine.removeForGood([first.id], without);
+  const file = engine.exportFile()?.text ?? "";
+  await engine.purge();
+  await engine.importText(whole, without);
+  return { engine, file, gone: first.id };
+}
+
 describe("panel pieces", () => {
   it("says the capture's state with the sessions of the last 30 days", async () => {
     const { engine } = await startedEngine("week-of-play");
@@ -171,7 +203,7 @@ describe("panel pieces", () => {
     await view.unmount();
   });
 
-  it("draws each declared setting once, the mode on the Cards header, each only while it means something", async () => {
+  it("draws each declared setting once, each only while it means something", async () => {
     const { engine } = await startedEngine("week-of-play");
     const { view, settings } = await wholePanel(engine);
     const c = view.container;
@@ -182,28 +214,50 @@ describe("panel pieces", () => {
       all.filter((id) => !ids.includes(id) && !NOT_DRAWN.includes(id)).sort();
     const set = (id: string, value: ShSettingValue) => act(() => void settings.port.set(id, value));
     await openSection(c, "History");
-    expect(marked(c)).toEqual(without("gridSize", "gridText", "listPicture", "gridPicture"));
+    expect(marked(c)).toEqual(
+      without("gridSize", "gridText", "listPicture", "gridPicture", "panelPicture"),
+    );
     expect(titles()).toEqual(["Cards", "History"]);
-    await click(byText(c, "List")?.closest("button"));
+    await choose(c, "cardMode", "Centered list");
     expect(settings.values().cardMode).toBe("list");
-    expect(marked(c)).toEqual(without("gridSize", "gridText", "cardPicture", "gridPicture"));
-    await click(byText(c, "Grid")?.closest("button"));
+    expect(marked(c)).toEqual(
+      without("gridSize", "gridText", "cardPicture", "gridPicture", "panelPicture"),
+    );
+    await choose(c, "cardMode", "Centered grid");
     expect(settings.values().cardMode).toBe("grid");
-    expect(marked(c)).toEqual(without("cardPicture", "listPicture"));
+    expect(marked(c)).toEqual(without("cardPicture", "listPicture", "panelPicture"));
+    await choose(c, "cardMode", "Panel beside the menu");
+    expect(settings.values().cardMode).toBe("panel");
+    const pictures = ["cardPicture", "listPicture", "gridPicture"];
+    expect(marked(c)).toEqual(without("gridSize", "gridText", ...pictures));
     await set("showIcons", false);
-    expect(marked(c)).toEqual(without("cardPicture", "listPicture", "gridPicture"));
+    expect(marked(c)).toEqual(without("gridSize", "gridText", "panelPicture", ...pictures));
     await set("showCards", false);
-    expect(marked(c)).toEqual(["minSessionMinutes", "retentionDays", "showCards", "showNotices"]);
+    expect(marked(c)).toEqual([
+      "mergeGapMinutes",
+      "minSessionMinutes",
+      "retentionDays",
+      "showCards",
+      "showNotices",
+    ]);
     await view.unmount();
     await engine.dispose();
   });
 
-  it("puts the cards' look last in Cards", async () => {
+  it("puts the layout first in Cards, in a menu, and the look last, on its row", async () => {
     const { engine } = await startedEngine("week-of-play");
-    const { view } = await wholePanel(engine);
+    const { view, settings } = await wholePanel(engine);
     const cards = header(view.container, "Cards")?.closest(".sh-collapsible");
     const fields = [...(cards?.querySelectorAll("[data-sh-setting]") ?? [])];
+    expect(fields.at(0)?.getAttribute("data-sh-setting")).toBe("cardMode");
+    expect(fields.at(0)?.querySelector("[aria-haspopup=listbox]")).not.toBeNull();
+    expect(cards?.querySelector(".sh-collapsible__after")).toBeNull();
     expect(fields.at(-1)?.getAttribute("data-sh-setting")).toBe("appearance");
+    const looks = [...(fields.at(-1)?.querySelectorAll<HTMLElement>("[role=radio]") ?? [])];
+    expect(looks.map((look) => look.textContent)).toEqual(["Native", "Clean"]);
+    await click(looks[1]);
+    expect(settings.values().appearance).toBe("clean");
+    expect(cards?.querySelectorAll("[role=radio]")).toHaveLength(2);
     await view.unmount();
     await engine.dispose();
   });
@@ -220,6 +274,18 @@ describe("panel pieces", () => {
     await engine.dispose();
   });
 
+  it("draws the history's rows straight in its fold, with the privacy note last", async () => {
+    const { engine } = await startedEngine("week-of-play");
+    const { view } = await wholePanel(engine);
+    await openSection(view.container, "History");
+    const size = byText(view.container, "History size")?.closest(".sh-row");
+    const fold = size?.parentElement;
+    expect(fold?.classList.contains("sh-collapsible__content")).toBe(true);
+    expect(fold?.lastElementChild?.textContent).toMatch(/^Everything stays on this device\./);
+    await view.unmount();
+    await engine.dispose();
+  });
+
   it("writes a size in kilobytes, then megabytes with one decimal", () => {
     expect(sizeText(120, "en-US")).toBe("1 kB");
     expect(sizeText(312_400, "en-US")).toBe("312 kB");
@@ -232,18 +298,18 @@ describe("panel pieces", () => {
     expect(retentionText(36_500, t)).toBe("All");
   });
 
-  it("reports a refused mode and draws every field disabled when not writable", async () => {
+  it("reports a refused layout and draws every field disabled when not writable", async () => {
     const { engine } = await startedEngine("week-of-play");
     const open = await wholePanel(engine, "cardMode");
-    await click(byText(open.view.container, "List")?.closest("button"));
+    await choose(open.view.container, "cardMode", "Centered list");
     expect(open.refused).toEqual(["cardMode locked"]);
     await open.view.unmount();
     const locked = await wholePanel(engine, "", false);
     await openSection(locked.view.container, "History");
     const fields = [...locked.view.container.querySelectorAll("[data-sh-setting]")];
-    // The grid's and the list's own settings are left out in the stacked mode, the notices' while
+    // The other layouts' own settings are left out in the stacked mode, the notices' while
     // they are off, and the hidden games are not a field.
-    expect(fields).toHaveLength(Object.keys(DEFAULT_SETTINGS).length - 4 - NOT_DRAWN.length);
+    expect(fields).toHaveLength(Object.keys(DEFAULT_SETTINGS).length - 5 - NOT_DRAWN.length);
     const enabled = fields.filter((f) => !f.querySelector('[aria-disabled="true"], :disabled'));
     expect(enabled).toEqual([]);
     await locked.view.unmount();
@@ -263,6 +329,9 @@ describe("panel pieces", () => {
     expect(captureSwitch(c)).toBe("false");
     await click(button(c, "Delete history"));
     expect(byText(c, "Delete QuickLayer history?")).toBeDefined();
+    expect(c.textContent).toContain(
+      "is deleted, with the changes you made to them, the earlier time, the games' states and the notes.",
+    );
     await click(button(c, "Delete"));
     await settle();
     expect(engine.state.get().sessions30).toBe(0);
@@ -316,6 +385,77 @@ describe("panel pieces", () => {
       "save quicklayer-history-2026-10-15.json in /home/deck/Downloads",
       "open /home/deck/Downloads/quicklayer-history-2026-10-15.json",
     ]);
+    await view.unmount();
+    await engine.dispose();
+  });
+
+  it("says the correction a file brings alone, instead of no sessions", async () => {
+    const from = await startedEngine("week-of-play");
+    const { engine } = await sameHistory(from);
+    const played = from.engine.historyView()?.view.sessions.at(-1);
+    if (!played) throw new Error("nothing played");
+    const { id, activeMs } = played;
+    await from.engine.revise({ kind: "times", session: id, activeMs: activeMs - 60_000 });
+    const disk = folderDisk({ "theirs.json": from.engine.exportFile()?.text ?? "" });
+    const view = await history(engine, disk.files);
+    const c = view.container;
+    await click(button(c, "Import history"));
+    await settle();
+    await click(rowNamed(c, "theirs.json"));
+    await settle();
+    expect(byText(c, "1 change to sessions")).toBeDefined();
+    await view.unmount();
+    await engine.dispose();
+    await from.engine.dispose();
+  });
+
+  it("asks before importing a file that deletes sessions kept here, and Cancel keeps them", async () => {
+    const { engine, file, gone } = await deletedElsewhere();
+    const view = await history(engine, folderDisk({ "theirs.json": file }).files);
+    const c = view.container;
+    await click(button(c, "Import history"));
+    await settle();
+    await click(rowNamed(c, "theirs.json"));
+    await settle();
+    expect(byText(c, "This file deletes 1 session kept here")).toBeDefined();
+    expect(button(c, "Import history")?.getAttribute("aria-disabled")).toBe("true");
+    expect(sessionIds(engine)).toContain(gone);
+    await click(button(c, "Cancel"));
+    await settle();
+    expect(byText(c, "This file deletes 1 session kept here")).toBeUndefined();
+    expect(button(c, "Import")).toBeUndefined();
+    expect(sessionIds(engine)).toContain(gone);
+    await view.unmount();
+    await engine.dispose();
+  });
+
+  it("imports that file once the user says so, and tells the sessions it deleted", async () => {
+    const { engine, file, gone } = await deletedElsewhere();
+    const view = await history(engine, folderDisk({ "theirs.json": file }).files);
+    const c = view.container;
+    await click(button(c, "Import history"));
+    await settle();
+    await click(rowNamed(c, "theirs.json"));
+    await settle();
+    await click(button(c, "Import"));
+    await settle();
+    expect(c.textContent).toContain("1 session deleted here, as the file asks");
+    expect(button(c, "Import")).toBeUndefined();
+    expect(sessionIds(engine)).not.toContain(gone);
+    await view.unmount();
+    await engine.dispose();
+  });
+
+  it("says the changes to sessions that an earlier version left without a session", async () => {
+    const { engine } = await startedEngine("week-of-play");
+    const lost =
+      "2 changes you made to sessions no longer apply: an earlier version of QuickLayer folded them into daily totals";
+    const plain = await history(engine);
+    expect(byText(plain.container, lost)).toBeUndefined();
+    await plain.unmount();
+    const state = createStore({ ...engine.state.get(), orphanedRevisions: 2 });
+    const view = await history({ ...engine, state });
+    expect(byText(view.container, lost)).toBeDefined();
     await view.unmount();
     await engine.dispose();
   });

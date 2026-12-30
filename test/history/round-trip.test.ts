@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { exportHistory } from "../../src/history/export";
 import { readExport, type ExportFile } from "../../src/history/import";
 import type { DailyAggregate } from "../../src/history/records";
+import { playOf } from "../../src/history/ids";
 import { HistoryStore } from "../../src/history/store";
 import { memoryKeyValue } from "../../src/platform";
 import type { Session } from "../../src/sessions/sessions";
@@ -78,9 +79,13 @@ const textOf = (store: HistoryStore, now = T0) =>
   exportHistory({ view: store.view(now), now, tzOffsetMin: 0 });
 const read = (text: string) => readExport(text) as ExportFile;
 
-/** The event numbers are the device's bookkeeping: a file never carries them. */
+/** The event numbers are the device's bookkeeping: a file carries only the play of a session a
+ *  sleep split. */
 const played = (sessions: readonly Session[]) =>
-  sessions.map(({ firstSeq: _first, lastSeq: _last, originSeq: _origin, ...rest }) => rest);
+  sessions.map((s) => {
+    const { firstSeq: _first, lastSeq: _last, originSeq: _origin, ...rest } = s;
+    return { ...rest, play: playOf(s) };
+  });
 
 async function afterDelete(store: HistoryStore): Promise<HistoryStore> {
   const text = textOf(store);
@@ -153,6 +158,7 @@ describe("a history through its file", () => {
       "interruptions",
       "restarts",
       "resumed",
+      "play",
       "endReason",
       "correctedAt",
       "battery",
@@ -169,6 +175,13 @@ describe("a history through its file", () => {
     expect(entries[1]).not.toHaveProperty("correctedAt");
     await afterDelete(store);
     expect(store.view(T0).sessions[0]?.corrected?.at).toBe(T0);
+  });
+
+  it("keeps a session as long as a day, with its time without input", async () => {
+    const day = { start: T0 - 30 * HOUR, end: T0 - 6 * HOUR, activeMs: 24 * HOUR };
+    const long = { ...plain, ...day, uncertainMs: 20 * HOUR, noInputMs: 20 * HOUR };
+    const store = await afterDelete(await opened({ ...kept, sessions: [long] }));
+    expect(store.view(T0).sessions[0]).toMatchObject({ ...day, noInputMs: 20 * HOUR });
   });
 
   it("never rounds a little idle or estimated time down to none", async () => {
@@ -208,7 +221,8 @@ describe("the details of an entry", () => {
 
   it.each([
     [1, { idleSeconds: -1 }],
-    [1, { uncertainSeconds: 12 * 3600 + 1 }],
+    [1, { uncertainSeconds: 3650 * 86_400 + 1 }],
+    [1, { noInputSeconds: -1 }],
     [1, { interruptions: 1.5 }],
     [1, { restarts: "1" }],
     [1, { resumed: "yes" }],
@@ -218,11 +232,21 @@ describe("the details of an entry", () => {
     [1, { battery: { state: "charge", from: 60, to: 80, usedSeconds: -5 } }],
     [1, { battery: { state: "charge", from: 60, to: 80, unplugged: false } }],
     [0, { longestSeconds: null }],
+    [0, { longestSeconds: 1e12 }],
+    [0, { activeSeconds: 3.6e15 }],
+    [0, { sessions: 1e9 }],
+    [0, { end: "9999-01-01T00:00:00.000Z" }],
+    [1, { end: "9999-01-01T00:00:00.000Z" }],
+    [1, { start: "0001-01-01T00:00:00.000Z" }],
+    [1, { idleSeconds: 1e12 }],
+    [1, { name: "x".repeat(2001) }],
     [0, { continued: -1 }],
   ])("skip entry %i when wrong: %j", async (at, wrong) => {
     const file = await doc();
     Object.assign(file.entries[at], wrong);
-    expect(read(JSON.stringify(file)).malformed).toBe(1);
+    const { sessions, daily, malformed } = read(JSON.stringify(file));
+    expect(malformed).toBe(1);
+    expect(sessions.length + daily.length).toBe(2);
   });
 });
 

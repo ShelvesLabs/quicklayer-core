@@ -21,21 +21,75 @@ jobs:
       node-versions: '["26"]'
       pack-checks: true
       upload-tarball: true
-      siblings: "ui data deck-shelves-api"
+      siblings: "ui deck-shelves-api"
       app-client-id: ${{ vars.ORG_BOT_CLIENT_ID }}
     secrets:
       app-private-key: ${{ secrets.ORG_BOT_PRIVATE_KEY }}
 
+  # The crate links the SDK's from the sibling folder, so it runs here rather than in the shared
+  # Rust workflow. The macOS runner is costly: it runs once the repository is public.
+  native:
+    name: native (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: >-
+          ${{ fromJSON(github.event.repository.visibility == 'public'
+          && '["ubuntu-latest", "macos-latest"]' || '["ubuntu-latest"]') }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: native
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable branch, 2026-11-15
+        with:
+          toolchain: stable
+          components: clippy, rustfmt
+
+      - name: Checkout the SDK (sources only)
+        uses: shelveslabs/.github/.github/actions/checkout-siblings@main
+        with:
+          repositories: plugin-sdk
+          build: "false"
+          app-client-id: ${{ vars.ORG_BOT_CLIENT_ID }}
+          app-private-key: ${{ secrets.ORG_BOT_PRIVATE_KEY }}
+
+      - name: Format
+        run: cargo fmt --check
+
+      - name: Clippy
+        run: cargo clippy --all-targets --locked -- -D warnings
+
+      - name: Test
+        run: cargo test --locked
+
+      - name: Licenses, advisories and notices
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          cargo install cargo-deny --locked --version 0.20.2
+          cargo deny check advisories licenses bans sources
+          cargo install cargo-about --locked --version 0.9.3 --features cli
+          cargo about generate --config about.toml -o THIRD_PARTY_NOTICES.md about.hbs
+          git diff --exit-code THIRD_PARTY_NOTICES.md
+
   # Required status check: `ci / validate`.
   validate:
     name: ci / validate
-    needs: node
+    needs: [node, native]
     if: always()
     runs-on: ubuntu-latest
     steps:
       - env:
-          RESULT: ${{ needs.node.result }}
-        run: test "$RESULT" = "success"
+          NODE: ${{ needs.node.result }}
+          NATIVE: ${{ needs.native.result }}
+        run: test "$NODE" = "success" && test "$NATIVE" = "success"
 
   # Required status check: `compliance / validate`.
   compliance:

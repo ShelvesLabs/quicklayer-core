@@ -14,8 +14,8 @@ import { useStore } from "./hooks";
  *  on without a restore point stands even when one does. */
 export const TALK_MS = 60_000;
 
-/** The user's answer an action waits for: whether to restore the backup read, or to go on
- *  without a restore point. */
+/** The user's answer an action waits for: whether to restore the backup read, to import a file
+ *  that deletes sessions kept here, or to go on without a restore point. */
 export type Question =
   | {
       readonly kind: "restore";
@@ -23,6 +23,7 @@ export type Question =
       readonly preview: BackupPreview;
       readonly settings: boolean;
     }
+  | { readonly kind: "import-removing"; readonly text: string; readonly removed: number }
   | { readonly kind: "import-anyway"; readonly text: string }
   | { readonly kind: "restore-anyway"; readonly text: string; readonly settings: boolean }
   | { readonly kind: "use-anyway"; readonly point: RestorePoint }
@@ -53,6 +54,8 @@ export interface Turn {
   ask(question: Question): boolean;
   /** Tells what became of the action. */
   tell(told: Told): void;
+  /** Goes on with what the engine answers, or tells that it failed. */
+  answer<T>(work: Promise<T>, failed: Told, then: (answer: T) => void): Promise<void>;
 }
 
 /** One question at a time, over every action of one history. */
@@ -73,6 +76,8 @@ class Talk {
         return true;
       },
       tell: (told) => this.say({ ...this.said.get(), told }),
+      answer: (work, failed, then) =>
+        work.then(then, () => this.say({ ...this.said.get(), told: failed })),
     };
   }
 

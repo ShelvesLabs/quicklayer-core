@@ -3,6 +3,7 @@
 import type { Session } from "../sessions/sessions";
 import { dayIndex, SECOND } from "../shared/time";
 import type { ExportFile, ImportedSession } from "./import";
+import { exportId, markedIn } from "./ids";
 import { type DailyAggregate, dailyKey } from "./records";
 
 /** The history a file is read against, its open sessions among the others. */
@@ -10,6 +11,8 @@ export interface HeldHistory {
   readonly sessions: readonly Session[];
   readonly daily: readonly DailyAggregate[];
   readonly device: string;
+  /** Full ids of what is not to be added, though no session here reads as it. */
+  readonly settled: ReadonlySet<string>;
 }
 
 export interface MissingScope {
@@ -25,6 +28,8 @@ export interface Missing {
   readonly sessions: readonly ImportedSession[];
   readonly daily: readonly DailyAggregate[];
   readonly dropped: ReadonlySet<string>;
+  /** Entries of either side left out for a fuller part of the same day that does not cover them. */
+  readonly unsure: number;
 }
 
 /** Days of one game and account on one device, folded on either side, with the hours in common. */
@@ -37,9 +42,6 @@ interface Stretch {
   /** Whether the history has some of it whole. */
   mixed: boolean;
 }
-
-/** How an export names a session: an imported one by its own id, this device's under its id. */
-const exportId = (s: Session, own: string) => (s.device ? s.id : `${own}/${s.id}`);
 
 function group<T>(items: readonly T[], keyOf: (item: T) => string): Map<string, T[]> {
   const groups = new Map<string, T[]>();
@@ -78,16 +80,22 @@ function bothDays(a: DailyAggregate, b: DailyAggregate): DailyAggregate {
   };
 }
 
-/** The time a folded day counted a session for: the corrected one when it counted corrections. */
-const countedMs = (day: DailyAggregate, s: Session) =>
-  s.corrected && !day.corrected ? s.corrected.observedMs : s.activeMs;
+/** Play a folded day may have counted: one session, or as many as another day tells. */
+type Counted = Pick<Session, "start" | "end" | "activeMs"> & {
+  readonly sessions?: number;
+  readonly corrected?: Session["corrected"] | number;
+};
 
-/** What a folded day holds besides the sessions the history has whole within its hours, which it
- *  may have counted; nothing when it is no more than those. */
-function restOf(day: DailyAggregate, held: readonly Session[]): DailyAggregate[] {
+/** The time a folded day counted a session for: the corrected one when it counted corrections. */
+const countedMs = (day: DailyAggregate, { activeMs, corrected }: Counted) =>
+  typeof corrected === "object" && !day.corrected ? corrected.observedMs : activeMs;
+
+/** What a folded day holds besides the play the history has within its hours, which it may have
+ *  counted; nothing when it is no more than that. */
+export function restOf(day: DailyAggregate, held: readonly Counted[]): DailyAggregate[] {
   const within = held.filter((s) => !outside(day, s));
   if (within.length === 0) return [day];
-  const sessions = day.sessions - within.length;
+  const sessions = within.reduce((left, s) => left - (s.sessions ?? 1), day.sessions);
   if (sessions <= 0) return [];
   const activeMs = Math.max(
     0,
@@ -138,6 +146,18 @@ function unfolds(
   );
 }
 
+const covers = (spans: readonly Span[], item: Span) =>
+  spans.some((span) => span.start <= item.start && span.end >= item.end);
+
+/** From the first start to the last end of a file's stretch. */
+function hoursOf({ sessions, days }: Stretch): Span {
+  const spans = [...sessions.map((s) => s.session), ...days];
+  return {
+    start: spans.reduce((first, s) => Math.min(first, s.start), Number.POSITIVE_INFINITY),
+    end: spans.reduce((last, s) => Math.max(last, s.end), 0),
+  };
+}
+
 /** What surely is not in the held days, each folded day of the file beside the held one. */
 function besideOf(stretch: Stretch, rests: readonly DailyAggregate[]) {
   const { folded } = stretch;
@@ -156,13 +176,19 @@ function besideOf(stretch: Stretch, rests: readonly DailyAggregate[]) {
 function missingPart(stretch: Stretch, whole: number): Missing {
   const { sessions, days, folded } = stretch;
   const rests = days.flatMap((d) => restOf(d, stretch.whole));
-  if (folded.length === 0) return { sessions, daily: rests, dropped: NONE };
+  if (folded.length === 0) return { sessions, daily: rests, dropped: NONE, unsure: 0 };
   const beside = besideOf(stretch, rests);
   const enough = count(rests, sessions) <= count([...folded, ...beside.days], beside.sessions);
   if (enough && !unfolds(stretch, beside.sessions, whole)) {
-    return { sessions: beside.sessions, daily: beside.daily, dropped: NONE };
+    const out = [
+      ...sessions.filter((s) => !beside.sessions.includes(s)).map((s) => s.session),
+      ...rests.filter((d) => !beside.days.includes(d)),
+    ];
+    const unsure = out.filter((item) => !covers(folded, item)).length;
+    return { sessions: beside.sessions, daily: beside.daily, dropped: NONE, unsure };
   }
-  return { sessions, daily: rests, dropped: new Set(folded.map(dailyKey)) };
+  const unsure = folded.filter((d) => !covers([hoursOf(stretch)], d)).length;
+  return { sessions, daily: rests, dropped: new Set(folded.map(dailyKey)), unsure };
 }
 
 /** Names that stand for one another. */
@@ -185,6 +211,16 @@ type Play = Pick<Session, "appId" | "account" | "device">;
 
 const laneOf = (item: Play, own: string) =>
   `${item.device ?? own}/${item.appId}/${item.account ?? "none"}`;
+
+const observedMs = (s: Session) => s.corrected?.observedMs ?? s.activeMs;
+
+/** Whether the file tells further a session the history has cut: a backup taken while it was
+ *  running ends it at its last sign of life. */
+const goesOn = (cut: Session, whole: Session) =>
+  cut.endReason === "recovered" &&
+  whole.start === cut.start &&
+  whole.end > cut.end &&
+  whole.activeMs >= observedMs(cut) - SECOND;
 
 /** The file's play by stretches: its days, joined with the held ones whose hours they meet,
  *  since another time zone may have put the same play in another day. */
@@ -237,14 +273,27 @@ export function missingFrom(
   const own = held.device;
   const dayOf = (s: Session) =>
     dailyKey({ ...s, day: dayIndex(s.start, tzOffsetMin), device: s.device ?? own });
-  const known = new Set(held.sessions.map((s) => exportId(s, own)));
+  const known = new Map(held.sessions.map((s) => [exportId(s, own), s]));
+  const longer = file.sessions.filter(({ session: s }) => {
+    const here = known.get(s.id);
+    return here !== undefined && goesOn(here, s);
+  });
+  // A folded day it meets may have counted the rest of it: then the cut one stays, in doubt.
+  const foldedIn = group(held.daily, (d) => laneOf(d, own));
+  const clear = longer.filter(({ session: s }) =>
+    (foldedIn.get(laneOf(s, own)) ?? []).every((d) => outside(s, d)),
+  );
   // What the file has whole is not in its folded days, so it takes nothing from them.
   const apart = new Set(file.sessions.map(({ session }) => session.id));
   const others = group(
     held.sessions.filter((s) => !apart.has(exportId(s, own))),
     (s) => laneOf(s, own),
   );
-  const fresh = file.sessions.filter(({ session: s }) => s.end >= oldest && !known.has(s.id));
+  const isHere = (id: string) => known.has(id) || held.settled.has(id);
+  const told = file.sessions.map(({ session }) => session);
+  const gone = markedIn(told, held.settled, isHere);
+  const isFresh = (s: Session) => s.end >= oldest && !isHere(s.id) && !gone.has(s);
+  const fresh = file.sessions.filter(({ session }) => isFresh(session));
   const days = fullestDays(file.daily.filter((d) => d.end >= oldest));
   const stretches = new Stretches(held, dayOf);
   for (const { session: s } of fresh) stretches.meet(s, dayOf(s));
@@ -257,9 +306,10 @@ export function missingFrom(
   }
   const parts = stretches.filled().map((stretch) => missingPart(stretch, whole));
   return {
-    sessions: parts.flatMap((part) => part.sessions),
+    sessions: [...clear, ...parts.flatMap((part) => part.sessions)],
     daily: parts.flatMap((part) => part.daily),
     dropped: new Set(parts.flatMap((part) => [...part.dropped])),
+    unsure: parts.reduce((total, part) => total + part.unsure, longer.length - clear.length),
   };
 }
 

@@ -278,7 +278,12 @@ function checksOfLocales(api: Api) {
     ],
     // The hidden games came after the recording; their own test reads them.
     settings: SETTINGS.map((s) => {
-      const { hiddenGames: _hidden, ...recorded } = api.engineSettings(s);
+      const {
+        hiddenGames: _hidden,
+        mergeGapMinutes: _gap,
+        idleLeftOut: _leftOut,
+        ...recorded
+      } = api.engineSettings(s);
       return recorded;
     }),
   };
@@ -560,7 +565,7 @@ const MALFORMED: readonly ((entry: Record<string, unknown>) => Record<string, un
   (e) => ({ ...e, start: "2026-10-15T12:00:00" }),
   (e) => ({ ...e, end: "1970-01-01T00:00:00.000Z" }),
   (e) => ({ ...e, activeSeconds: -1 }),
-  (e) => ({ ...e, activeSeconds: 12 * 3600 + 1 }),
+  (e) => ({ ...e, activeSeconds: 3650 * 86_400 + 1 }),
   (e) => ({ ...e, observedSeconds: 1.5 }),
   (e) => ({ ...e, source: "guess" }),
   (e) => ({ ...e, source: "manual", activeSeconds: 60 }),

@@ -1,0 +1,48 @@
+[package]
+name = "quicklayer-backend"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.89"
+description = "QuickLayer's backend: what both editions read and keep on the device"
+license = "MIT"
+repository = "https://github.com/shelveslabs/quicklayer-core"
+publish = false
+
+[lib]
+name = "quicklayer_backend"
+path = "src/lib.rs"
+
+[[bin]]
+name = "quicklayer-backend"
+path = "src/main.rs"
+
+[dependencies]
+# The archives an import reads are deflated, by the pure Rust backend.
+flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
+getrandom = "0.4"
+hmac = "0.12"
+rusqlite = { version = "0.44", features = ["bundled", "hooks", "limits"] }
+serde = "1"
+serde_json = { version = "1", features = ["preserve_order"] }
+sha2 = "0.10"
+shps-backend = { version = "0.1.0", path = "../../plugin-sdk/backend-sdk/rust" }
+tempfile = "3"
+zip = { version = "9", default-features = false, features = ["deflate-flate2"] }
+
+[target.'cfg(unix)'.dependencies]
+nix = { version = "0.31", default-features = false, features = ["dir", "fs"] }
+
+[lints.rust]
+unsafe_code = "forbid"
+unused_must_use = "deny"
+rust_2018_idioms = { level = "warn", priority = -1 }
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+cognitive_complexity = "deny"
+uninlined_format_args = "warn"
+
+[profile.release]
+strip = true
+lto = true
+codegen-units = 1

@@ -5,7 +5,7 @@ import type { Session } from "../../src/sessions/sessions";
 import { DAY, HOUR } from "../../src/shared/time";
 import { events, T0 } from "../helpers";
 
-const scope = { rebuilt: new Set<string>(), device: "d".repeat(32), tzOffsetMin: 0 };
+const scope = { live: [], device: "d".repeat(32), tzOffsetMin: 0 };
 
 function played(id: string, daysAgo: number): Session {
   const start = T0 - daysAgo * DAY;
@@ -32,6 +32,8 @@ const month = (): Retained => ({
   stored: [played("a", 20), played("b", 5), played("c", 1)],
   daily: [],
   corrections: [{ sessionId: "a", activeMs: HOUR / 2, at: T0 }],
+  revisions: [],
+  retired: new Set(),
 });
 
 describe("retention rules", () => {
@@ -45,8 +47,8 @@ describe("retention rules", () => {
   });
 
   it("never folds a session still rebuilt from raw events", () => {
-    const rebuilt = { ...scope, rebuilt: new Set(["a", "b", "c"]) };
     const start = month();
+    const rebuilt = { ...scope, live: start.stored };
     expect(foldOldest(start, 3, rebuilt)).toEqual({ retained: start, folded: 0 });
   });
 

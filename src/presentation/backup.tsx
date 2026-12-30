@@ -2,13 +2,16 @@
 // press, so its button says at once whether there is one to save.
 import { ShActionGroup, ShButton, ShIcon, ShRow, ShStatusLine, ShToggleRow } from "@shelveslabs/ui";
 import { useEffect, useState } from "react";
-import type {
-  BackupFile,
-  Engine,
-  PointOutcome,
-  RestoreOutcome,
-  RestorePoint,
-  Translate as TranslateOf,
+import {
+  type BackupFile,
+  type Engine,
+  type ImportOutcome,
+  MAX_PLAN_ITEMS,
+  type MergeReport,
+  type PointOutcome,
+  type RestoreOutcome,
+  type RestorePoint,
+  type Translate as TranslateOf,
 } from "../index";
 import type { PresentationKey } from "./catalogs";
 import { useFileDialog } from "./file-dialog";
@@ -86,12 +89,47 @@ export function NoRestorePoint(props: { t: Translate; onContinue: () => void }) 
   );
 }
 
+/** What a merge brings beside sessions and daily totals, each with the sentence that counts it. */
+const ALSO = [
+  ["revised", "panel.import.revised"],
+  ["earlier", "panel.import.earlier"],
+  ["states", "panel.import.states"],
+  ["notes", "panel.import.notes"],
+] as const;
+
+function broughtLines(report: MergeReport, t: Translate): string[] {
+  const { sessions, daily } = report;
+  const also = ALSO.flatMap(([field, key]) => {
+    const count = report[field];
+    return count ? [t(key, { count })] : [];
+  });
+  return sessions + daily > 0 ? [t("panel.import.added", { sessions, daily }), ...also] : also;
+}
+
+/** What a merge added and brought, what it left in doubt and what it took out for good. */
+export function mergedLines(report: MergeReport, t: Translate): string[] {
+  const { doubtful, removed } = report;
+  const brought = broughtLines(report, t);
+  const nothing = brought.length === 0 && !removed;
+  return [
+    ...(nothing ? [t("panel.import.nothing")] : brought),
+    ...(doubtful ? [t("panel.import.doubtful", { count: doubtful })] : []),
+    ...(removed ? [t("panel.import.removed", { count: removed })] : []),
+  ];
+}
+
+const CSV_LIMIT_MB = 16;
+
+/** Why a file of the history's own was not imported. */
+export const ownRefusal = (
+  reason: Exclude<Extract<ImportOutcome, string>, "no-restore-point">,
+  t: Translate,
+) => t(`panel.import.${reason}`, { size: CSV_LIMIT_MB, count: MAX_PLAN_ITEMS });
+
 function restoreText(outcome: Exclude<RestoreOutcome, "no-restore-point">, t: Translate): Line {
   if (typeof outcome === "string") return { ok: false, text: t(`panel.restore.${outcome}`) };
-  const { sessions, daily } = outcome;
-  const added = sessions + daily > 0;
   const lines = [
-    added ? t("panel.import.added", { sessions, daily }) : t("panel.import.nothing"),
+    ...mergedLines(outcome, t),
     ...(outcome.settings ? [t("panel.restore.settings-done")] : []),
   ];
   return { ok: true, text: lines.join(t("explanation.separator")) };
@@ -101,6 +139,7 @@ type Restoring = Extract<Question, { kind: "restore" }>;
 
 function RestoreChoice(props: {
   asked: Restoring;
+  days: number;
   locale?: string;
   t: Translate;
   onChoose: (settings: boolean) => void;
@@ -119,11 +158,29 @@ function RestoreChoice(props: {
           daily: preview.daily,
         })}
       />
+      {preview.doubtful ? (
+        <ShStatusLine
+          state="warning"
+          label={t("panel.import.doubtful", { count: preview.doubtful })}
+        />
+      ) : null}
+      {preview.removed ? (
+        <ShStatusLine
+          state="warning"
+          label={t("panel.import.removes", { count: preview.removed })}
+        />
+      ) : null}
       {preview.settings ? (
         <ShToggleRow
           label={t("panel.restore.settings")}
           checked={settings}
           onChange={props.onChoose}
+        />
+      ) : null}
+      {preview.folding && !settings ? (
+        <ShStatusLine
+          state="warning"
+          label={t("panel.restore.folding", { count: preview.folding, days: props.days })}
         />
       ) : null}
       <ShButton shape="wide" variant="primary" onActivate={props.onRestore}>
@@ -146,14 +203,22 @@ function useRestore(engine: BackupEngine, t: Translate, talk: ReturnType<typeof 
       return tell(turn, { ok: false, text: t(`panel.restore.${found}`) });
     turn.ask({ kind: "restore", text, preview: found, settings: false });
   };
-  const run = async (text: string, settings: boolean, withoutRestorePoint = false) => {
-    const turn = talk.begin();
-    const outcome = await engine.restoreBackup(text, { settings, withoutRestorePoint });
+  const answered = (turn: Turn, text: string, settings: boolean, outcome: RestoreOutcome) => {
     if (outcome !== "no-restore-point") return tell(turn, restoreText(outcome, t));
     if (!turn.ask({ kind: "restore-anyway", text, settings })) tell(turn, notSaved(t));
   };
+  const run = (text: string, settings: boolean, withoutRestorePoint = false) => {
+    const turn = talk.begin();
+    const restoring = engine.restoreBackup(text, { settings, withoutRestorePoint });
+    return turn.answer(restoring, { ...failed(t), row: "backup" }, (outcome) =>
+      answered(turn, text, settings, outcome),
+    );
+  };
   return { preview, run, tell };
 }
+
+/** That the engine could not write the history: it is as it was, or already as asked. */
+export const failed = (t: Translate): Line => ({ ok: false, text: t("panel.history.failed") });
 
 /** That an action changed nothing for want of a restore point. */
 export const notSaved = (t: Translate): Line => ({ ok: false, text: t("panel.points.failed") });
@@ -163,6 +228,7 @@ export const notSaved = (t: Translate): Line => ({ ok: false, text: t("panel.poi
 function RestoreQuestion(props: {
   talk: ReturnType<typeof useTalk>;
   run: ReturnType<typeof useRestore>["run"];
+  days: number;
   locale?: string;
   t: Translate;
 }) {
@@ -176,6 +242,7 @@ function RestoreQuestion(props: {
   return (
     <RestoreChoice
       asked={question}
+      days={props.days}
       locale={props.locale}
       t={t}
       onChoose={talk.choose}
@@ -194,6 +261,7 @@ export function BackupActions(props: {
   t: Translate;
 }) {
   const { engine, files, t } = props;
+  const { retentionDays } = useStore(engine.state);
   const file = useBackup(engine);
   const talk = useTalk(engine);
   const { preview, run, tell } = useRestore(engine, t, talk);
@@ -240,7 +308,7 @@ export function BackupActions(props: {
       />
       {refusal ? <ShStatusLine state="warning" label={refusal} /> : null}
       {picker.inline}
-      <RestoreQuestion talk={talk} run={run} locale={props.locale} t={t} />
+      <RestoreQuestion talk={talk} run={run} days={retentionDays} locale={props.locale} t={t} />
       {line ? <ShStatusLine state={line.ok ? "ok" : "warning"} label={line.text} /> : null}
     </>
   );
@@ -288,7 +356,10 @@ function usePointRestore(
   };
   const use = async (point: RestorePoint, withoutRestorePoint = false) => {
     const turn = talk.begin();
-    answered(turn, point, await engine.useRestorePoint(point.id, { withoutRestorePoint }));
+    const using = engine.useRestorePoint(point.id, { withoutRestorePoint });
+    await turn.answer(using, { ...failed(t), row: "points" }, (outcome) =>
+      answered(turn, point, outcome),
+    );
     again();
   };
   const make = async () => {

@@ -2,13 +2,20 @@ import { ShProvider } from "@shelveslabs/ui";
 import { act, type ReactNode } from "react";
 import { describe, expect, it } from "vitest";
 import { type Engine, type KeyValue, memoryKeyValue, type RecoveryState } from "../../src/index";
+import { translator } from "../../src/i18n/translate";
 import {
   BackupActions,
   type BackupEngine,
+  mergedLines,
   RecoveryOffer,
   RestorePoints,
 } from "../../src/presentation/backup";
-import { backupSettings, type HistoryFiles, viewsInEnglish } from "../../src/presentation/index";
+import {
+  backupSettings,
+  CATALOGS,
+  type HistoryFiles,
+  viewsInEnglish,
+} from "../../src/presentation/index";
 import { createStore } from "../../src/shared/store";
 import { flush, T0 } from "../helpers";
 import { folderDisk, rowNamed } from "./disk";
@@ -17,6 +24,20 @@ import { byText, click, mount } from "./render";
 
 const t = viewsInEnglish;
 const settle = () => act(flush);
+
+const TRIES = 500;
+
+/** What `find` gives once the screen has it, however long the engine takes to answer. */
+async function shown<T>(find: () => T | null | undefined | false): Promise<T> {
+  for (let left = TRIES; left > 0; left--) {
+    const found = find();
+    if (found) return found;
+    await settle();
+  }
+  throw new Error("never shown");
+}
+
+const says = (c: HTMLElement, text: RegExp) => shown(() => text.test(c.textContent ?? ""));
 
 const inProvider = (children: ReactNode) => (
   <ShProvider pluginId="panel" surface="qam">
@@ -29,6 +50,15 @@ const button = (c: HTMLElement, text: string) =>
     (b) => b.textContent === text || b.getAttribute("aria-label") === text,
   );
 
+/** Presses the button with this text once it is on screen and can be pressed. */
+const press = async (c: HTMLElement, text: string) => {
+  const ready = () => {
+    const found = button(c, text);
+    return found?.matches(':disabled, [aria-disabled="true"]') ? undefined : found;
+  };
+  await click(await shown(ready));
+};
+
 /** A place for restore points whose writes all fail, as a full disk. */
 const unwritable: KeyValue = {
   get: async () => undefined,
@@ -39,23 +69,26 @@ const unwritable: KeyValue = {
 };
 
 async function backupActions(engine: Engine, files: HistoryFiles) {
-  const view = await mount(inProvider(<BackupActions engine={engine} files={files} t={t} />));
-  await settle();
-  return view;
+  return mount(inProvider(<BackupActions engine={engine} files={files} t={t} />));
 }
 
 async function saveBackup(c: HTMLElement) {
-  await click(button(c, "Back up everything"));
-  await settle();
-  await click(button(c, "Save"));
-  await settle();
+  await press(c, "Back up everything");
+  await press(c, "Save");
+  await says(c, /Saved as quicklayer-2026-10-15\.slvault/);
 }
 
 async function openBackup(c: HTMLElement, name: string) {
-  await click(button(c, "Restore a backup"));
-  await settle();
-  await click(rowNamed(c, name));
-  await settle();
+  await press(c, "Restore a backup");
+  await click(await shown(() => rowNamed(c, name)));
+}
+
+/** An engine over a copy of what `first` keeps: the same history on the same device. */
+async function sameHistory(first: Awaited<ReturnType<typeof startedEngine>>) {
+  // The backup waits for the history to be written.
+  await first.engine.backupFile();
+  const copy = memoryKeyValue(structuredClone(first.kv.dump()));
+  return startedEngine("first-run", undefined, undefined, copy);
 }
 
 describe("the backup actions", () => {
@@ -65,16 +98,98 @@ describe("the backup actions", () => {
     const view = await backupActions(engine, disk.files);
     const c = view.container;
     await saveBackup(c);
-    expect(byText(c, "Saved as quicklayer-2026-10-15.slvault")).toBeDefined();
     await openBackup(c, "quicklayer-2026-10-15.slvault");
-    expect(c.textContent).toMatch(/Backup of .+: \d+ sessions · \d+ daily totals/);
-    await click(button(c, "Restore"));
-    await settle();
-    expect(byText(c, "Nothing new in this file")).toBeDefined();
+    await says(c, /Backup of .+: \d+ sessions · \d+ daily totals/);
+    await press(c, "Restore");
+    await shown(() => byText(c, "Nothing new in this file"));
     expect(disk.asked).toEqual([
       "save quicklayer-2026-10-15.slvault in /home/deck/Downloads",
       "open /home/deck/Downloads/quicklayer-2026-10-15.slvault",
     ]);
+    await view.unmount();
+    await engine.dispose();
+  });
+
+  it("tell what a restore leaves in doubt, before and after it", async () => {
+    const { engine } = await startedEngine("week-of-play");
+    const own = engine.historyView()?.view.sessions.at(-1);
+    if (!own) throw new Error("nothing played");
+    const backup = await engine.backupFile();
+    await engine.purge();
+    const { appId, start, end } = own;
+    const session = { id: "a", appId, start: start + 1000, end, activeMs: 60_000 };
+    const plan = { origin: "notebook", sessions: [session], days: [], totals: [], leftOut: [] };
+    expect(await engine.importPlan(plan)).toMatchObject({ sessions: 1 });
+    const text = backup?.ok ? backup.text : "";
+    const view = await backupActions(engine, folderDisk({ "mine.slvault": text }).files);
+    const c = view.container;
+    await openBackup(c, "mine.slvault");
+    const doubt = "1 entry in doubt, left out";
+    await shown(() => byText(c, doubt));
+    await press(c, "Restore");
+    await says(c, /Sessions imported: \d+/);
+    expect(c.textContent).toContain(doubt);
+    expect(engine.historyView()?.view.sessions.some((s) => s.origin)).toBe(false);
+    await view.unmount();
+    await engine.dispose();
+  });
+
+  it("name the state and the notes a backup brings alone, instead of no sessions", async () => {
+    const from = await startedEngine("week-of-play");
+    const { engine } = await sameHistory(from);
+    const played = from.engine.historyView()?.view.sessions.at(-1);
+    if (!played) throw new Error("nothing played");
+    await from.engine.setGameState(played.appId, "finished");
+    await from.engine.setNote({ appId: played.appId }, "Bring rope");
+    await from.engine.setNote({ session: played.id }, "Beat the warden");
+    const backup = await from.engine.backupFile();
+    const text = backup?.ok ? backup.text : "";
+    const view = await backupActions(engine, folderDisk({ "mine.slvault": text }).files);
+    const c = view.container;
+    await openBackup(c, "mine.slvault");
+    await press(c, "Restore");
+    await shown(() => byText(c, "1 game state · 2 notes"));
+    expect(engine.historyView()?.view.notes?.games.map(({ text }) => text)).toEqual(["Bring rope"]);
+    await view.unmount();
+    await engine.dispose();
+    await from.engine.dispose();
+  });
+
+  it("tell the sessions a restore deletes here, before and after it", async () => {
+    const { engine } = await startedEngine("week-of-play");
+    const whole = engine.exportFile()?.text ?? "";
+    const [first] = engine.historyView()?.view.sessions ?? [];
+    const without = { withoutRestorePoint: true };
+    expect(await engine.removeForGood([first.id], without)).toBe(true);
+    const backup = await engine.backupFile();
+    await engine.purge();
+    await engine.importText(whole, without);
+    const text = backup?.ok ? backup.text : "";
+    const view = await backupActions(engine, folderDisk({ "mine.slvault": text }).files);
+    const c = view.container;
+    await openBackup(c, "mine.slvault");
+    await shown(() => byText(c, "This file deletes 1 session kept here"));
+    await press(c, "Restore");
+    await says(c, /1 session deleted here, as the file asks/);
+    expect(engine.historyView()?.view.sessions.map((s) => s.id)).not.toContain(first.id);
+    await view.unmount();
+    await engine.dispose();
+  });
+
+  it("tell the sessions this device would fold, unless the settings come too", async () => {
+    const settings = { get: () => ({ retentionDays: 90 }), set: () => undefined };
+    const { engine } = await startedEngine("busy-month", undefined, { settings });
+    engine.updateSettings({ retentionDays: 90 });
+    const backup = await engine.backupFile();
+    const text = backup?.ok ? backup.text : "";
+    await engine.purge();
+    engine.updateSettings({ retentionDays: 7 });
+    const view = await backupActions(engine, folderDisk({ "mine.slvault": text }).files);
+    const c = view.container;
+    await openBackup(c, "mine.slvault");
+    await says(c, /This device keeps 7 days of sessions: \d+ older ones become/);
+    await click(c.querySelector('[role="switch"]') ?? undefined);
+    expect(c.textContent).not.toContain("This device keeps");
     await view.unmount();
     await engine.dispose();
   });
@@ -87,12 +202,10 @@ describe("the backup actions", () => {
     const c = view.container;
     await saveBackup(c);
     await openBackup(c, "quicklayer-2026-10-15.slvault");
-    await click(button(c, "Restore"));
-    await settle();
-    expect(byText(c, "Could not save a restore point, so nothing was changed")).toBeDefined();
-    await click(button(c, "Continue without a restore point"));
-    await settle();
-    expect(byText(c, "Nothing new in this file")).toBeDefined();
+    await press(c, "Restore");
+    await shown(() => byText(c, "Could not save a restore point, so nothing was changed"));
+    await press(c, "Continue without a restore point");
+    await shown(() => byText(c, "Nothing new in this file"));
     expect(button(c, "Continue without a restore point")).toBeUndefined();
     await view.unmount();
     await engine.dispose();
@@ -102,7 +215,7 @@ describe("the backup actions", () => {
     const { engine } = await startedEngine("first-run");
     const view = await backupActions(engine, folderDisk({ "other.slvault": "{}" }).files);
     await openBackup(view.container, "other.slvault");
-    expect(byText(view.container, "Not a QuickLayer backup")).toBeDefined();
+    await shown(() => byText(view.container, "Not a QuickLayer backup"));
     await view.unmount();
     await engine.dispose();
   });
@@ -123,15 +236,12 @@ describe("the restore points", () => {
       restorePoints: memoryKeyValue(),
     });
     const view = await mount(inProvider(<RestorePoints engine={engine} t={t} />));
-    await settle();
     const c = view.container;
-    expect(byText(c, "No restore points yet")).toBeDefined();
-    await click(button(c, "Make a restore point"));
-    await settle();
-    expect(c.textContent).toMatch(/Made by you · \d+ KB/);
-    await click(button(c, "Restore"));
-    await settle();
-    expect(c.textContent).toMatch(/History restored to /);
+    await shown(() => byText(c, "No restore points yet"));
+    await press(c, "Make a restore point");
+    await says(c, /Made by you · \d+ KB/);
+    await press(c, "Restore");
+    await says(c, /History restored to /);
     await view.unmount();
     await engine.dispose();
   });
@@ -151,17 +261,14 @@ describe("a point brought back", () => {
     };
     const { engine } = await startedEngine("week-of-play", undefined, { restorePoints: place });
     const view = await mount(inProvider(<RestorePoints engine={engine} t={t} />));
-    await settle();
     const c = view.container;
-    await click(button(c, "Make a restore point"));
-    await settle();
+    await press(c, "Make a restore point");
+    await says(c, /Made by you/);
     full = true;
-    await click(button(c, "Restore"));
-    await settle();
-    expect(byText(c, "Could not save a restore point, so nothing was changed")).toBeDefined();
-    await click(button(c, "Continue without a restore point"));
-    await settle();
-    expect(c.textContent).toMatch(/History restored to /);
+    await press(c, "Restore");
+    await shown(() => byText(c, "Could not save a restore point, so nothing was changed"));
+    await press(c, "Continue without a restore point");
+    await says(c, /History restored to /);
     await view.unmount();
     await engine.dispose();
   });
@@ -182,11 +289,10 @@ describe("the recovery offer", () => {
     } as unknown as BackupEngine;
     const view = await mount(inProvider(<RecoveryOffer engine={engine} t={t} />));
     const c = view.container;
-    expect(byText(c, "The history could not be read")).toBeDefined();
-    await click(button(c, "Restore it"));
-    await settle();
+    await shown(() => byText(c, "The history could not be read"));
+    await press(c, "Restore it");
+    await shown(() => c.textContent === "");
     expect(answers).toEqual([true]);
-    expect(c.textContent).toBe("");
     await view.unmount();
   });
 
@@ -205,8 +311,8 @@ describe("the recovery offer", () => {
     const view = await mount(inProvider(<RecoveryOffer engine={engine} t={t} />));
     const c = view.container;
     expect(button(c, "Restore it")).toBeUndefined();
-    await click(button(c, "Continue without a restore point"));
-    await settle();
+    await press(c, "Continue without a restore point");
+    await shown(() => answers.length > 0);
     expect(answers).toEqual([[true, { withoutRestorePoint: true }]]);
     await view.unmount();
   });
@@ -225,5 +331,36 @@ describe("the settings a backup carries", () => {
     expect(values.get()).toEqual({ retentionDays: 30 });
     values.set({ retentionDays: 7, showCards: "yes", elsewhere: true });
     expect(written).toEqual([["retentionDays", 7]]);
+  });
+});
+
+describe("what a merge says it brought", () => {
+  const nothing = { sessions: 0, daily: 0, malformed: 0 };
+
+  it("counts corrections, earlier time, states and notes, each in its own words", () => {
+    expect(mergedLines({ ...nothing, revised: 1 }, t)).toEqual(["1 change to sessions"]);
+    expect(mergedLines({ ...nothing, revised: 2, earlier: 1, states: 3, notes: 1 }, t)).toEqual([
+      "2 changes to sessions",
+      "1 total of earlier time",
+      "3 game states",
+      "1 note",
+    ]);
+    expect(mergedLines({ ...nothing, sessions: 4, states: 1, doubtful: 2 }, t)).toEqual([
+      "Sessions imported: 4 · daily totals: 0",
+      "1 game state",
+      "2 entries in doubt, left out",
+    ]);
+    expect(mergedLines(nothing, t)).toEqual(["Nothing new in this file"]);
+  });
+
+  it("says them in Portuguese too", () => {
+    const [, portuguese] = CATALOGS;
+    const report = { ...nothing, revised: 2, earlier: 2, states: 1, notes: 2 };
+    expect(mergedLines(report, translator(portuguese))).toEqual([
+      "2 mudanças em sessões",
+      "2 totais de tempo anterior",
+      "1 estado de jogo",
+      "2 anotações",
+    ]);
   });
 });

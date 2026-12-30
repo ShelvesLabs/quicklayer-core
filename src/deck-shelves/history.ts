@@ -1,6 +1,7 @@
 // QuickLayer's play over a period as a Deck Shelves history provider: sessions, time, days,
-// streaks, hours, devices and the most played games, counted by the local days of the query's
-// time zone. What the history does not cover is partial or unknown, never zero.
+// streaks, hours, devices, the most played games, the longest and the average session and the
+// time by month, counted by the local days and months of the query's time zone. What the history
+// does not cover is partial or unknown, never zero.
 import type {
   AccountScope,
   HistoryMetric,
@@ -10,6 +11,7 @@ import type {
   HistoryValue,
   PeriodQuery,
   RankEntry,
+  SeriesPoint,
 } from "@deck-shelves/api";
 import { zoneClock } from "@shelveslabs/data";
 import type { Engine } from "../engine/engine";
@@ -31,22 +33,28 @@ interface Play {
   readonly sessions: number;
   readonly account?: string;
   readonly device: string;
+  /** The source an import brought it from. */
+  readonly origin?: string;
   /** The session it is; a daily total has none, and no hours. */
   readonly session?: Session;
   /** The daily total it is. */
   readonly total?: DailyAggregate;
 }
 
-/** What one query reads: the plays inside its covered part, their time, and the clock of its
- *  zone. */
+/** What one query reads: the plays inside its covered part, that part, their time, and the clock
+ *  of its zone. */
 interface Reading {
   readonly plays: readonly Play[];
+  readonly part: HistorySpan;
   readonly time: TimePlayed;
   readonly dayOf: (at: number) => number;
   readonly hourOf: (at: number) => number;
+  /** The local month an instant falls in, as its start and the next one's. */
+  readonly monthOf: (at: number) => HistorySpan;
 }
 
-type Count = (reading: Reading) => HistoryValue;
+/** A metric's value; none where the period has nothing to tell it by. */
+type Count = (reading: Reading) => HistoryValue | undefined;
 
 function metric(name: string, displayName: string, kind: HistoryMetric["kind"], unit: string) {
   return {
@@ -55,13 +63,13 @@ function metric(name: string, displayName: string, kind: HistoryMetric["kind"], 
     kind,
     unit,
     schemaVersion: 1,
-    ...(name !== "topGames" && { semantic: `play.${name}` }),
+    semantic: `play.${name}`,
     scopes: SCOPES,
   } as HistoryMetric;
 }
 
 /**
- * The seven history metrics offered to Deck Shelves: sessions, time played, days played, longest streak, sessions by hour, devices and most played.
+ * The ten history metrics offered to Deck Shelves: sessions, time played, days played, longest streak, sessions by hour, devices, most played, longest session, average session and time by month.
  */
 export const HISTORY_METRICS: readonly HistoryMetric[] = [
   metric("sessions", "Sessions", "count", "sessions"),
@@ -71,6 +79,9 @@ export const HISTORY_METRICS: readonly HistoryMetric[] = [
   metric("hourOfDay", "Sessions by hour", "distribution", "sessions"),
   metric("devices", "Devices", "count", "devices"),
   metric("topGames", "Most played", "rank", "minutes"),
+  metric("longestSession", "Longest session", "duration", "minutes"),
+  metric("averageSession", "Average session", "duration", "minutes"),
+  metric("monthlyTime", "Time by month", "series", "minutes"),
 ];
 
 const days = (reading: Reading) => new Set(reading.plays.map((p) => reading.dayOf(p.start)));
@@ -105,14 +116,53 @@ function topGames(reading: Reading): RankEntry[] {
     }));
 }
 
+const sessionCount = (reading: Reading) => reading.plays.reduce((n, p) => n + p.sessions, 0);
+
+const minutes = (ms: number) => Math.round(ms / MINUTE);
+
+/** A daily total keeps its longest session too. */
+const longestOf = (play: Play) => play.total?.longestMs ?? play.activeMs;
+
+function longestSession(reading: Reading): number | undefined {
+  if (reading.plays.length === 0) return undefined;
+  return minutes(Math.max(...reading.plays.map(longestOf)));
+}
+
+function averageSession(reading: Reading): number | undefined {
+  const sessions = sessionCount(reading);
+  return sessions > 0 ? minutes(reading.time.activeMs / sessions) : undefined;
+}
+
+/** The local months the covered part touches, each cut to it. */
+function months(reading: Reading): HistorySpan[] {
+  const out: HistorySpan[] = [];
+  for (let at = reading.part.from; at < reading.part.to; at = out[out.length - 1].to) {
+    const month = reading.monthOf(at);
+    out.push({ from: at, to: Math.min(month.to, reading.part.to) });
+  }
+  return out;
+}
+
+/** The time of the plays that start in each month, the empty ones as zero. */
+function monthlyTime(reading: Reading): SeriesPoint[] {
+  return months(reading).map((month) => {
+    const inside = reading.plays.filter((p) => p.start >= month.from && p.start < month.to);
+    return { ...month, value: minutes(timeOf(inside).activeMs) };
+  });
+}
+
 const COUNTS: Readonly<Record<string, Count>> = {
-  "quicklayer.sessions": (r) => r.plays.reduce((n, p) => n + p.sessions, 0),
-  "quicklayer.activeTime": (r) => Math.round(r.time.activeMs / MINUTE),
+  "quicklayer.sessions": sessionCount,
+  "quicklayer.activeTime": (r) => minutes(r.time.activeMs),
   "quicklayer.activeDays": (r) => days(r).size,
   "quicklayer.longestStreak": (r) => longestRun([...days(r)].sort((a, b) => a - b)),
   "quicklayer.hourOfDay": hours,
-  "quicklayer.devices": (r) => new Set(r.plays.map((p) => p.device)).size,
+  // Play brought from another source names that source as its device.
+  "quicklayer.devices": (r) => new Set(r.plays.filter((p) => !p.origin).map((p) => p.device)).size,
   "quicklayer.topGames": topGames,
+  "quicklayer.longestSession": longestSession,
+  "quicklayer.averageSession": averageSession,
+  "quicklayer.monthlyTime": monthlyTime,
 };
 
 type View = NonNullable<ReturnType<Engine["historyView"]>>;
@@ -125,6 +175,7 @@ function playsOf({ view }: View): Play[] {
     sessions: 1,
     account: s.account,
     device: s.device ?? view.device,
+    origin: s.origin,
     session: s,
   }));
   const daily = view.daily.map((d) => ({ ...d, total: d }));
@@ -188,25 +239,46 @@ function answer(id: string, ctx: Context, view: View): HistoryResult {
     (p) => p.start >= part.from && p.start < part.to,
   );
   const whole = part.from === ctx.query.from && part.to === ctx.query.to;
-  const counted = reading(inside, ctx.offset);
+  const counted = reading(inside, part, ctx.offset);
+  const value = COUNTS[id]?.(counted);
   return result(id, ctx, {
-    status: whole ? "known" : "partial",
-    value: COUNTS[id]?.(counted),
+    ...(value !== undefined && { status: whole ? "known" : "partial", value }),
     covered: [part],
     confidence: confidence(counted.time),
   });
 }
 
-function reading(plays: readonly Play[], offset: (at: number) => number): Reading {
+const timeOf = (plays: readonly Play[]) =>
+  timePlayed(
+    plays.flatMap((p) => p.session ?? []),
+    plays.flatMap((p) => p.total ?? []),
+  );
+
+/** The instant a local wall time falls on, read in the zone at about that time. */
+function instantOf(wall: number, offset: (at: number) => number): number {
+  const guess = wall - offset(wall) * MINUTE;
+  return wall - offset(guess) * MINUTE;
+}
+
+function reading(
+  plays: readonly Play[],
+  part: HistorySpan,
+  offset: (at: number) => number,
+): Reading {
   const local = (at: number) => at + offset(at) * MINUTE;
+  const monthOf = (at: number) => {
+    const day = new Date(local(at));
+    const [year, month] = [day.getUTCFullYear(), day.getUTCMonth()];
+    const wall = (m: number) => instantOf(Date.UTC(year, m, 1), offset);
+    return { from: wall(month), to: wall(month + 1) };
+  };
   return {
     plays,
-    time: timePlayed(
-      plays.flatMap((p) => p.session ?? []),
-      plays.flatMap((p) => p.total ?? []),
-    ),
+    part,
+    time: timeOf(plays),
     dayOf: (at) => Math.floor(local(at) / DAY),
     hourOf: (at) => Math.floor((((local(at) % DAY) + DAY) % DAY) / HOUR),
+    monthOf,
   };
 }
 

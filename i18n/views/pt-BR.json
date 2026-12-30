@@ -8,6 +8,13 @@
   "overlay.menu.play": "Jogar",
   "overlay.menu.resume": "Voltar ao jogo",
   "overlay.menu.hide": "Esconder dos cartões",
+  "overlay.panel.open": "{name} está aberto",
+  "overlay.play.today": "Hoje",
+  "overlay.play.week": "Semana",
+  "overlay.play.device": "Aparelho",
+  "overlay.play.sessions": "Sessões",
+  "overlay.play.last": "Últimas sessões",
+  "overlay.play.stats": "Abrir estatísticas",
   "overlay.quiet.title": "QuickLayer",
   "overlay.quiet.paused": "A captura está pausada. Nada novo está sendo lembrado.",
   "overlay.quiet.capture-unavailable": "O registro das sessões de jogo ainda não está disponível neste sistema.",
@@ -25,10 +32,6 @@
       "other": "{count} sessões nos últimos 30 dias"
     }
   },
-  "panel.display.label": "Disposição dos cartões",
-  "panel.display.stack": "Pilha",
-  "panel.display.list": "Lista",
-  "panel.display.grid": "Grade",
   "panel.cards.reload": "Recarregar os cartões",
   "panel.privacy.title": "Privacidade",
   "panel.privacy.note": "Tudo fica neste dispositivo. Nada sobre você ou suas partidas é enviado a lugar nenhum.",
@@ -56,7 +59,7 @@
   "panel.native.consent-cancel": "Cancelar",
   "panel.native.state.deciding": "Aguardando saber qual QuickLayer grava aqui",
   "panel.native.state.standing-by": "Mostrada pelo outro QuickLayer, que grava aqui",
-  "panel.native.state.waiting": "Esperando a aba",
+  "panel.native.state.waiting": "Aparece na próxima vez que você abrir esta aba no menu de acesso rápido",
   "panel.native.state.unsupported": "A aba deste cliente não tem lugar para ela",
   "panel.native.state.unavailable": "A aba não pode mostrá-la agora",
   "panel.native.state.failed": "Não pôde ser mostrada; desligue e ligue de novo para tentar outra vez",
@@ -71,18 +74,66 @@
   "panel.size.label": "Tamanho do histórico",
   "panel.file.label": "Arquivo do histórico",
   "panel.file.description": "As sessões num arquivo .json",
+  "panel.file.description-programs": "As sessões num arquivo .json; a importação lê também o histórico de jogo de outros programas",
   "panel.export.button": "Exportar o histórico",
   "panel.export.saved": "Salvo como {name}",
   "panel.import.button": "Importar um histórico",
+  "panel.import.button-programs": "Importar histórico do QuickLayer ou de outro programa",
   "panel.import.added": "Sessões importadas: {sessions} · totais diários: {daily}",
+  "panel.import.revised": {
+    "cardinal": {
+      "one": "{count} mudança em sessões",
+      "other": "{count} mudanças em sessões"
+    }
+  },
+  "panel.import.earlier": {
+    "cardinal": {
+      "one": "{count} total de tempo anterior",
+      "other": "{count} totais de tempo anterior"
+    }
+  },
+  "panel.import.states": {
+    "cardinal": {
+      "one": "{count} estado de jogo",
+      "other": "{count} estados de jogos"
+    }
+  },
+  "panel.import.notes": {
+    "cardinal": {
+      "one": "{count} anotação",
+      "other": "{count} anotações"
+    }
+  },
   "panel.import.malformed": {
     "cardinal": {
       "one": "{count} entrada não entendida",
       "other": "{count} entradas não entendidas"
     }
   },
+  "panel.import.doubtful": {
+    "cardinal": {
+      "one": "{count} registro em dúvida, fora do histórico",
+      "other": "{count} registros em dúvida, fora do histórico"
+    }
+  },
+  "panel.import.removed": {
+    "cardinal": {
+      "one": "{count} sessão apagada daqui, como o arquivo pede",
+      "other": "{count} sessões apagadas daqui, como o arquivo pede"
+    }
+  },
+  "panel.import.removes": {
+    "cardinal": {
+      "one": "Este arquivo apaga {count} sessão guardada aqui",
+      "other": "Este arquivo apaga {count} sessões guardadas aqui"
+    }
+  },
+  "panel.import.confirm": "Importar",
+  "panel.import.cancel": "Cancelar",
   "panel.import.nothing": "Nada de novo neste arquivo",
   "panel.import.unreadable": "Não é um arquivo de histórico do QuickLayer",
+  "panel.import.too-large": "Este arquivo é grande demais: até {size} MB",
+  "panel.import.too-many": "Este arquivo tem linhas demais: até {count}",
   "panel.import.read-only": "Este histórico é somente leitura",
   "panel.backup.label": "Backup completo",
   "panel.backup.description": "O histórico e as configurações num arquivo .slvault",
@@ -91,6 +142,12 @@
   "panel.backup.failed": "Não foi possível ler tudo para o backup",
   "panel.restore.button": "Restaurar um backup",
   "panel.restore.preview": "Backup de {date}: {sessions} sessões · {daily} totais diários",
+  "panel.restore.folding": {
+    "cardinal": {
+      "one": "Este aparelho guarda {days} dias de sessões: {count} mais antiga vira total diário",
+      "other": "Este aparelho guarda {days} dias de sessões: {count} mais antigas viram totais diários"
+    }
+  },
   "panel.restore.settings": "Restaurar também as configurações",
   "panel.restore.confirm": "Restaurar",
   "panel.restore.cancel": "Cancelar",
@@ -114,6 +171,14 @@
   "files.picker.cancel": "Cancelar",
   "files.picker.replace": "Substituir {name}?",
   "files.picker.replace-confirm": "Substituir",
+  "panel.history.failed": "Não foi possível salvar a mudança no histórico. O que já estava salvo continua lá; tente de novo",
+  "panel.history.short": "Ache as aberturas de poucos minutos e exclua todas juntas",
+  "panel.history.orphaned": {
+    "cardinal": {
+      "one": "{count} mudança que você fez numa sessão não vale mais: uma versão anterior do {name} juntou a sessão nos totais diários",
+      "other": "{count} mudanças que você fez em sessões não valem mais: uma versão anterior do {name} juntou as sessões nos totais diários"
+    }
+  },
   "panel.points.title": "Pontos de recuperação",
   "panel.points.empty": "Nenhum ponto de recuperação ainda",
   "panel.points.user": "Criado por você · {size} KB",
@@ -137,7 +202,7 @@
   "panel.hidden.show": "Mostrar",
   "panel.delete.button": "Apagar o histórico",
   "panel.delete.title": "Apagar o histórico do {name}?",
-  "panel.delete.description": "Todas as sessões lembradas neste dispositivo serão apagadas. Isso não pode ser desfeito.",
+  "panel.delete.description": "Todas as sessões lembradas neste dispositivo serão apagadas, com as mudanças que você fez nelas, o tempo anterior, os estados dos jogos e as anotações. Isso não pode ser desfeito.",
   "panel.delete.confirm": "Apagar",
   "panel.delete.cancel": "Cancelar",
   "panel.stats.title": "Estatísticas",
@@ -151,17 +216,23 @@
   "stats.period.range": "Intervalo",
   "stats.range.from": "De",
   "stats.range.to": "Até",
+  "stats.range.picks": "Atalhos",
+  "stats.range.week": "Últimos 7 dias",
+  "stats.range.month-before": "Mês anterior",
+  "stats.range.month-after": "Próximo mês",
+  "stats.range.choose": "Escolher",
   "stats.now.label": "Jogando agora",
   "stats.now.none": "Nada aberto",
-  "playing.average": "{duration} por sessão, em média",
-  "playing.week": "{duration} nesta semana",
   "stats.totals.time": "Tempo de jogo",
   "stats.totals.sessions": "Sessões",
   "stats.totals.games": "Jogos",
   "stats.totals.battery": "Bateria",
   "stats.totals.battery-used": "{percent}% usados em {duration} na bateria",
+  "stats.totals.title": "Totais",
+  "stats.totals.days": "Dias jogados",
   "stats.note.estimated": "Parte do tempo é estimada",
-  "stats.note.overlap": "Dois jogos ao mesmo tempo contam uma vez",
+  "stats.note.overlap": "Tempo jogado ao mesmo tempo conta uma vez",
+  "stats.note.same-stretch": "Comparado até o mesmo ponto: {time}",
   "stats.games.title": "Por jogo",
   "stats.games.empty": "Sem jogo neste período",
   "stats.games.sessions": {
@@ -170,6 +241,20 @@
       "other": "{count} sessões"
     }
   },
+  "stats.games.filtered": "Só entra na conta o que os filtros deixam passar",
+  "stats.games.recent": "Mais recente",
+  "stats.games.name": "Nome",
+  "stats.games.order": "Ordem",
+  "stats.games.search": "Buscar nesta lista",
+  "stats.games.search-clear": "Limpar",
+  "stats.games.open": "Abrir",
+  "stats.games.found": {
+    "cardinal": {
+      "one": "{shown} de {count} jogo · os totais não mudam",
+      "other": "{shown} de {count} jogos · os totais não mudam"
+    }
+  },
+  "stats.games.none-found": "Nenhum jogo com esse nome",
   "stats.asof": "Em {time}",
   "stats.duration.exact": "{hours} h {minutes} min",
   "stats.detail.client": "Na sua biblioteca: {duration} em todos os dispositivos",
@@ -182,10 +267,19 @@
     }
   },
   "stats.detail.empty": "Nenhuma sessão guardada neste período",
+  "stats.detail.all-time": "Todo o tempo que você tem",
+  "stats.detail.sum": "Soma das sessões",
+  "stats.detail.since": "No histórico desde {date}",
+  "stats.detail.earlier": "Tempo anterior",
+  "stats.detail.earlier-note": "Importado · não tem datas, então fica fora de períodos, gráficos e sequências",
+  "stats.detail.library": "Na sua biblioteca",
+  "stats.detail.library-note": "O total do cliente, em todos os dispositivos",
   "stats.source.observed": "Observado",
   "stats.source.corrected": "Corrigido (observado {duration})",
+  "stats.source.imported": "Importado",
   "stats.device.this": "Este dispositivo",
   "stats.device.other": "Outro dispositivo",
+  "stats.device.numbered": "{name} {number}",
   "stats.scope.label": "Contas",
   "stats.scope.all": "Todas as contas",
   "stats.account.this": "Esta conta",
@@ -202,5 +296,659 @@
   "stats.correct.title": "Corrigir duração",
   "stats.correct.minutes": "Tempo jogado",
   "stats.correct.save": "Salvar",
-  "stats.correct.cancel": "Cancelar"
+  "stats.correct.cancel": "Cancelar",
+  "stats.session.days": "de {from} a {to}",
+  "stats.session.hours": "das {from} às {to}",
+  "stats.session.added": "Criada por você",
+  "stats.session.options": "Opções",
+  "stats.session.more": "Opções da sessão",
+  "stats.session.edit": "Corrigir",
+  "stats.session.undo": "Desfazer a última mudança",
+  "stats.edit.title": "Corrigir sessão",
+  "stats.edit.day": "Dia",
+  "stats.edit.start": "Início",
+  "stats.edit.end": "Fim",
+  "stats.edit.observed": "observado {hours}, {duration}",
+  "stats.edit.kept": "O que foi observado fica guardado enquanto o detalhe da sessão ficar. Até lá dá para voltar a ele.",
+  "stats.edit.crosses": {
+    "cardinal": {
+      "one": "{game} estava aberto nesse horário",
+      "other": "{count} jogos estavam abertos nesse horário"
+    }
+  },
+  "stats.edit.crosses-body": "Dá para salvar assim mesmo: o tempo dividido conta uma vez no total.",
+  "stats.state.label": "Estado",
+  "stats.state.playing": "Jogando",
+  "stats.state.finished": "Concluído",
+  "stats.state.paused": "Pausado",
+  "stats.state.wanted": "Quero jogar",
+  "stats.state.none": "Sem estado",
+  "stats.state.refused": "O estado não foi salvo",
+  "stats.state.unsaved-body": "Não deu para gravar. Tente de novo; ele pode aparecer quando o histórico abrir de novo.",
+  "stats.state.refused-body": "Aqui o histórico está só para leitura, ou não tem mais espaço para ele.",
+  "stats.note.label": "Anotação",
+  "stats.note.empty": "Escreva onde você parou",
+  "stats.note.title": "Anotação de {name}",
+  "stats.note.about": "Onde parou, o que fazer depois. Até {max} caracteres.",
+  "stats.note.session-about": "Da sessão de {session}. Até {max} caracteres.",
+  "stats.note.backup": "Vai no backup completo, nunca no arquivo do histórico.",
+  "stats.note.too-long": "A anotação está longa demais",
+  "stats.note.too-long-body": "Uma anotação tem até {max} caracteres; esta tem {length}.",
+  "stats.note.refused": "A anotação não foi salva",
+  "stats.note.unsaved-body": "Não deu para gravar. Tente de novo; ela pode aparecer quando o histórico abrir de novo.",
+  "stats.note.refused-body": "Aqui o histórico está só para leitura, ou não tem mais espaço para anotações.",
+  "stats.changed.times": "Sessão corrigida",
+  "stats.changed.undo": "Desfazer",
+  "stats.changed.undone": "Mudança desfeita",
+  "stats.changed.deleted": "Sessão excluída",
+  "stats.changed.deleted-body": "{session}. Os totais já contam sem ela.",
+  "stats.changed.deleted-for-good": "Sessão apagada de vez",
+  "stats.changed.added": "Sessão criada",
+  "stats.changed.split": "Sessão dividida em duas",
+  "stats.changed.joined": "Sessões unidas",
+  "stats.changed.moved": "Sessão passada para {game}",
+  "stats.changed.account": "Conta da sessão mudada",
+  "stats.session.span": "{day}, {hours}",
+  "stats.delete.action": "Excluir",
+  "stats.delete.title": "Excluir esta sessão?",
+  "stats.delete.body": "{session}. Ela sai de todos os totais. Dá para desfazer em “Mudanças que você fez” enquanto o detalhe estiver guardado, {count} dias.",
+  "stats.delete.body-for-good": "{session}. Ela sai de todos os totais e do histórico. Só um ponto de recuperação a traz de volta: um tirado antes disto ainda guarda a sessão, até você removê-lo na seção Histórico do painel. Rastros dela podem ficar neste dispositivo por algumas horas, mais enquanto um jogo ficar aberto.",
+  "stats.delete.keep": "Manter",
+  "stats.delete.for-good": "Apagar de vez",
+  "stats.delete.for-good-note": "Não dá para desfazer",
+  "stats.delete.anyway": "Apagar assim mesmo",
+  "stats.delete.anyway-body": "{session}. Sem um ponto de recuperação, nada a traz de volta. Apagar de vez assim mesmo?",
+  "stats.delete.failed": "A sessão não foi apagada",
+  "stats.delete.unsaved": "Não deu para salvar a exclusão",
+  "stats.delete.unsaved-body": "A sessão pode continuar aqui, ou ter saído quando o histórico abrir de novo. Feche e veja a lista de novo.",
+  "stats.delete.failed-part": "Ela é parte de uma sessão que foi dividida, e uma parte não sai de vez sozinha. Desfaça a divisão antes, ou exclua sem “Apagar de vez”.",
+  "stats.add.button": "Criar sessão",
+  "stats.add.title": "Criar sessão de {game}",
+  "stats.add.game": "Jogo",
+  "stats.add.confirm": "Criar",
+  "stats.add.crosses-body": "Dá para criar assim mesmo: o tempo dividido conta uma vez no total.",
+  "stats.add.note": "Ela aparece como “Criada por você”, sem leitura de bateria.",
+  "stats.split.title": "Dividir em duas",
+  "stats.split.at": "Dividir às",
+  "stats.split.first": "Primeira",
+  "stats.split.second": "Segunda",
+  "stats.split.confirm": "Dividir",
+  "stats.split.note": "As duas somam o tempo jogado, {duration}. Nenhuma fica com a leitura de bateria, que era da sessão inteira.",
+  "stats.join.title": "Unir com outra",
+  "stats.join.confirm": "Unir",
+  "stats.join.before": "termina {duration} antes",
+  "stats.join.after": "começa {duration} depois",
+  "stats.join.beside": "corre ao lado dela",
+  "stats.join.result": "Resultado",
+  "stats.join.between": "O tempo entre elas, {duration}, não conta como jogo.",
+  "stats.join.same": "Só se unem sessões do mesmo jogo, da mesma conta e do mesmo dispositivo.",
+  "stats.join.none": "Nenhuma outra sessão para unir",
+  "stats.join.none-body": "Este jogo não tem outra sessão a menos de um dia desta, na mesma conta e no mesmo dispositivo.",
+  "stats.move.title": "Passar para outro jogo",
+  "stats.move.find": "Buscar um jogo",
+  "stats.move.clear": "Limpar",
+  "stats.move.games": "Jogos",
+  "stats.move.that-day": "Jogado nesse dia",
+  "stats.move.none": "Nenhum jogo com esse nome no histórico.",
+  "stats.move.account": "Conta",
+  "stats.move.confirm": "Passar",
+  "stats.refusal.unknown": "Esta sessão não existe mais",
+  "stats.refusal.unknown-body": "Ela saiu do histórico. Feche e veja a lista de novo.",
+  "stats.refusal.open": "Esta sessão ainda está em andamento",
+  "stats.refusal.open-body": "Dá para mudá-la quando ela terminar.",
+  "stats.refusal.too-old": "Este dia só guarda os totais",
+  "stats.refusal.too-old-body": "Dá para mudar uma sessão enquanto o detalhe dela estiver guardado, {count} dias.",
+  "stats.refusal.bad-game": "Isto não é um jogo",
+  "stats.refusal.bad-game-body": "Escolha um jogo da lista.",
+  "stats.refusal.bad-time": "Estes horários não fecham",
+  "stats.refusal.bad-time-body": "O fim tem de vir depois do início, e o tempo jogado tem de caber entre os dois.",
+  "stats.refusal.too-long": "Esta sessão é longa demais",
+  "stats.refusal.too-long-body": "Uma sessão não tem mais tempo do que vai do início ao fim dela.",
+  "stats.refusal.future": "Este horário ainda não chegou",
+  "stats.refusal.future-body": "Uma sessão tem de terminar antes de agora.",
+  "stats.refusal.crosses": "Este horário já tem sessão",
+  "stats.refusal.crosses-body": "{game} já tem uma sessão das {from} às {to} neste dia. Mude os horários ou una as duas.",
+  "stats.refusal.crosses-open-body": "{game} está aberto desde as {from}. Escolha horários que terminem antes disso.",
+  "stats.refusal.unlike": "Estas não dá para unir",
+  "stats.refusal.unlike-body": "Só se unem sessões do mesmo jogo, da mesma conta e do mesmo dispositivo.",
+  "stats.refusal.unsaved": "Não deu para salvar a mudança",
+  "stats.refusal.unsaved-body": "O que já estava salvo continua lá. Tente de novo; se ela ficou pela metade, pode aparecer quando o histórico abrir de novo.",
+  "stats.refusal.read-only": "O histórico não pode ser mudado agora",
+  "stats.refusal.read-only-body": "Aqui ele está só para leitura. Nada foi mudado.",
+  "stats.refusal.no-restore-point": "Não deu para salvar um ponto de recuperação",
+  "stats.refusal.no-restore-point-body": "Nada foi mudado. Libere espaço e tente de novo.",
+  "stats.changes.title": "Mudanças que você fez",
+  "stats.changes.section": "Mudanças",
+  "stats.changes.open": "Veja cada uma e desfaça",
+  "stats.changes.note": "Desfazer volta a sessão ao que era antes daquela mudança. O que foi observado nunca é reescrito. Uma sessão apagada de vez não aparece aqui: nada dela fica guardado.",
+  "stats.changes.empty": "Nenhuma mudança ainda",
+  "stats.changes.undone": "Desfeita",
+  "stats.changes.corrected": "Corrigida",
+  "stats.changes.added": "Criada",
+  "stats.changes.deleted": {
+    "cardinal": {
+      "one": "Excluída",
+      "other": "{count} sessões excluídas"
+    }
+  },
+  "stats.changes.included": {
+    "cardinal": {
+      "one": "Trazida de volta",
+      "other": "{count} sessões trazidas de volta"
+    }
+  },
+  "stats.changes.split": "Dividida em duas",
+  "stats.changes.joined": {
+    "cardinal": {
+      "one": "Unida",
+      "other": "{count} sessões unidas"
+    }
+  },
+  "stats.changes.moved-from": "Veio de {game}",
+  "stats.changes.moved-to": "Passou para {game}",
+  "stats.changes.moved-account": "Passou para outra conta",
+  "stats.changes.games": {
+    "cardinal": {
+      "one": "{count} jogo",
+      "other": "{count} jogos"
+    }
+  },
+  "stats.changes.became": "{before} → {now}",
+  "stats.changes.cut": "dividida às {time}",
+  "stats.changes.days": "{from} a {to}",
+  "stats.changes.today": "Hoje {time}",
+  "stats.changes.yesterday": "Ontem {time}",
+  "stats.short.title": "Limpar sessões curtas",
+  "stats.short.under": "Menores que",
+  "stats.short.period": "Período",
+  "stats.short.all-time": "Todo o detalhe guardado",
+  "stats.short.games": "Jogos",
+  "stats.short.found": "O que sairia",
+  "stats.short.marked": {
+    "cardinal": {
+      "one": "{marked} de {count} marcada",
+      "other": "{marked} de {count} marcadas"
+    }
+  },
+  "stats.short.none": "Nenhuma sessão tão curta",
+  "stats.short.delete": {
+    "cardinal": {
+      "one": "Excluir {count} sessão",
+      "other": "Excluir {count} sessões"
+    }
+  },
+  "stats.short.note": {
+    "cardinal": {
+      "one": "O “Desfazer” traz a sessão de volta.",
+      "other": "Antes, um ponto de recuperação é salvo, e um só “Desfazer” traz todas de volta."
+    }
+  },
+  "stats.short.deleted": {
+    "cardinal": {
+      "one": "{count} sessão curta excluída",
+      "other": "{count} sessões curtas excluídas"
+    }
+  },
+  "stats.short.deleted-body": "Menos de {duration}, {period}",
+  "stats.short.deleted-all": "Menos de {duration}",
+  "stats.short.ask": {
+    "cardinal": {
+      "one": "Excluir {count} sessão curta?",
+      "other": "Excluir {count} sessões curtas?"
+    }
+  },
+  "stats.short.unsaved": "Excluir assim mesmo? O “Desfazer” ainda traz todas de volta.",
+  "stats.short.anyway": "Excluir assim mesmo",
+  "stats.short.keep": "Manter",
+  "stats.tab.day": "Dia",
+  "stats.tab.week": "Semana",
+  "stats.tab.month": "Mês",
+  "stats.tab.year": "Ano",
+  "stats.step.before": "Período anterior",
+  "stats.step.after": "Período seguinte",
+  "stats.before.yesterday": "Ontem",
+  "stats.before.day": "Na véspera",
+  "stats.before.last-week": "Semana passada",
+  "stats.before.week": "Semana anterior",
+  "stats.before.days": {
+    "cardinal": {
+      "one": "Na véspera",
+      "other": "Os {count} dias antes"
+    }
+  },
+  "stats.before.value": "{period}: {value}",
+  "stats.change.up": "Subiu",
+  "stats.change.down": "Desceu",
+  "stats.change.same": "Igual",
+  "stats.change.about": "cerca de {change}",
+  "stats.unknown": "Sem dados",
+  "stats.filter.device": "Dispositivo",
+  "stats.filter.all-devices": "Todos os dispositivos",
+  "stats.filter.all-games": "Todos os jogos",
+  "stats.filter.clear": "Limpar os filtros",
+  "stats.chart.label": "Gráfico",
+  "stats.chart.open": "Abrir",
+  "stats.chart.by-day": "Tempo por dia",
+  "stats.chart.by-week": "Tempo por semana",
+  "stats.chart.by-month": "Tempo por mês",
+  "stats.chart.by-hour": "Tempo por hora do dia",
+  "stats.chart.by-weekday": "Média por dia da semana",
+  "stats.chart.days": "Dias",
+  "stats.chart.weeks": "Semanas",
+  "stats.chart.months": "Meses",
+  "stats.chart.hours": "Horas",
+  "stats.chart.weekdays": "Dias da semana",
+  "stats.chart.hour": "{hour} · {duration}",
+  "stats.chart.no-hours": "Estes dias só guardam os totais, sem horário",
+  "stats.chart.folded": {
+    "cardinal": {
+      "one": "De {count} sessão com horário; {folded} mais antigas só têm o total do dia",
+      "other": "De {count} sessões com horário; {folded} mais antigas só têm o total do dia"
+    }
+  },
+  "stats.more.title": "Em detalhe",
+  "stats.more.average": "Sessão média",
+  "stats.more.median": "Sessão mediana",
+  "stats.more.longest": "Maior sessão",
+  "stats.more.longest-day": "Dia com mais tempo",
+  "stats.more.run": "Maior sequência",
+  "stats.more.days": {
+    "cardinal": {
+      "one": "{count} dia",
+      "other": "{count} dias"
+    }
+  },
+  "stats.more.idle": "Parado, fora do tempo de jogo",
+  "stats.more.uncertain": "Incerto, dentro do tempo de jogo",
+  "stats.more.with-input": "Com interação, dentro do tempo de jogo",
+  "stats.more.no-input": "Sem interação, dentro do tempo de jogo",
+  "stats.more.doubtful": {
+    "cardinal": {
+      "one": "{count} sessão com dúvida",
+      "other": "{count} sessões com dúvida"
+    }
+  },
+  "stats.more.whole": {
+    "cardinal": {
+      "one": "Mediana, maior sessão e marcas vêm da {count} sessão guardada inteira",
+      "other": "Mediana, maior sessão e marcas vêm das {count} sessões guardadas inteiras"
+    }
+  },
+  "stats.more.only-totals": "Estes dias só guardam os totais",
+  "stats.coverage.none": "Nada gravado ainda",
+  "stats.coverage.partial": "Os números contam desde {date}, quando o histórico começa",
+  "stats.coverage.partial-filtered": "Os números contam desde {date}, quando o histórico começa com estes filtros",
+  "stats.coverage.partial-body": "Não há nada antes para comparar.",
+  "stats.coverage.before": "O seu histórico começa em {date}",
+  "stats.coverage.before-filtered": "Com estes filtros, o histórico começa em {date}",
+  "stats.coverage.before-body": "Nada foi gravado antes disso, então este período não tem números. Não é o mesmo que não ter jogado.",
+  "stats.coverage.go": "Ir para {period}",
+  "stats.day.hours": "Hora a hora",
+  "stats.day.now": "agora",
+  "stats.day.from-eve": "Vem da véspera",
+  "stats.day.goes-on": "segue depois da meia-noite",
+  "stats.day.eve-note": {
+    "cardinal": {
+      "one": "Uma vem da véspera: os totais acima a contam lá",
+      "other": "{count} vêm da véspera: os totais acima as contam lá"
+    }
+  },
+  "stats.day.on-note": {
+    "cardinal": {
+      "one": "Uma segue depois da meia-noite: os totais acima a contam inteira aqui",
+      "other": "{count} seguem depois da meia-noite: os totais acima as contam inteiras aqui"
+    }
+  },
+  "stats.day.only-totals": "Este dia só guarda os totais",
+  "stats.day.only-totals-body": "As sessões mais antigas viram um total por jogo, sem horário. O tempo continua contando.",
+  "stats.day.keep-longer": "Guardar o detalhe por mais tempo",
+  "playing.average": "{duration} por sessão, em média",
+  "playing.week": "{duration} nesta semana",
+  "import.title": "Importar histórico",
+  "import.entry": "O arquivo do próprio QuickLayer ou o histórico de jogo de outro programa, mostrado antes de qualquer coisa entrar",
+  "import.steps": "Etapas",
+  "import.step.file": "Arquivo",
+  "import.step.check": "Conferir",
+  "import.step.done": "Pronto",
+  "import.cancel": "Cancelar",
+  "import.files.choose": "Escolher um arquivo",
+  "import.files.own": "O arquivo .json que o QuickLayer exporta",
+  "import.files.named": "{endings} · as exportações começam com “{prefix}”",
+  "import.files.found": "Achado neste dispositivo",
+  "import.files.copy": "Se for copiar um arquivo .db à mão, leve também os que estão ao lado com o mesmo nome, ou as últimas sessões podem faltar.",
+  "import.files.note": "O arquivo só é lido, e nada entra antes de você confirmar.",
+  "import.files.none": "Não há de onde importar aqui",
+  "import.files.none-body": "Esta versão do QuickLayer não abre arquivos neste dispositivo.",
+  "import.reading": "Lendo o arquivo…",
+  "import.reading.stop": "Parar",
+  "import.clock.title": "Estes horários serão lidos pelo {kept}",
+  "import.clock.body": "O arquivo não diz o fuso horário. A sua primeira importação usou o {kept}, e este dispositivo agora usa o {here}. Toda importação precisa usar o mesmo, ou uma sessão entraria duas vezes.",
+  "import.clock.go": "Continuar",
+  "import.clock.stop": "Não importar",
+  "import.room.title": "Não há espaço para este arquivo inteiro",
+  "import.room.part": {
+    "cardinal": {
+      "one": "O histórico tem espaço para a sessão mais recente, de {date}. Nada entrou ainda.",
+      "other": "O histórico tem espaço para as {count} sessões mais recentes, desde {date}. Nada entrou ainda."
+    }
+  },
+  "import.room.none": "O histórico deste dispositivo não tem espaço para ele. Nada entrou.",
+  "import.room.go": {
+    "cardinal": {
+      "one": "Conferir a sessão mais recente",
+      "other": "Conferir as {count} sessões mais recentes"
+    }
+  },
+  "import.head.none-yet": "nada entrou ainda",
+  "import.head.kept": "Histórico achado neste dispositivo",
+  "import.count.title": "O que o arquivo tem",
+  "import.count.added": "Vão entrar",
+  "import.count.added-in": {
+    "cardinal": {
+      "one": "{time} em {count} jogo",
+      "other": "{time} em {count} jogos"
+    }
+  },
+  "import.count.days": {
+    "cardinal": {
+      "one": "E {count} total diário",
+      "other": "E {count} totais diários"
+    }
+  },
+  "import.count.existing": "Já estão aqui",
+  "import.count.existing-detail": "Nunca contam duas vezes",
+  "import.count.doubtful": "Em dúvida",
+  "import.count.doubtful-choose": "Ficam fora até você escolher",
+  "import.count.doubtful-out": "Ficam fora",
+  "import.count.out": "Ficam fora",
+  "import.count.out-detail": "O motivo está abaixo",
+  "import.look.title": "Para conferir",
+  "import.edited.label": {
+    "cardinal": {
+      "one": "{count} pode ter sido mudada no {name}",
+      "other": "{count} podem ter sido mudadas no {name}"
+    }
+  },
+  "import.edited.detail": "Você já tem o mesmo jogo em outros horários",
+  "import.edited.choose": "Escolher",
+  "import.edited.title": "É a mesma sessão já gravada?",
+  "import.edited.body": "Marque só o que for mesmo outra sessão. O que ficar sem marca não entra.",
+  "import.edited.row": "{game} · {day}",
+  "import.edited.there": "No arquivo: {hours}, {time}",
+  "import.edited.here": "Aqui: {day}, {hours}, {time}",
+  "import.edited.here-day": {
+    "cardinal": {
+      "one": "Aqui: {day}, {count} sessão, {time}",
+      "other": "Aqui: {day}, {count} sessões, {time}"
+    }
+  },
+  "import.edited.under": "{text}, em {game}",
+  "import.edited.crossing": "As duas se cruzam, então esta fica fora",
+  "import.edited.none": "Desmarcar todas",
+  "import.choose.done": "Pronto",
+  "import.doubtful.label": {
+    "cardinal": {
+      "one": "{count} pode ser algo que você já tem",
+      "other": "{count} podem ser algo que você já tem"
+    }
+  },
+  "import.doubtful.detail": "Mesmo jogo e horário de sessões daqui. O que foi gravado aqui fica.",
+  "import.too-long.label": {
+    "cardinal": {
+      "one": "{count} durou mais de um dia",
+      "other": "{count} duraram mais de um dia"
+    }
+  },
+  "import.too-long.detail": "{time} ao todo, provavelmente com o dispositivo dormindo em parte. Fica fora.",
+  "import.links.label": {
+    "cardinal": {
+      "one": "{count} jogo não achado na sua biblioteca",
+      "other": "{count} jogos não achados na sua biblioteca"
+    }
+  },
+  "import.links.detail": {
+    "cardinal": {
+      "one": "{count} registro espera você dizer que jogo é",
+      "other": "{count} registros esperam você dizer que jogo é cada um"
+    }
+  },
+  "import.links.linked": {
+    "cardinal": {
+      "one": "{count} jogo ligado",
+      "other": "{count} jogos ligados"
+    }
+  },
+  "import.links.linked-detail": "Você disse que jogo é cada um",
+  "import.links.link": "Ligar",
+  "import.links.change": "Mudar",
+  "import.links.title": "Que jogo é cada um?",
+  "import.links.body": "O que você deixar de fora pode ser ligado depois, importando o arquivo de novo.",
+  "import.links.none": "Deixar de fora",
+  "import.links.no-name": "Jogo sem nome",
+  "import.links.brings": {
+    "cardinal": {
+      "one": "{count} sessão, {time}",
+      "other": "{count} sessões, {time}"
+    }
+  },
+  "import.links.total": "{time} sem data",
+  "import.account.label": "De quem é este tempo?",
+  "import.account.detail": "O arquivo não diz a conta",
+  "import.earlier.title": "Tempo anterior",
+  "import.earlier.note": "Totais sem datas. Ganham uma linha própria e não entram em períodos, gráficos nem sequências.",
+  "import.earlier.taken": "o arquivo desconta tempo",
+  "import.earlier.newer": "no lugar de {time}",
+  "import.earlier.kept": "já está aqui",
+  "import.earlier.other-source": "outro programa já deu {time} a este jogo, talvez o mesmo tempo",
+  "import.earlier.other-account": "outra conta já o tem, talvez o mesmo tempo",
+  "import.earlier.other-game": "o {name} já deu este tempo a outro jogo, talvez o mesmo tempo",
+  "import.games.title": "Por jogo",
+  "import.games.existing": "{count} já aqui",
+  "import.games.doubtful": "{count} em dúvida",
+  "import.games.all": {
+    "cardinal": {
+      "one": "Mostrar mais {count} jogo",
+      "other": "Mostrar mais {count} jogos"
+    }
+  },
+  "import.know.title": "Bom saber",
+  "import.know.names": "{names} e mais {more}",
+  "import.know.other-account": "Este tempo é de outra conta",
+  "import.know.other-account-body": "Fica nessa conta, separado do seu.",
+  "import.know.account-unseen": "Esta conta ainda não tem tempo aqui",
+  "import.know.account-unseen-body": "Confira se é o arquivo certo.",
+  "import.know.local-time": {
+    "cardinal": {
+      "one": "{count} sessão está sem fuso horário no arquivo",
+      "other": "{count} sessões estão sem fuso horário no arquivo"
+    }
+  },
+  "import.know.local-time-body": "O fuso usado é o {zone}. O que foi jogado em viagem pode aparecer em outro horário.",
+  "import.know.groups": {
+    "cardinal": {
+      "one": "{count} jogo agrupado conta sozinho aqui",
+      "other": "{count} jogos agrupados contam cada um por si aqui"
+    }
+  },
+  "import.know.rules": {
+    "cardinal": {
+      "one": "A regra de {count} jogo não é importada",
+      "other": "As regras de {count} jogos não são importadas"
+    }
+  },
+  "import.know.finished": {
+    "cardinal": {
+      "one": "{count} jogo marcado como concluído entra sem a marca",
+      "other": "{count} jogos marcados como concluídos entram sem a marca"
+    }
+  },
+  "import.know.hidden-there": {
+    "cardinal": {
+      "one": "{count} jogo escondido no {name} vai aparecer aqui",
+      "other": "{count} jogos escondidos no {name} vão aparecer aqui"
+    }
+  },
+  "import.know.gone-there": {
+    "cardinal": {
+      "one": "{count} sessão que você importou não está mais no arquivo",
+      "other": "{count} sessões que você importou não estão mais no arquivo"
+    }
+  },
+  "import.know.gone-there-body": "{time} de {names} ficam aqui como vieram. Se você editou alguma no {name}, ou ligou o jogo dela a outro daqui, ela pode estar entre as que entram agora e contaria duas vezes.",
+  "import.know.gone-there-kept": "{time} de {names} ficam aqui como vieram.",
+  "import.know.older-file": "Este arquivo é mais velho do que o último que você importou",
+  "import.know.older-file-body": {
+    "cardinal": {
+      "one": "{count} sessão importada é mais nova do que ele. O que foi mudado ou apagado no {name} desde então volta.",
+      "other": "{count} sessões importadas são mais novas do que ele. O que foi mudado ou apagado no {name} desde então volta."
+    }
+  },
+  "import.know.revised": {
+    "cardinal": {
+      "one": "{count} mudança em sessões vem junto",
+      "other": "{count} mudanças em sessões vêm junto"
+    }
+  },
+  "import.know.states": {
+    "cardinal": {
+      "one": "{count} estado de jogo vem junto",
+      "other": "{count} estados de jogos vêm junto"
+    }
+  },
+  "import.know.earlier": {
+    "cardinal": {
+      "one": "{count} total de tempo anterior vem junto",
+      "other": "{count} totais de tempo anterior vêm junto"
+    }
+  },
+  "import.know.folding": {
+    "cardinal": {
+      "one": "{count} sessão é mais antiga do que o detalhe que você guarda e vira total diário",
+      "other": "{count} sessões são mais antigas do que o detalhe que você guarda e viram totais diários"
+    }
+  },
+  "import.out.title": "Ficam fora",
+  "import.out.malformed": "Não deu para ler",
+  "import.out.unfinished": "Sem fim",
+  "import.out.future": "Com fim depois de agora",
+  "import.out.too-old": "Mais antigas do que você guarda",
+  "import.out.unknown-kind": "De um tipo que o QuickLayer não conhece",
+  "import.out.unplaced": "Sem fuso horário para ler",
+  "import.out.unplaced-body": "O que as suas importações usam não pôde ser lido agora. Tente de novo mais tarde.",
+  "import.out.before-since": "De antes da data em que há espaço",
+  "import.out.capped": "Com mais tempo do que duraram",
+  "import.out.capped-body": "Cada uma entra com a própria duração, e {time} ficam fora",
+  "import.out.rounding": "Encurtadas em até 2 s",
+  "import.out.rounding-body": "Cada uma entra e acaba onde a seguinte começa",
+  "import.why.empty": "Este arquivo não tem tempo de jogo",
+  "import.why.all-here": "Tudo o que há neste arquivo já está aqui",
+  "import.why.all-out": "Nada deste arquivo pode entrar como está",
+  "import.add": {
+    "cardinal": {
+      "one": "Adicionar {count} sessão",
+      "other": "Adicionar {count} sessões"
+    }
+  },
+  "import.add.rest": "Importar",
+  "import.adding": "Adicionando…",
+  "import.undo-note": "Antes, um ponto de recuperação é salvo. O arquivo só é lido.",
+  "import.no-undo": "Esta importação não poderá ser desfeita: aqui não se guardam pontos de recuperação.",
+  "import.removes.title": {
+    "cardinal": {
+      "one": "Apagar {count} sessão guardada aqui?",
+      "other": "Apagar {count} sessões guardadas aqui?"
+    }
+  },
+  "import.removes.body": "O arquivo diz que foram apagadas de vez onde ele foi feito. Importar apaga aqui também.",
+  "import.removes.go": "Importar e apagar",
+  "import.unsaved.title": "Não deu para salvar um ponto de recuperação",
+  "import.unsaved.add": "Importar mesmo assim? Não vai dar para desfazer.",
+  "import.unsaved.add-go": "Importar mesmo assim",
+  "import.unsaved.undo": "Desfazer mesmo assim? O histórico como está agora não poderá voltar.",
+  "import.unsaved.undo-go": "Desfazer mesmo assim",
+  "import.changed.title": "O histórico mudou desde esta prévia",
+  "import.changed.body": "Nada entrou. Estes são os números de agora: confira e confirme de novo.",
+  "import.done.sessions": {
+    "cardinal": {
+      "one": "{count} sessão adicionada",
+      "other": "{count} sessões adicionadas"
+    }
+  },
+  "import.done.other": "Importação feita",
+  "import.done.time": {
+    "cardinal": {
+      "one": "{time} em {count} jogo.",
+      "other": "{time} em {count} jogos."
+    }
+  },
+  "import.done.earlier": {
+    "cardinal": {
+      "one": "{count} total de tempo anterior adicionado.",
+      "other": "{count} totais de tempo anterior adicionados."
+    }
+  },
+  "import.done.existing": {
+    "cardinal": {
+      "one": "{count} já estava aqui.",
+      "other": "{count} já estavam aqui."
+    }
+  },
+  "import.done.out": "Ficaram fora: {what}.",
+  "import.done.out-doubtful": "{count} em dúvida",
+  "import.done.out-left": {
+    "cardinal": {
+      "one": "{count} pelos motivos mostrados antes",
+      "other": "{count} pelos motivos mostrados antes"
+    }
+  },
+  "import.done.out-links": {
+    "cardinal": {
+      "one": "o tempo de {count} jogo não achado",
+      "other": "o tempo de {count} jogos não achados"
+    }
+  },
+  "import.done.undo": "Desfazer a importação",
+  "import.done.undoing": "Desfazendo…",
+  "import.done.year": "Ver o seu ano",
+  "import.done.doubtful": {
+    "cardinal": {
+      "one": "Rever a que ficou em dúvida",
+      "other": "Rever as {count} em dúvida"
+    }
+  },
+  "import.done.links": {
+    "cardinal": {
+      "one": "Ligar o jogo não achado",
+      "other": "Ligar os {count} jogos não achados"
+    }
+  },
+  "import.done.another": "Importar outro arquivo",
+  "import.done.note": "As sessões importadas dizem “Importado” e não têm leitura de bateria. Importar o mesmo arquivo de novo não soma nada. Desfazer leva o histórico a como estava antes da importação, sem o que foi jogado depois.",
+  "import.done.note-own": "Importar o mesmo arquivo de novo não soma nada. Desfazer leva o histórico a como estava antes da importação, sem o que foi jogado depois.",
+  "import.undone.title": "Importação desfeita",
+  "import.undone.body": "O histórico está como antes dela.",
+  "import.undone.failed": "A importação não foi desfeita",
+  "import.undone.unreadable": "O ponto de recuperação dela não pôde ser lido. Nada mudou.",
+  "import.refused.title": "O arquivo não foi importado",
+  "import.refused.stored": "Nada entrou",
+  "import.refused.too-large": "Ele é grande demais para ser lido aqui.",
+  "import.refused.not-this-source": "Não é um arquivo do {name}.",
+  "import.refused.not-this-source-zip": "Não é um arquivo do {name}. Num .zip feito por você, os arquivos precisam estar na raiz, não dentro de uma pasta.",
+  "import.refused.of-another": "É um arquivo do {other}. Escolha-o em {other}.",
+  "import.refused.unknown-version": "É de uma versão do {name} que o QuickLayer não lê. Atualize os dois e tente de novo.",
+  "import.refused.damaged": "Ele está cortado ou estragado. Exporte ou copie de novo.",
+  "import.refused.too-many": "Ele tem mais sessões do que uma importação leva: até {most}.",
+  "import.refused.unsettled": "O {name} deixou uma mudança pela metade nele. Abra o {name} uma vez, feche e tente de novo.",
+  "import.refused.in-use": "O {name} não parou de escrever nele. Feche o jogo e tente de novo.",
+  "import.refused.missing": "Ele não está mais lá.",
+  "import.refused.unreadable": "O QuickLayer não pode abri-lo. Copie para Downloads e escolha por lá.",
+  "import.refused.no-room": "Não há espaço para fazer uma cópia de leitura. Libere espaço e tente de novo.",
+  "import.refused.unsupported": "Este dispositivo não lê este tipo de arquivo.",
+  "import.refused.failed": "Não foi possível ler agora. Tente de novo.",
+  "import.refused.not-ready": "O histórico ainda não abriu. Tente de novo daqui a pouco.",
+  "import.refused.zone-not-kept": "O fuso dos horários não pôde ser salvo neste dispositivo, e sem ele uma importação futura repetiria sessões.",
+  "import.refused.read-only": "O histórico é somente leitura aqui.",
+  "import.refused.not-stored": "Não deu para salvar o histórico. Ele está como antes ou já tem o arquivo inteiro.",
+  "stats.detail.idle-left-out": "Contar só o tempo com interação",
+  "stats.detail.idle-left-out-description": "Tira das sessões deste jogo, das últimas horas em diante, o tempo sem toque nos controles."
 }

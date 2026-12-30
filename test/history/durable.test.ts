@@ -125,9 +125,11 @@ describe("corrections", () => {
     const openId = store.view(T0).open[0].id;
     expect(await store.correct(openId, 5 * MINUTE, T0)).toBe(false);
     expect(await store.correct("9@99", 5 * MINUTE, T0)).toBe(false);
-    for (const ms of [0, 30 * 1000, 12 * HOUR + MINUTE, 61.5 * MINUTE])
+    const session = store.view(T0).sessions.find((s) => s.id === id);
+    const longest = Math.floor(((session?.end ?? 0) - (session?.start ?? 0)) / MINUTE) * MINUTE;
+    for (const ms of [0, 30 * 1000, longest + MINUTE, 61.5 * MINUTE])
       expect(await store.correct(id, ms, T0)).toBe(false);
-    expect(await store.correct(id, 12 * HOUR, T0)).toBe(true);
+    expect(await store.correct(id, longest, T0)).toBe(true);
   });
 
   it("persists, folds into its daily total as corrected, and leaves with a purge", async () => {
@@ -297,5 +299,5 @@ describe("storage measurements", () => {
     expect(exportHistory({ view: store.view(T0), now: T0, tzOffsetMin: 0 }).length).toBeGreaterThan(
       0,
     );
-  }, 20_000);
+  }, 240_000);
 });

@@ -8,7 +8,17 @@ import { exportHistory } from "./export";
 import { type ExportFile, readExport } from "./import";
 import { KEYS } from "./records";
 import { HistoryStore } from "./store";
-import { DATASETS, datasetOf, type KeyValue, PRODUCT, SETTINGS_DATASET } from "./storage";
+import {
+  DATASETS,
+  datasetOf,
+  EARLIER_KEY,
+  type HistoryKey,
+  type KeyValue,
+  NOTES_KEY,
+  PRODUCT,
+  REVISIONS_KEY,
+  SETTINGS_DATASET,
+} from "./storage";
 
 /** The most a host's file member takes as text. */
 export const BACKUP_LIMIT_BYTES = 8 * 1024 * 1024;
@@ -38,7 +48,7 @@ export async function backupFile(data: Data, day: string): Promise<BackupFile> {
 export interface BackupContents {
   /** When it was taken, in milliseconds since the epoch. */
   readonly createdAt: number;
-  /** The history's six keys as they were stored. */
+  /** The history's keys as they were stored. */
   readonly history: Readonly<Record<string, unknown>>;
   readonly settings?: Readonly<Record<string, unknown>>;
 }
@@ -80,9 +90,16 @@ async function documentValue(
   return read.ok ? read.value.documents[0]?.value : undefined;
 }
 
+const HISTORY: readonly HistoryKey[] = [
+  ...Object.values(KEYS),
+  REVISIONS_KEY,
+  EARLIER_KEY,
+  NOTES_KEY,
+];
+
 async function historyOf(data: Data, text: string): Promise<Record<string, unknown>> {
   const history: Record<string, unknown> = {};
-  for (const key of Object.values(KEYS)) {
+  for (const key of HISTORY) {
     const value = await documentValue(data, text, datasetOf(key));
     if (value !== undefined) history[key] = value;
   }
@@ -101,8 +118,8 @@ function memory(values: Readonly<Record<string, unknown>>): KeyValue {
 // A backup is read whole: what is too old to keep is for the history it goes into to say.
 const EVERYTHING = { retentionDays: KEEP_ALL_DAYS, aggregateDays: KEEP_ALL_DAYS };
 
-/** A backup's history as its own history file would carry it, ready to merge; `options` are the
- *  ones its last sessions, still in the raw log, are built with. */
+/** A backup's history as its own history file would carry it, ready to merge, with the notes no
+ *  file carries; `options` are the ones its last sessions, still in the raw log, are built with. */
 export async function backupHistory(
   contents: BackupContents,
   now: number,
@@ -111,5 +128,6 @@ export async function backupHistory(
 ): Promise<ExportFile | null> {
   const store = await HistoryStore.open(memory(contents.history), { policy: EVERYTHING });
   const view = store.view(now, options, tzOffsetMin);
-  return readExport(exportHistory({ view, now, tzOffsetMin }));
+  const file = readExport(exportHistory({ view, now, tzOffsetMin }));
+  return file && view.notes ? { ...file, notes: view.notes.records } : file;
 }

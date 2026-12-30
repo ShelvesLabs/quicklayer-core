@@ -1,7 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { type Clock as DataClock, zoneClock } from "@shelveslabs/data";
+import { describe, expect, expectTypeOf, it } from "vitest";
 import { KEYS } from "../../src/history/records";
 import { HistoryStore } from "../../src/history/store";
-import { openHistoryData, type KeyValue } from "../../src/history/storage";
+import {
+  type DataPlaces,
+  type KeyValue,
+  openHistoryData,
+  type RestorePointClock,
+} from "../../src/history/storage";
 import { memoryKeyValue, type MemoryKeyValue } from "../../src/platform";
 import { DAY, MINUTE } from "../../src/shared/time";
 import { T0 } from "../helpers";
@@ -125,5 +131,14 @@ describe("the history's keys", () => {
     expect(Object.keys(dump).filter((key) => !Object.values<string>(KEYS).includes(key))).toEqual(
       [],
     );
+  });
+});
+
+describe("the restore points' clock", () => {
+  it("takes the data library's clock as it is, and the library takes it back", () => {
+    expectTypeOf<DataClock>().toExtend<RestorePointClock>();
+    expectTypeOf<RestorePointClock>().toExtend<DataClock>();
+    const places: DataPlaces = { clock: zoneClock("UTC") };
+    expect(places.clock?.offsetMinutes(T0)).toBe(0);
   });
 });

@@ -3,8 +3,8 @@ import { createStore, type Store } from "../index";
 // How the cards are laid out. The mapping from the declared settings is defensive: they are the
 // only source of the options.
 
-/** How the cards are arranged: stacked, as a list, or as a grid. */
-export type CardMode = "stack" | "list" | "grid";
+/** How the cards are arranged: stacked, as a list, as a grid, or as a panel as tall as the area. */
+export type CardMode = "stack" | "list" | "grid" | "panel";
 /** How many blocks the grid shows. */
 export type GridSize = 2 | 3 | 4 | 6;
 /** Where a grid block's text sits. */
@@ -32,12 +32,17 @@ export interface DisplayOptions {
   readonly listPicture: Picture;
   /** The picture in the grid. */
   readonly gridPicture: Picture;
+  /**
+   * The picture in the panel.
+   * @since 0.3.0
+   */
+  readonly panelPicture: Picture;
   /** The look of the cards. */
   readonly appearance: Appearance;
 }
 
 /** Every arrangement. */
-export const CARD_MODES: readonly CardMode[] = ["stack", "list", "grid"];
+export const CARD_MODES: readonly CardMode[] = ["stack", "list", "grid", "panel"];
 /** Every grid size. */
 export const GRID_SIZES: readonly GridSize[] = [2, 3, 4, 6];
 const TEXT_POSITIONS: readonly TextPosition[] = ["beside", "below"];
@@ -55,6 +60,7 @@ export const DEFAULT_DISPLAY: DisplayOptions = {
   picture: "icon",
   listPicture: "icon",
   gridPicture: "cover",
+  panelPicture: "icon",
   appearance: "native",
 };
 
@@ -66,10 +72,10 @@ export function capacity(options: DisplayOptions): number {
   return options.mode === "grid" ? options.gridSize : MAX_CARDS;
 }
 
-/** In the stack and the list, from this many shown cards on they are dense (one-line reasons). */
+/** Outside the grid, from this many shown cards on they are dense (one-line reasons). */
 export const DENSE_FROM = 4;
 
-/** Whether the shown cards are dense: four to six in the stack or the list; never in the grid. */
+/** Whether the shown cards are dense: four to six in any mode but the grid. */
 export function isDense(options: DisplayOptions, shown: number): boolean {
   return options.mode !== "grid" && shown >= DENSE_FROM;
 }
@@ -98,6 +104,7 @@ export function displayOptions(
     picture: oneOf(PICTURES, values.cardPicture, DEFAULT_DISPLAY.picture),
     listPicture: oneOf(PICTURES, values.listPicture, DEFAULT_DISPLAY.listPicture),
     gridPicture: oneOf(PICTURES, values.gridPicture, DEFAULT_DISPLAY.gridPicture),
+    panelPicture: oneOf(PICTURES, values.panelPicture, DEFAULT_DISPLAY.panelPicture),
     appearance: imposed ?? oneOf(APPEARANCES, values.appearance, DEFAULT_DISPLAY.appearance),
   };
 }
@@ -126,16 +133,9 @@ export interface DisplayConfig {
   readonly declared: DisplayOptions;
 }
 
-const same = (a: DisplayOptions, b: DisplayOptions) =>
-  a.showCards === b.showCards &&
-  a.mode === b.mode &&
-  a.gridSize === b.gridSize &&
-  a.gridText === b.gridText &&
-  a.icons === b.icons &&
-  a.picture === b.picture &&
-  a.listPicture === b.listPicture &&
-  a.gridPicture === b.gridPicture &&
-  a.appearance === b.appearance;
+const KEYS = Object.keys(DEFAULT_DISPLAY) as (keyof DisplayOptions)[];
+
+const same = (a: DisplayOptions, b: DisplayOptions) => KEYS.every((key) => a[key] === b[key]);
 
 /**
  * Builds the display options holder.

@@ -49,6 +49,8 @@ export function Section(props: {
   readonly summary?: string;
   /** Stops of their own at the end of the header, reached while closed too. */
   readonly after?: ReactNode;
+  /** Small text after the rows. */
+  readonly note?: ReactNode;
   readonly children?: ReactNode;
 }) {
   return (
@@ -60,6 +62,7 @@ export function Section(props: {
       count={props.summary}
       countOnlyClosed
       after={props.after}
+      note={props.note}
       defaultOpen={props.initialOpen ?? false}
     >
       {props.children}

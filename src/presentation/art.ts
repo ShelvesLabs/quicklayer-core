@@ -1,5 +1,5 @@
-import type { ArtStore } from "@shelveslabs/data/art";
-import { createStore, type Store } from "../index";
+import { type Clock, createStore, type Store, systemClock } from "../index";
+import { type ArtCache, type ArtCachePort, cacheInUse } from "./art-cache";
 
 // The games' art as an observable, read once per game and per drawing: the next showing reads
 // again, since a local address changes when its image may have changed. What loaded and what did
@@ -48,10 +48,23 @@ export interface Art extends ArtMemory {
 export interface ArtConfig {
   /** Where art is read from, or null for none. */
   readonly source: ArtSource | null;
-  /** Called with `art` and what a failed read threw; the others go on. */
+  /** Called with `art` and what a failed read threw, or with `art cache` and why its origins were
+   *  refused; the others go on. */
   readonly onError?: (where: string, error: unknown) => void;
-  /** The store's images kept on the device; ended with the reader. */
-  readonly images?: ArtStore;
+  /**
+   * The store's images kept on the device: their origins and the platform, for the reader to open
+   * the cache itself, or a cache the host opened. Ended with the reader.
+   * @since 0.3.0
+   */
+  readonly artCache?: ArtCachePort;
+  /** A cache the edition opened, read only while `artCache` is not given or its origins were
+   *  refused, and then ended with the reader. */
+  readonly images?: ArtCache;
+  /**
+   * Wall time, for the age of the images the reader's cache keeps; the system's when left out.
+   * @since 0.3.0
+   */
+  readonly clock?: Pick<Clock, "now">;
 }
 
 const SCHEME = /^[a-z][a-z0-9+.-]*:/i;
@@ -73,7 +86,7 @@ const addressesIn = (list: unknown): readonly string[] =>
   Array.isArray(list) ? list.flatMap((url) => artAddress(url) ?? []) : [];
 
 // The first screen's images come into memory once the start is quiet, then the old ones go.
-function warmWhenIdle(images: ArtStore): void {
+function warmWhenIdle(images: ArtCache): void {
   const later = globalThis.requestIdleCallback ?? ((task: () => void) => setTimeout(task, 0));
   later(() => void images.warm(FIRST_SCREEN).then(() => images.expire()));
 }
@@ -103,7 +116,12 @@ export function createArt(config: ArtConfig): Art {
   const state = createStore<ArtState>({ art: {} });
   const shown = new Map<string, string>();
   const misses = missesBook(config.source?.fromStore?.bind(config.source) ?? remote);
-  const { images } = config;
+  const images = cacheInUse({
+    artCache: config.artCache,
+    images: config.images,
+    clock: config.clock ?? systemClock,
+    report,
+  });
   if (images) warmWhenIdle(images);
 
   function keep(appId: number, read: number, found: GameArt): void {

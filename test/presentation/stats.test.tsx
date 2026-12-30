@@ -17,7 +17,7 @@ import {
 import { DAY, MINUTE } from "../../src/shared/time";
 import { flush, manualTime, T0 } from "../helpers";
 import { languages, startedEngine } from "./kit";
-import { byText, click, mount } from "./render";
+import { byText, changeField, click, mount } from "./render";
 
 function manualSource() {
   let sink: CaptureSink | null = null;
@@ -94,6 +94,26 @@ const rows = (c: HTMLElement, title: string) =>
     row.querySelector(".sh-row__control")?.textContent,
   ]);
 
+/** Each number's label and value, over one screen of the page. */
+const metrics = (c: HTMLElement) =>
+  [...c.querySelectorAll(".sh-metric")].map((el) => [
+    el.querySelector(".sh-metric__label")?.textContent,
+    el.querySelector(".sh-metric__value")?.textContent,
+  ]);
+
+/** Each game's line in the list: its name, its sessions with its share, and its time. */
+const games = (c: HTMLElement) =>
+  [...c.querySelectorAll(".sh-bar-list__item")].map((line) =>
+    ["label", "meta", "value"].map(
+      (part) => line.querySelector(`.sh-bar-list__${part}`)?.textContent,
+    ),
+  );
+
+const gameLine = (c: HTMLElement, name: string) =>
+  [...c.querySelectorAll<HTMLElement>(".sh-bar-list__item")].find(
+    (line) => line.querySelector(".sh-bar-list__label")?.textContent === name,
+  );
+
 const rowLabeled = (c: HTMLElement, label: string) =>
   [...c.querySelectorAll<HTMLElement>(".sh-row")].find(
     (row) => row.querySelector(".sh-row__label")?.textContent === label,
@@ -106,7 +126,8 @@ describe("statistics page", () => {
     const { c, back, view, engine } = await boot();
     expect(c.querySelector(".sh-page__title")?.textContent).toBe("QuickLayer");
     const tabs = [...c.querySelectorAll(".sh-pill-tab")].map((b) => b.textContent);
-    expect(tabs).toEqual(["Today", "This week", "Last 30 days", "Range"]);
+    expect(tabs).toEqual(["Day", "Week", "Month", "Year", "Range"]);
+    expect(c.querySelector(".sh-page__extra")?.textContent).toBe("Today");
     expect(byText(c, "25 min so far")).toBeDefined();
     await click(backButton(c));
     expect(back).toEqual(["back"]);
@@ -139,8 +160,8 @@ describe("statistics page", () => {
     await settle();
     const c = page.container;
     const pictures = () =>
-      [...(section(c, "By game")?.querySelectorAll(".sh-row__icon .ql-game-art") ?? [])].map((el) =>
-        el.getAttribute("src"),
+      [...(section(c, "By game")?.querySelectorAll(".sh-bar-list__lead .ql-game-art") ?? [])].map(
+        (el) => el.getAttribute("src"),
       );
     expect(asked.sort()).toEqual([1, 2, 3]);
     expect(pictures()).toEqual(["/icon/2.png", "/icon/1.png", "/icon/3.png"]);
@@ -154,41 +175,43 @@ describe("statistics page", () => {
 
   it("keeps a box beside each name while no art is known", async () => {
     const { c, view, engine } = await boot();
-    const boxes = section(c, "By game")?.querySelectorAll("span.ql-game-art");
+    const boxes = c.querySelectorAll(".sh-bar-list span.ql-game-art");
     expect(boxes).toHaveLength(3);
     await view.unmount();
     await engine.dispose();
   });
 
-  it("offers the last 90 days from a retention of three months on", async () => {
+  it("offers the last 90 days in a range from a retention of three months on", async () => {
     const { engine, view, c } = await boot();
+    await click(tab(c, "Range"));
+    const picks = () => rowLabeled(c, "Quick picks")?.textContent;
+    expect(picks()).not.toContain("Last 90 days");
     engine.updateSettings({ retentionDays: 365 });
     await settle();
-    const tabs = [...c.querySelectorAll(".sh-pill-tab")].map((b) => b.textContent);
-    expect(tabs).toContain("Last 90 days");
+    expect(picks()).toContain("Last 90 days");
     await view.unmount();
     await engine.dispose();
   });
 
   it("totals the day, counting simultaneous games once", async () => {
     const { c, view, engine } = await boot();
-    expect(rows(c, "Today")).toEqual([
-      ["Play time", "", "2 h"],
-      ["Sessions", "", "3"],
-      ["Games", "", "3"],
+    const totals = [
+      ["Play time", "1 h 55 min"],
+      ["Sessions", "3"],
+      ["Days played", "1"],
+      ["Games", "3"],
+    ];
+    expect(metrics(c)).toEqual(totals);
+    expect(
+      byText(c, "Some time is estimated · Time played at the same time counts once"),
+    ).toBeDefined();
+    expect(games(c)).toEqual([
+      ["Beta", "1 session · 52%", "1 h 00 min"],
+      ["Alpha", "1 session · 52%", "1 h 00 min"],
+      ["Gamma", "1 session · 22%", "25 min"],
     ]);
-    // Counts take the font of the play time beside them.
-    expect(section(c, "Today")?.querySelectorAll(".sh-mono")).toHaveLength(0);
-    expect(section(c, "Today")?.querySelector(".sh-section__note")?.textContent).toBe(
-      "Some time is estimated · Two games at once count once",
-    );
-    expect(rows(c, "By game")).toEqual([
-      ["Beta", "1 session", "1 h"],
-      ["Alpha", "1 session", "1 h"],
-      ["Gamma", "1 session", "25 min"],
-    ]);
-    await click(tab(c, "This week"));
-    expect(rows(c, "This week")[0]).toEqual(["Play time", "", "2 h"]);
+    await click(tab(c, "Week"));
+    expect(metrics(c)).toEqual(totals);
     await view.unmount();
     await engine.dispose();
   });
@@ -196,9 +219,9 @@ describe("statistics page", () => {
   it("names a game by the client when its sessions have no name, by its id when nothing does", async () => {
     const names = (appId: number) => ({ 1: "Alpha", 3: "Gamma" })[appId];
     const { c, view, engine } = await boot(undefined, names);
-    expect(rows(c, "By game").map(([label]) => label)).toEqual(["App 2", "Alpha", "Gamma"]);
+    expect(games(c).map(([label]) => label)).toEqual(["App 2", "Alpha", "Gamma"]);
     expect(rowLabeled(c, "Now playing")?.textContent).toContain("Gamma");
-    await click(rowLabeled(c, "Alpha"));
+    await click(gameLine(c, "Alpha"));
     expect(c.querySelector(".sh-page__title")?.textContent).toBe("Alpha");
     await view.unmount();
     await engine.dispose();
@@ -206,7 +229,7 @@ describe("statistics page", () => {
 
   it("opens a game's sessions and corrects one", async () => {
     const { c, view, engine } = await boot();
-    await click(rowLabeled(c, "Alpha"));
+    await click(gameLine(c, "Alpha"));
     expect(c.querySelector(".sh-page__title")?.textContent).toBe("Alpha");
     expect(rows(c, "Sessions")).toEqual([
       [
@@ -215,13 +238,16 @@ describe("statistics page", () => {
         "1 h 00 min",
       ],
     ]);
-    await click(rowLabeled(c, "Thu, Oct 15, 10:00 AM"));
-    expect(byText(c, "Correct duration")).toBeDefined();
+    await click(rowLabeled(c, "Thu, Oct 15, 10:00 AM")?.querySelector(".sh-row__main"));
+    expect(byText(c, "Edit session")).toBeDefined();
+    await changeField(c.querySelectorAll(".sh-stepped")[2], "ArrowLeft");
     await click(byText(c, "Save")?.closest("button"));
     await settle();
-    expect(rows(c, "Sessions")[0]?.[1]).toBe(
+    expect(rows(c, "Sessions")[0]).toEqual([
+      "Thu, Oct 15, 10:00 AM",
       "Corrected (observed 1 h 00 min) · This device · No account · No battery reading",
-    );
+      "55 min",
+    ]);
     await click(backButton(c));
     expect(c.querySelector(".sh-page__title")?.textContent).toBe("QuickLayer");
     await view.unmount();
@@ -240,12 +266,17 @@ describe("statistics page", () => {
 
   it("shows the client's own total apart, never in the totals", async () => {
     const { c, view, engine } = await boot(async (appId) => (appId === 1 ? 7200 : undefined));
-    await click(rowLabeled(c, "Alpha"));
+    await click(gameLine(c, "Alpha"));
     await settle();
-    expect(byText(c, "In your library: 120 h on every device")).toBeDefined();
-    expect(rowLabeled(c, "Play time")?.querySelector(".sh-row__control")?.textContent).toBe("1 h");
+    expect(rows(c, "All the time you have")).toEqual([
+      ["Sum of the sessions", "In the history since October 15, 2026", "1 h 00 min"],
+      ["In your library", "The client's own total, on every device", "120 h"],
+    ]);
+    expect(rowLabeled(c, "Play time")?.querySelector(".sh-row__control")?.textContent).toBe(
+      "1 h 00 min",
+    );
     await click(backButton(c));
-    await click(rowLabeled(c, "Beta"));
+    await click(gameLine(c, "Beta"));
     await settle();
     expect(c.textContent).not.toContain("In your library");
     await view.unmount();
@@ -255,8 +286,8 @@ describe("statistics page", () => {
   it("draws its texts in the active language and follows a change", async () => {
     const { c, view, engine, change } = await boot();
     await change("pt-BR");
-    expect(tab(c, "Hoje")).toBeDefined();
-    expect(rows(c, "Hoje")[0]?.[0]).toBe("Tempo de jogo");
+    expect(tab(c, "Dia")).toBeDefined();
+    expect(metrics(c)[0]?.[0]).toBe("Tempo de jogo");
     await view.unmount();
     await engine.dispose();
   });
@@ -275,9 +306,10 @@ describe("the battery in a period's totals", () => {
         goBack={() => {}}
       />,
     );
-    await click(tab(page.container, "Last 30 days"));
+    await click(tab(page.container, "Range"));
+    await click(byText(page.container, "Last 30 days"));
     expect(byText(page.container, "18% used in 50 min on battery")).toBeDefined();
-    await click(tab(page.container, "Today"));
+    await click(tab(page.container, "Day"));
     expect(byText(page.container, "Battery")).toBeUndefined();
     await page.unmount();
     await engine.dispose();
@@ -295,8 +327,9 @@ describe("the battery in a period's totals", () => {
         goBack={() => {}}
       />,
     );
-    await click(tab(page.container, "Last 30 days"));
-    await click(rowLabeled(page.container, "Pixel Garden"));
+    await click(tab(page.container, "Range"));
+    await click(byText(page.container, "Last 30 days"));
+    await click(gameLine(page.container, "Pixel Garden"));
     const battery = rowLabeled(page.container, "Battery");
     expect(battery?.querySelector(".sh-row__control")?.textContent).toBe(
       "18% used in 50 min on battery",
@@ -307,7 +340,7 @@ describe("the battery in a period's totals", () => {
 });
 
 describe("the page under the controller", () => {
-  it("stops on every row of a period, its empty list and the as-of line", async () => {
+  it("stops on every line of a page with no history yet, down to the as-of one", async () => {
     const { engine } = await startedEngine("first-run");
     const { i18n } = languages();
     const page = await mount(
@@ -323,10 +356,11 @@ describe("the page under the controller", () => {
     const stops = [...body.querySelectorAll("[tabindex='0']")].map((el) => el.textContent);
     expect(stops).toEqual([
       "Now playingNothing running",
-      "Play time0 min",
-      "Sessions0",
-      "Games0",
-      "No play in this period",
+      "Play timeNo data",
+      "SessionsNo data",
+      "Days playedNo data",
+      "GamesNo data",
+      "Nothing recorded yet",
       expect.stringMatching(/^As of /),
     ]);
     await page.unmount();
@@ -398,19 +432,23 @@ describe("accounts on the page", () => {
       />,
     );
     const c = page.container;
+    const chip = () =>
+      [...c.querySelectorAll<HTMLElement>(".sh-chip")].find((el) =>
+        el.textContent?.startsWith("Accounts"),
+      );
     const choose = async (label: string) => {
-      await click(rowLabeled(c, "Accounts"));
+      await click(chip());
       await click(byText(c, label)?.closest("[role=option]"));
       await settle();
     };
     const options = async () => {
-      await click(rowLabeled(c, "Accounts"));
+      await click(chip());
       const labels = [...c.querySelectorAll("[role=option]")].map((o) => o.textContent);
-      await click(rowLabeled(c, "Accounts"));
+      await click(chip());
       return labels;
     };
-    const games = () => rows(c, "By game").map(([name]) => name);
-    return { c, page, choose, options, games };
+    const names = () => games(c).map(([name]) => name);
+    return { c, page, choose, options, chip, games: names };
   }
 
   it("offers the account signed in now first, the others in turn and every account last", async () => {
@@ -466,11 +504,11 @@ describe("accounts on the page", () => {
 
   it("offers the choice inside a game's sessions too, and B goes back to the list", async () => {
     const { engine, page } = await accounts();
-    const { c, choose, page: view } = await page();
+    const { c, choose, chip, page: view } = await page();
     await choose("All accounts");
-    await click(rowLabeled(c, "Alpha"));
+    await click(gameLine(c, "Alpha"));
     expect(c.querySelector(".sh-page__title")?.textContent).toBe("Alpha");
-    expect(rowLabeled(c, "Accounts")).toBeDefined();
+    expect(chip()).toBeDefined();
     const level = c.querySelector(".sh-page")?.parentElement as HTMLElement;
     await act(async () => {
       level.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
@@ -510,8 +548,8 @@ describe("accounts on the page", () => {
     src.emit({ kind: "app.stop", appId: 1 }, at(90));
     await settle();
     expect(engine.accounts()).toEqual([ACCOUNT_A]);
-    const { c, page, games } = await openPage(engine);
-    expect(rowLabeled(c, "Accounts")).toBeUndefined();
+    const { page, chip, games } = await openPage(engine);
+    expect(chip()).toBeUndefined();
     expect(games().sort()).toEqual(["Alpha", "Beta"]);
     await page.unmount();
     await engine.dispose();
@@ -519,8 +557,8 @@ describe("accounts on the page", () => {
 
   it("offers no choice while no account is known", async () => {
     const { c, view, engine } = await boot();
-    expect(rowLabeled(c, "Accounts")).toBeUndefined();
-    expect(rows(c, "By game")).toHaveLength(3);
+    expect(c.querySelector(".sh-chips")).toBeNull();
+    expect(games(c)).toHaveLength(3);
     await view.unmount();
     await engine.dispose();
   });

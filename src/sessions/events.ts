@@ -1,10 +1,16 @@
 // Sources emit `CaptureSignal`s; the engine stamps them into `RawEvent`s and keeps them for a
 // short time, so sessions can be rebuilt after a crash or restart.
+import { isPowerSample, type PowerSample } from "../power/power";
 
 /** Whether the game window has focus. `unknown` when the source cannot tell. */
 export type FocusState = "focused" | "background" | "unknown";
 /** Whether the player touches the controls; `unknown` when the source cannot tell. */
 export type IdleState = "active" | "idle" | "unknown";
+/**
+ * Whether the player touches any of the device's controls, as a reading of its input devices tells.
+ * @since 0.3.0
+ */
+export type InputState = "active" | "idle";
 
 /** The largest app id: the client's ids are unsigned 32-bit integers, shortcuts included. */
 export const MAX_APP_ID = 0xffff_ffff;
@@ -22,11 +28,19 @@ export type CaptureSignal =
       readonly appId: number;
       readonly name?: string;
       readonly snapshot?: boolean;
+      /** The number of the play it goes on with, for one written again later than it was told. */
+      readonly play?: number;
     }
   /** `uncertain`: the source could not tell for sure when the app stopped. */
   | { readonly kind: "app.stop"; readonly appId: number; readonly uncertain?: boolean }
   | { readonly kind: "focus"; readonly state: FocusState }
   | { readonly kind: "idle"; readonly state: IdleState }
+  /**
+   * What a reading of the input devices tells; from the first one after capture starts, it splits
+   * the time with and without input in place of the idle state.
+   * @since 0.3.0
+   */
+  | { readonly kind: "input"; readonly state: InputState }
   /** `uncertain`: the source could not tell for sure that the device slept or woke. */
   | { readonly kind: "suspend"; readonly uncertain?: boolean }
   | { readonly kind: "resume"; readonly uncertain?: boolean }
@@ -39,7 +53,13 @@ export type CaptureSignal =
   /** Battery level in percent and whether the device is on external power, charging or not. */
   | { readonly kind: "battery"; readonly level: number; readonly charging: boolean }
   /** The signed-in account as the platform's opaque id, or null while none is known. */
-  | { readonly kind: "account"; readonly id: string | null };
+  | { readonly kind: "account"; readonly id: string | null }
+  /**
+   * What feeds the device and what was read of it; `changed` when the source told, at that
+   * moment, that the supply was another.
+   * @since 0.3.0
+   */
+  | ({ readonly kind: "power"; readonly changed?: true } & PowerSample);
 
 /** Every kind of signal. */
 export type SignalKind = CaptureSignal["kind"];
@@ -64,6 +84,7 @@ const KINDS: ReadonlySet<string> = new Set<SignalKind>([
   "app.stop",
   "focus",
   "idle",
+  "input",
   "suspend",
   "resume",
   "clock.jump",
@@ -71,9 +92,11 @@ const KINDS: ReadonlySet<string> = new Set<SignalKind>([
   "run.stop",
   "battery",
   "account",
+  "power",
 ]);
 const FOCUS: ReadonlySet<string> = new Set<FocusState>(["focused", "background", "unknown"]);
 const IDLE: ReadonlySet<string> = new Set<IdleState>(["active", "idle", "unknown"]);
+const INPUT: ReadonlySet<string> = new Set<InputState>(["active", "idle"]);
 
 const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 
@@ -89,18 +112,22 @@ const validSleep = (o: Payload) => o.uncertain === undefined || typeof o.uncerta
 const validStop = (o: Payload) => validApp(o) && validSleep(o);
 const validBattery = (o: Payload) =>
   isNum(o.level) && o.level >= 0 && o.level <= 100 && typeof o.charging === "boolean";
+const validPower = (o: Payload) =>
+  isPowerSample(o) && (o.changed === undefined || o.changed === true);
 
 /** The payload check of each kind that carries one. */
 const PAYLOADS: Readonly<Partial<Record<SignalKind, (o: Payload) => boolean>>> = {
-  "app.start": validApp,
+  "app.start": (o) => validApp(o) && (o.play === undefined || isNum(o.play)),
   "app.stop": validStop,
   focus: (o) => FOCUS.has(o.state as string),
   idle: (o) => IDLE.has(o.state as string),
+  input: (o) => INPUT.has(o.state as string),
   "clock.jump": (o) => isNum(o.deltaMs),
   suspend: validSleep,
   resume: validSleep,
   battery: validBattery,
   account: (o) => o.id === null || isHexId(o.id),
+  power: validPower,
 };
 
 function validPayload(o: Payload): boolean {

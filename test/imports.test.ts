@@ -1,6 +1,6 @@
 // `.` and `./testing` run without React or the UI library: nothing they reach imports the views
 // or the Deck Shelves binding, and the data library is the only package they name.
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -9,6 +9,14 @@ const IMPORT = /^(?:import|export)\b[^;]*?from\s+"([^"]+)"/gms;
 
 function specifiers(file: string): string[] {
   return [...readFileSync(file, "utf8").matchAll(IMPORT)].map((m) => m[1]);
+}
+
+/** What the files of a folder import from a package, statement by statement. */
+function importsFrom(folder: string, name: string): string[] {
+  return readdirSync(folder)
+    .flatMap((file) => [...readFileSync(join(folder, file), "utf8").matchAll(IMPORT)])
+    .filter((m) => m[1].startsWith(name))
+    .map((m) => m[0]);
 }
 
 /** Every file an entry reaches through relative imports, and every package it names. */
@@ -40,5 +48,13 @@ describe("entries without views", () => {
     const { files, packages } = reach(join(src, "deck-shelves/index.ts"));
     expect([...packages].sort()).toEqual(["@deck-shelves/api", "@shelveslabs/data"]);
     expect([...files].filter((f) => f.includes(`${src}/presentation`))).toEqual([]);
+  });
+});
+
+describe("the views", () => {
+  it("name the data library only to open the art cache, and no type of it", () => {
+    expect(importsFrom(join(src, "presentation"), "@shelveslabs/data")).toEqual([
+      'import { openArt } from "@shelveslabs/data/art"',
+    ]);
   });
 });

@@ -41,8 +41,8 @@ interface DialogProps {
   places: Places;
   t: Translate;
   mode: "open" | "save";
-  /** The ending the files take, ".json" or ".slvault". */
-  ending: string;
+  /** The endings of the files to pick; a save takes the first. */
+  endings: readonly string[];
   name?: string;
   onChoose?: (path: string) => void;
   onSave?: (target: SaveTarget) => void;
@@ -120,10 +120,10 @@ function FileDialog(p: DialogProps) {
         {...listing}
         onOpen={open}
         places={placeList(p.places, t)}
-        accept={[p.ending]}
+        accept={p.endings}
         name={name}
         onNameChange={setName}
-        nameError={nameError(name, p.ending, t)}
+        nameError={nameError(name, p.endings[0], t)}
         onChoose={p.onChoose}
         onSave={(saved) => p.onSave?.({ folder: listing.path, name: saved })}
         onCancel={p.onCancel}
@@ -132,6 +132,14 @@ function FileDialog(p: DialogProps) {
     </ShModal>
   );
 }
+
+/** A file picked and not read by the views: its path, or its text where the host's own picker
+ *  shows no path. Null when the picker closed. */
+export type Picked =
+  | { readonly ok: true; readonly path: string }
+  | { readonly ok: true; readonly text: string }
+  | FileRefusal
+  | null;
 
 type Draw<T> = (places: Places, done: (value: T | null) => void) => ReactElement;
 
@@ -165,19 +173,19 @@ function folderDialog(files: FolderFiles, t: Translate, place: ShContextValue, s
         {...shared}
         places={places}
         mode="save"
-        ending={ending}
+        endings={[ending]}
         name={name}
         onSave={done}
         onCancel={() => done(null)}
       />
     ));
-  const openFile = (ending: string) =>
+  const openFile = (endings: readonly string[]) =>
     ask<string>((places, done) => (
       <FileDialog
         {...shared}
         places={places}
         mode="open"
-        ending={ending}
+        endings={endings}
         onChoose={done}
         onCancel={() => done(null)}
       />
@@ -188,10 +196,14 @@ function folderDialog(files: FolderFiles, t: Translate, place: ShContextValue, s
     return savedLine(await files.saveText({ ...target, text: file.text }), t);
   };
   const open = async (ending: string) => {
-    const path = await openFile(ending);
+    const path = await openFile([ending]);
     return path === null ? null : files.openText({ path });
   };
-  return { save, open };
+  const pick = async (endings: readonly string[]): Promise<Picked> => {
+    const path = await openFile(endings);
+    return path === null ? null : { ok: true, path };
+  };
+  return { save, open, pick };
 }
 
 function savedLine(
@@ -217,11 +229,15 @@ function hostDialog(files: PickedFiles, t: Translate) {
     const answer = await files.openText({ accept: [ending] });
     return closed(answer) ? null : answer;
   };
-  return { save, open };
+  const pick = async (endings: readonly string[]): Promise<Picked> => {
+    const answer = await files.openText({ accept: endings });
+    return closed(answer) ? null : answer;
+  };
+  return { save, open, pick };
 }
 
-/** Saves a file where the user picks and reads the one they pick; each answers null when the
- *  picker closed. `inline` is the views' picker to draw in place when the host has no modal
+/** Saves a file where the user picks, reads the one they pick, or only tells which it is (`pick`);
+ *  each answers null when the picker closed. `inline` is the views' picker to draw in place when the host has no modal
  *  stack; it is never drawn where the host picks the file itself. */
 export function useFileDialog(files: HistoryFiles, t: Translate) {
   const place = useSh();

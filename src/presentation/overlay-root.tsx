@@ -7,14 +7,17 @@ import type { Art, ArtMemory } from "./art";
 import type { CardActions, CardsFocus } from "./card-actions";
 import type { PresentationKey } from "./catalogs";
 import type { Display } from "./display";
+import { type GamePlayEngine, gamePlay } from "./game-play";
 import { useStore, useTranslator } from "./hooks";
+import { KeptStyles } from "./kept-styles";
 import type { GameNames } from "./names";
-import { type Degraded, OverlayCards, shownCards } from "./overlay-cards";
+import { type Degraded, OverlayCards, type PanelLook, shownCards } from "./overlay-cards";
 import { OVERLAY_CSS } from "./overlay-styles";
 import { QUICKLAYER_ID } from "./theme";
 
-/** What the arrangement needs from the engine: its read model and the cached ranking. */
-export type OverlayEngine = Pick<Engine, "state" | "rankNow">;
+/** What the arrangement needs from the engine: its read model, the cached ranking and, for the
+ *  panel, a game's play. */
+export type OverlayEngine = Pick<Engine, "state" | "rankNow"> & GamePlayEngine;
 /** What the arrangement needs from the display: its state. */
 export type OverlayDisplay = Pick<Display, "state">;
 /** What it needs from the art: the known art, the call that reads more and the end of a drawing. */
@@ -45,7 +48,13 @@ export interface OverlayCardRootProps {
   readonly actions?: CardActions;
   /** The way in the edition calls to move the focus to the cards. */
   readonly focus?: CardsFocus;
-  /** The client's focus and menus, as the edition lends them. */
+  /**
+   * How the panel is drawn.
+   * @since 0.3.0
+   */
+  readonly panel?: PanelLook;
+  /** The client's focus and menus, as the edition lends them. Its focus target goes with its
+   *  button codes (`focus.buttonCodes`): without B's code the cards take no focus. */
   readonly ui?: HostUiPort;
 }
 
@@ -146,6 +155,7 @@ function LiveCards(props: OverlayCardRootProps) {
   const display = useStore(props.display.state).options;
   const known = useStore(art.state).art;
   const t = useTranslator(props.i18n);
+  const { tag } = useStore(props.i18n.state);
   const wanted = display.icons ? shownCards(result, display).map((card) => card.appId) : [];
   const key = JSON.stringify(wanted);
   useEffect(() => {
@@ -154,9 +164,6 @@ function LiveCards(props: OverlayCardRootProps) {
   }, [art, key]);
   // The edition unmounts the cards when it hides them: the next drawing reads the art again.
   useEffect(() => () => art.drawingEnded(), [art]);
-  // The provider keeps the library's stylesheet as one element per text in the document, shared
-  // with the panel; the arrangement's own rules travel in a style element of their own, so the
-  // library's rules are not inserted a second time with them.
   return (
     <ShProvider
       pluginId={props.pluginId ?? QUICKLAYER_ID}
@@ -164,7 +171,7 @@ function LiveCards(props: OverlayCardRootProps) {
       css={props.css}
       className="ql-root"
     >
-      <style>{OVERLAY_CSS}</style>
+      <KeptStyles library={props.css} own={OVERLAY_CSS} id="quicklayer-cards" />
       <OverlayCards
         result={result}
         display={display}
@@ -173,8 +180,11 @@ function LiveCards(props: OverlayCardRootProps) {
         degraded={degraded}
         t={t}
         names={props.names}
+        panel={props.panel}
         actions={props.actions}
         focus={props.focus}
+        play={(appId) => gamePlay(props.engine, appId)}
+        tag={tag}
       />
     </ShProvider>
   );

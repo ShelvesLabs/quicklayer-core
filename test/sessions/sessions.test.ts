@@ -26,6 +26,12 @@ describe("sessions", () => {
     expect(report.droppedShort).toBe(0);
   });
 
+  it("leaves out of a session the name, play and account it does not have", () => {
+    const ev = events().start(1, 0).add(1, 0, active).stop(1, 60).list();
+    const [session] = buildSessions(ev, T0 + 2 * HOUR).sessions;
+    for (const key of ["name", "play", "account"]) expect(session).not.toHaveProperty(key);
+  });
+
   it("ignores launches under 5 minutes by default, or a custom minimum", () => {
     const ev = events().start(1, 0).add(1, 0, active).stop(1, 4).list();
     expect(buildSessions(ev, T0 + HOUR).sessions).toEqual([]);
@@ -132,6 +138,59 @@ describe("sessions", () => {
     const options = { idleCountedMs: 10 * MINUTE };
     expect(buildSessions(ev, T0 + HOUR, options).sessions[0]?.activeMs).toBe(6 * MINUTE);
     expect(buildSessions(ev, T0 + HOUR).sessions).toEqual([]);
+  });
+
+  it("keeps the idle time it counts as time without input", () => {
+    const ev = events()
+      .start(1, 0)
+      .add(1, 0, active)
+      .add(1, 10, { kind: "idle", state: "idle" })
+      .stop(1, 60)
+      .list();
+    const [s] = buildSessions(ev, T0 + 2 * HOUR, { idleCountedMs: Infinity }).sessions;
+    expect(s).toMatchObject({ activeMs: HOUR, noInputMs: 50 * MINUTE, idleMs: 0 });
+  });
+
+  it("splits by the input reading once one comes, over the idle state", () => {
+    const ev = events()
+      .start(1, 0)
+      .add(1, 0, { kind: "idle", state: "idle" })
+      .add(1, 10, { kind: "input", state: "active" })
+      .add(1, 40, { kind: "input", state: "idle" })
+      .stop(1, 60)
+      .list();
+    const [s] = buildSessions(ev, T0 + 2 * HOUR, { idleCountedMs: Infinity }).sessions;
+    expect(s).toMatchObject({ activeMs: HOUR, noInputMs: 30 * MINUTE });
+  });
+
+  it("goes back to the client's activity after a restart with no input reading", () => {
+    const idle = { kind: "idle", state: "idle" } as const;
+    const ev = events()
+      .start(1, 0)
+      .add(1, 0, { kind: "input", state: "active" })
+      .add(1, 0, idle)
+      .stop(1, 30)
+      .start(2, 31, 2)
+      .add(2, 31, idle)
+      .stop(2, 61, 2)
+      .list();
+    const options = { idleCountedMs: Infinity };
+    const [first, second] = buildSessions(ev, T0 + 2 * HOUR, options).sessions;
+    expect(first).not.toHaveProperty("noInputMs");
+    expect(second).toMatchObject({ activeMs: 30 * MINUTE, noInputMs: 30 * MINUTE });
+  });
+
+  it("leaves out the time without input of the apps set so, as idle", () => {
+    const ev = events()
+      .start(1, 0)
+      .add(1, 0, { kind: "input", state: "active" })
+      .add(1, 20, { kind: "input", state: "idle" })
+      .stop(1, 60)
+      .list();
+    const options = { idleCountedMs: Infinity, idleLeftOut: [1] };
+    const [s] = buildSessions(ev, T0 + 2 * HOUR, options).sessions;
+    expect(s).toMatchObject({ activeMs: 20 * MINUTE, idleMs: 40 * MINUTE });
+    expect(s).not.toHaveProperty("noInputMs");
   });
 
   it("counts long background periods as interruptions, short ones not", () => {

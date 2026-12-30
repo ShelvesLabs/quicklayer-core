@@ -150,8 +150,8 @@ export const NOTICES_SECTION: ShDeclaredSection = {
   ],
 };
 
-/** The settings every edition declares: the cards, their look last, the notices, and the
- *  history's length. */
+/** The settings every edition declares: the cards, their layout first and their look last, the
+ *  notices, and the history's length. */
 export const SETTINGS_DECLARATION: ShSettingsDeclaration = {
   sections: [
     {
@@ -162,19 +162,6 @@ export const SETTINGS_DECLARATION: ShSettingsDeclaration = {
       },
       fields: [
         {
-          id: "showCards",
-          type: "toggle",
-          label: {
-            "en-US": "Show cards",
-            "pt-BR": "Mostrar cartões",
-          },
-          description: {
-            "en-US": "Hide the cards and keep remembering sessions",
-            "pt-BR": "Esconder os cartões e continuar guardando as sessões",
-          },
-          default: true,
-        },
-        {
           id: "cardMode",
           type: "select",
           label: {
@@ -182,10 +169,8 @@ export const SETTINGS_DECLARATION: ShSettingsDeclaration = {
             "pt-BR": "Disposição",
           },
           description: {
-            "en-US":
-              "How the cards sit left of the menu: stacked in a block beside it, or a list or a grid across the whole area",
-            "pt-BR":
-              "Como os cartões ficam à esquerda do menu: empilhados num bloco ao lado dele, ou em lista ou grade na área inteira",
+            "en-US": "How the cards sit left of the menu",
+            "pt-BR": "Como os cartões ficam à esquerda do menu",
           },
           default: "stack",
           shownWhen: CARDS_ON,
@@ -211,7 +196,27 @@ export const SETTINGS_DECLARATION: ShSettingsDeclaration = {
                 "pt-BR": "Grade centralizada",
               },
             },
+            {
+              value: "panel",
+              label: {
+                "en-US": "Panel beside the menu",
+                "pt-BR": "Painel ao lado do menu",
+              },
+            },
           ],
+        },
+        {
+          id: "showCards",
+          type: "toggle",
+          label: {
+            "en-US": "Show cards",
+            "pt-BR": "Mostrar cartões",
+          },
+          description: {
+            "en-US": "Hide the cards and keep remembering sessions",
+            "pt-BR": "Esconder os cartões e continuar guardando as sessões",
+          },
+          default: true,
         },
         {
           id: "gridSize",
@@ -347,6 +352,21 @@ export const SETTINGS_DECLARATION: ShSettingsDeclaration = {
           options: [GAME_COVER, GAME_BANNER, GAME_ICON, KIND_ICON],
         },
         {
+          id: "panelPicture",
+          type: "select",
+          label: {
+            "en-US": "Picture in the panel",
+            "pt-BR": "Imagem no painel",
+          },
+          description: {
+            "en-US": "Which of the game's pictures each card shows",
+            "pt-BR": "Qual imagem do jogo cada cartão mostra",
+          },
+          default: "icon",
+          shownWhen: [...ICONS_ON, { field: "cardMode", is: ["panel"] }],
+          options: [GAME_ICON, GAME_COVER, KIND_ICON],
+        },
+        {
           id: "showCurrentSession",
           type: "toggle",
           label: {
@@ -403,6 +423,22 @@ export const SETTINGS_DECLARATION: ShSettingsDeclaration = {
           default: "",
           maxLength: 2000,
           shownWhen: notDrawn("hiddenGames"),
+        },
+        {
+          // Written from a game's page, one switch per game.
+          id: "idleLeftOut",
+          type: "text",
+          label: {
+            "en-US": "Games counted only with input",
+            "pt-BR": "Jogos contados só com interação",
+          },
+          description: {
+            "en-US": "Their time with no input on the controls is left out of their sessions.",
+            "pt-BR": "O tempo sem toque nos controles fica fora das sessões deles.",
+          },
+          default: "",
+          maxLength: 2000,
+          shownWhen: notDrawn("idleLeftOut"),
         },
       ],
     },
@@ -478,6 +514,24 @@ export const SETTINGS_DECLARATION: ShSettingsDeclaration = {
           default: 5,
           min: 1,
           max: 30,
+          step: 1,
+        },
+        {
+          id: "mergeGapMinutes",
+          type: "number",
+          label: {
+            "en-US": "Join a game opened again within (minutes)",
+            "pt-BR": "Juntar um jogo aberto de novo em até (minutos)",
+          },
+          description: {
+            "en-US":
+              "A game opened again this soon after it closed goes on in the same session. Sessions already folded into the history stay as they are",
+            "pt-BR":
+              "Um jogo aberto de novo até esse tempo depois de fechar segue na mesma sessão. As sessões já guardadas no histórico ficam como estão",
+          },
+          default: 2,
+          min: 1,
+          max: 10,
           step: 1,
         },
       ],

@@ -58,7 +58,8 @@ export interface PanelContentProps {
   readonly engine: PanelContentEngine;
   /** Who records play in this client. */
   readonly lease?: Store<{ readonly state: LeaseState | null }>;
-  readonly display: PanelDisplay;
+  /** @deprecated The panel reads the settings alone; nothing reads this. */
+  readonly display?: PanelDisplay;
   /** Absent on a host without settings: the history's section starts at the capture's switch. */
   readonly settings?: PanelSettings;
   /** Absent where files cannot be saved or opened. */
@@ -80,6 +81,22 @@ export interface PanelContentProps {
   /** Whether the edition can give QuickLayer a tab of its own; none leaves its row out. */
   readonly ownTab?: OwnTabPort;
   readonly openStats?: () => void;
+  /**
+   * Opens the statistics page on the changes the user made to sessions; no row without it.
+   * @since 0.3.0
+   */
+  readonly openChanges?: () => void;
+  /**
+   * Opens the statistics page on the short sessions to delete together; no row without it.
+   * @since 0.3.0
+   */
+  readonly openShortSessions?: () => void;
+  /**
+   * Opens the statistics page on the import of a history; without it "Import history" reads
+   * QuickLayer's own file at once.
+   * @since 0.3.0
+   */
+  readonly openImport?: () => void;
   /** The edition's own lines, after the capture's. */
   readonly status?: ReactNode;
   /** The product's name. */
@@ -137,7 +154,6 @@ function SettingsSections(
             key={section.id}
             section={section}
             settings={settings}
-            display={props.display}
             sections={props.sections}
             locale={props.locale}
             t={props.t}

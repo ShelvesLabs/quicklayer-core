@@ -19,7 +19,6 @@ import {
   panelSections,
   SECTIONS_KEY,
   SETTINGS_DECLARATION,
-  TITLE_CSS,
   FOOTER_CSS,
   viewsInEnglish,
 } from "../../src/presentation/index";
@@ -119,22 +118,6 @@ describe("the panel", () => {
     expect(toggle(c, "History")?.textContent).toContain("30 d");
     await click(toggle(c, "History"));
     expect(toggle(c, "History")?.textContent).not.toContain("30 d");
-    await view.unmount();
-    await engine.dispose();
-  });
-
-  it("keeps the mode choice on the Cards header's line, also while the section is closed", async () => {
-    const { engine } = await startedEngine("first-run");
-    const view = await panel(engine);
-    const c = view.container;
-    await click(toggle(c, "Cards"));
-    expect(headers(c)[0]).toEqual({ title: "Cards", open: false });
-    expect(c.querySelector("[data-sh-setting=showCards]")).toBeNull();
-    expect(c.querySelector(".sh-collapsible__after [data-sh-setting=cardMode]")).not.toBeNull();
-    const css = c.querySelector("[data-sh-setting=cardMode] style")?.textContent;
-    expect(css).toContain("flex-wrap:nowrap");
-    expect(css).toContain(".sh-segmented__opt{padding:0 8px}");
-    expect(css).not.toContain("max-content");
     await view.unmount();
     await engine.dispose();
   });
@@ -505,21 +488,15 @@ describe("the panel", () => {
 });
 
 describe("the panel's title", () => {
-  it("names the product on one line, in the client's tab title size", async () => {
+  it("names the product on one line, as the UI library draws a panel's title", async () => {
     const view = await mount(
       <ShProvider pluginId="panel" surface="qam">
         <PanelTitle name="QuickLayer" />
       </ShProvider>,
     );
-    const row = view.container.querySelector(".ql-title-row");
-    expect(row?.querySelector(".ql-title-row__name")?.textContent).toBe("QuickLayer");
-    expect(row?.querySelector("style")?.textContent).toBe(TITLE_CSS);
-    for (const token of [
-      "--ql-title-pad:4px 16px;",
-      "--ql-title-size:18px;",
-      "--ql-title-weight:700;",
-    ])
-      expect(TITLE_CSS).toContain(token);
+    const row = view.container.querySelector(".sh-root > .sh-panel-title");
+    expect(row?.querySelector(".sh-panel-title__name")?.textContent).toBe("QuickLayer");
+    expect(row?.children).toHaveLength(1);
     await view.unmount();
   });
 });
