@@ -331,9 +331,9 @@ describe("applying a plan", () => {
     const [kept] = store.view(T0).sessions;
     expect(kept).toMatchObject({
       origin: "notebook",
-      activeMs: 12 * HOUR,
-      flags: { capped: true },
+      activeMs: 13 * HOUR,
     });
+    expect(kept.flags.capped).toBeUndefined();
     expect(kept).not.toHaveProperty("battery");
     expect(JSON.stringify(kv.dump().sessions)).not.toContain(String(100 * HOUR));
   });

@@ -1,7 +1,7 @@
 // What an import from elsewhere brings, whatever it was read from: checked as a whole, matched
 // against the history and only then stored. Pure.
 import { isAppId, isHexId } from "../sessions/events";
-import { DEFAULT_BUILDER_OPTIONS, type Session, type SessionFlags } from "../sessions/sessions";
+import { longestTimeOf, type Session, type SessionFlags } from "../sessions/sessions";
 import { DAY, HOUR, SECOND } from "../shared/time";
 import type { ExportFile } from "./import";
 import { type DailyAggregate, isObject } from "./records";
@@ -150,7 +150,6 @@ export function originDevice(origin: string, device = ""): string {
   return [0, 1, 2, 3].map((part) => hash(`${part}/${origin}/${device}`)).join("");
 }
 
-const MAX_ACTIVE_MS = DEFAULT_BUILDER_OPTIONS.maxSessionMs;
 const MAX_ID = 200;
 const MAX_NAME = 500;
 /** One a minute, all day. */
@@ -228,7 +227,8 @@ const idOf = (s: Known<PlannedSession>) =>
 
 function sessionOf(s: Known<PlannedSession>, origin: string): Session {
   const device = originDevice(origin, s.device);
-  const capped = s.activeMs > MAX_ACTIVE_MS;
+  const longest = longestTimeOf(s);
+  const capped = s.activeMs > longest;
   return {
     id: `${device}/${idOf(s)}`,
     ...whose(s),
@@ -236,7 +236,7 @@ function sessionOf(s: Known<PlannedSession>, origin: string): Session {
     origin,
     start: s.start,
     end: s.end,
-    activeMs: Math.min(s.activeMs, MAX_ACTIVE_MS),
+    activeMs: Math.min(s.activeMs, longest),
     idleMs: 0,
     uncertainMs: 0,
     interruptions: 0,

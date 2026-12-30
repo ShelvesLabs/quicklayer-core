@@ -424,6 +424,22 @@ export const SETTINGS_DECLARATION: ShSettingsDeclaration = {
           maxLength: 2000,
           shownWhen: notDrawn("hiddenGames"),
         },
+        {
+          // Written from a game's page, one switch per game.
+          id: "idleLeftOut",
+          type: "text",
+          label: {
+            "en-US": "Games counted only with input",
+            "pt-BR": "Jogos contados só com interação",
+          },
+          description: {
+            "en-US": "Their time with no input on the controls is left out of their sessions.",
+            "pt-BR": "O tempo sem toque nos controles fica fora das sessões deles.",
+          },
+          default: "",
+          maxLength: 2000,
+          shownWhen: notDrawn("idleLeftOut"),
+        },
       ],
     },
     NOTICES_SECTION,
@@ -498,6 +514,24 @@ export const SETTINGS_DECLARATION: ShSettingsDeclaration = {
           default: 5,
           min: 1,
           max: 30,
+          step: 1,
+        },
+        {
+          id: "mergeGapMinutes",
+          type: "number",
+          label: {
+            "en-US": "Join a game opened again within (minutes)",
+            "pt-BR": "Juntar um jogo aberto de novo em até (minutos)",
+          },
+          description: {
+            "en-US":
+              "A game opened again this soon after it closed goes on in the same session. Sessions already folded into the history stay as they are",
+            "pt-BR":
+              "Um jogo aberto de novo até esse tempo depois de fechar segue na mesma sessão. As sessões já guardadas no histórico ficam como estão",
+          },
+          default: 2,
+          min: 1,
+          max: 10,
           step: 1,
         },
       ],

@@ -140,8 +140,9 @@ describe("the stored settings", () => {
 });
 
 describe("the settings an edition on 0.2.3 saved", () => {
-  // The panel's picture came later: it starts from its default.
-  const now = { ...saved, panelPicture: "icon" };
+  // The panel's picture, the join of a game opened again and the games counted only with input
+  // came later: they start from their defaults.
+  const now = { ...saved, panelPicture: "icon", mergeGapMinutes: 2, idleLeftOut: "" };
 
   it("read as they were saved", async () => {
     const { port } = await loaded(holding(saved));

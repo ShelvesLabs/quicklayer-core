@@ -276,6 +276,14 @@ function ImportQuestion(props: {
   );
 }
 
+/** The file row's texts: where the edition opens the import's page, that page also reads other
+ *  programs' play history, and the row says so. */
+function fileKeys(openImport?: () => void): Record<"description" | "open", PresentationKey> {
+  return openImport
+    ? { description: "panel.file.description-programs", open: "panel.import.button-programs" }
+    : { description: "panel.file.description", open: "panel.import.button" };
+}
+
 /** Saves the history to a file and reads one back, each through the picker, from one row. A file
  *  that deletes sessions kept here is imported only after the user says so. Where the edition
  *  opens the import's page, reading one is that page's. */
@@ -325,11 +333,12 @@ function HistoryFile(props: {
     else turn.tell({ ok: false, text: answer.message, row: "file" });
   };
   const outcome = talk.toldIn("file");
+  const keys = fileKeys(openImport);
   return (
     <>
       <ShRow
         label={t("panel.file.label")}
-        description={t("panel.file.description")}
+        description={t(keys.description)}
         after={
           <ShActionGroup
             compact
@@ -344,7 +353,7 @@ function HistoryFile(props: {
               {
                 id: "open",
                 icon: <OpenFileIcon />,
-                label: t("panel.import.button"),
+                label: t(keys.open),
                 disabled: !props.ready || asking,
                 onActivate: openImport ?? (() => void open()),
               },
@@ -476,7 +485,7 @@ function ChangeRows({ openChanges, openShortSessions, openImport, t }: Opens) {
       {openImport ? (
         <ShNavRow
           label={t("import.title")}
-          description={t("import.files.note")}
+          description={t("import.entry")}
           onActivate={openImport}
         />
       ) : null}

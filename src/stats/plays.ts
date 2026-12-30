@@ -125,7 +125,8 @@ export function activeBy(s: Session, at: number): number {
 function sessionUntil(s: Session, at: number): Session {
   const activeMs = activeBy(s, at);
   const part = (ms: number) => Math.round((ms * (at - s.start)) / (s.end - s.start));
-  return { ...s, end: at, activeMs, idleMs: part(s.idleMs), uncertainMs: part(s.uncertainMs) };
+  const cut = { ...s, end: at, activeMs, idleMs: part(s.idleMs), uncertainMs: part(s.uncertainMs) };
+  return s.noInputMs ? { ...cut, noInputMs: part(s.noInputMs) } : cut;
 }
 
 /** A play as it stood at an instant. A daily total stays whole: it has no hours to cut it by. */

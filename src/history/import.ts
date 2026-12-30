@@ -3,7 +3,6 @@
 import { isKeptMeasure, type KeptMeasure, SUPPLIES } from "../power/power";
 import { isAppId, isHexId } from "../sessions/events";
 import {
-  DEFAULT_BUILDER_OPTIONS,
   type BatteryReading,
   type EndReason,
   type Session,
@@ -70,12 +69,13 @@ const MARKS = new Map<unknown, keyof SessionFlags>([
   ["clock-adjusted", "clockAdjusted"],
 ]);
 
-const MAX_SECONDS = DEFAULT_BUILDER_OPTIONS.maxSessionMs / SECOND;
+// A session ends with a sleep or with its game, never by its length: only a damaged file holds a
+// time past ten years.
+const MAX_SECONDS = (3650 * DAY) / SECOND;
 
 /** No session is played after it: a date past it is a damaged one. */
 const LAST_INSTANT = Date.UTC(2100, 0, 1);
 const MAX_NAME = 2000;
-const MAX_IDLE_SECONDS = (3650 * DAY) / SECOND;
 const MAX_SESSIONS_A_DAY = 10_000;
 
 function instant(v: unknown): number {
@@ -95,8 +95,9 @@ const END_REASONS: ReadonlySet<unknown> = new Set<EndReason>(["stop", "suspend",
 
 // What an entry may say besides its required fields; a file may carry none of it.
 const SESSION_DETAILS: Checks = {
-  idleSeconds: (v) => isCount(v) && v <= MAX_IDLE_SECONDS,
+  idleSeconds: isSeconds,
   uncertainSeconds: isSeconds,
+  noInputSeconds: isSeconds,
   interruptions: isCount,
   restarts: isCount,
   resumed: (v) => typeof v === "boolean",
@@ -261,9 +262,15 @@ function validSession(e: Entry, start: number, end: number): boolean {
   );
 }
 
+const noInputIn = (e: Entry) =>
+  e.noInputSeconds
+    ? { noInputMs: secondsIn(Math.min(e.noInputSeconds as number, e.observedSeconds as number)) }
+    : {};
+
 const detailsOf = (e: Entry) => ({
   idleMs: secondsIn(e.idleSeconds),
   uncertainMs: secondsIn(e.uncertainSeconds),
+  ...noInputIn(e),
   interruptions: countIn(e.interruptions),
   restarts: countIn(e.restarts),
   resumed: e.resumed === true,

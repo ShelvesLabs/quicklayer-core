@@ -244,11 +244,12 @@ function correctedIn({ corrected }: Session, part: number, second: 0 | 1) {
  *  so each gets its share of the hours, and the two add up to the one. */
 function cutSession(s: Session, cut: number): readonly [Session, Session] {
   const part = (cut - s.start) / (s.end - s.start);
-  const { battery: _unknown, stretches: _whole, corrected: _shared, ...rest } = s;
+  const { battery: _unknown, stretches: _whole, corrected: _shared, noInputMs, ...rest } = s;
   const piece = (second: 0 | 1) => ({
     ...rest,
     activeMs: cutIn(s.activeMs, part)[second],
     idleMs: cutIn(s.idleMs, part)[second],
+    ...noInputOf(cutIn(noInputMs ?? 0, part)[second]),
     uncertainMs: cutIn(s.uncertainMs, part)[second],
     ...correctedIn(s, part, second),
   });
@@ -260,6 +261,8 @@ function cutSession(s: Session, cut: number): readonly [Session, Session] {
 
 const total = (sessions: readonly Session[], read: (s: Session) => number) =>
   sessions.reduce((sum, s) => sum + read(s), 0);
+
+const noInputOf = (ms: number) => (ms > 0 ? { noInputMs: ms } : {});
 
 function correctedOver(sessions: readonly Session[]) {
   const set = sessions.flatMap((s) => s.corrected ?? []);
@@ -273,12 +276,19 @@ function correctedOver(sessions: readonly Session[]) {
 /** The sessions as one, oldest first. What was read of each battery says nothing of the whole. */
 function joinSessions(sessions: readonly Session[]): Session {
   const [first, last] = [sessions[0], sessions[sessions.length - 1]];
-  const { battery: _unknown, stretches: _each, corrected: _summed, ...rest } = first;
+  const {
+    battery: _unknown,
+    stretches: _each,
+    corrected: _summed,
+    noInputMs: _one,
+    ...rest
+  } = first;
   return {
     ...rest,
     end: Math.max(...sessions.map((s) => s.end)),
     activeMs: total(sessions, (s) => s.activeMs),
     idleMs: total(sessions, (s) => s.idleMs),
+    ...noInputOf(total(sessions, (s) => s.noInputMs ?? 0)),
     uncertainMs: total(sessions, (s) => s.uncertainMs),
     interruptions: total(sessions, (s) => s.interruptions),
     restarts: total(sessions, (s) => s.restarts),

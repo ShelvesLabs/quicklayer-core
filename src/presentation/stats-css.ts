@@ -29,7 +29,6 @@ ${IN} .ql-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:
 ${IN} .ql-game-art{display:block;flex:0 0 auto;width:var(--ql-game-art-size);height:var(--ql-game-art-size);border-radius:var(--ql-game-art-radius);object-fit:cover;background:var(--ql-game-art-bg)}
 ${IN} .ql-game-art--capsule{height:var(--ql-game-art-capsule-height)}
 ${IN} .ql-title-note{margin-inline-start:var(--ql-gap-md);color:var(--ql-text-dim);font-weight:400}
-${IN} .ql-note{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;white-space:pre-line}
 ${IN} .ql-lanes{padding-block:var(--ql-gap-sm)}
 ${IN} .ql-lanes__plot{position:relative;isolation:isolate;height:calc(var(--ql-lanes)*var(--ql-lane-height))}
 ${IN} .ql-lanes__line{position:absolute;inset-block:0;inset-inline-start:calc(var(--ql-lane-from)*100%);border-inline-start:var(--ql-lane-line)}

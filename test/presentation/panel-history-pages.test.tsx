@@ -77,15 +77,33 @@ describe("the History section's pages", () => {
     await plain.close();
     const view = await history({ files, openImport });
     expect(view.labels()).toEqual(before);
-    await click(view.c.querySelector('[aria-label="Import history"]'));
+    const programs = '[aria-label="Import history from QuickLayer or another program"]';
+    expect(view.c.querySelector('[aria-label="Import history"]')).toBeNull();
+    await click(view.c.querySelector(programs));
     expect(openImport).toHaveBeenCalledTimes(1);
     expect(refuse).toHaveBeenCalledTimes(1);
+    await view.close();
+  });
+
+  it("say the import reads other programs too, only where the edition opens its page", async () => {
+    const files = { saveText: vi.fn(), openText: vi.fn() };
+    const plain = await history({ files });
+    expect(byText(plain.c, "The sessions in a .json file")).toBeDefined();
+    await plain.close();
+    const view = await history({ files, openImport: () => undefined });
+    const described = byText(
+      view.c,
+      "The sessions in a .json file; import also reads other programs' play history",
+    );
+    expect(described).toBeDefined();
     await view.close();
   });
 
   it("open the import from a row of its own where there is no file to save", async () => {
     const openImport = vi.fn();
     const view = await history({ openImport });
+    const row = byText(view.c, "Import history")?.closest(".sh-row");
+    expect(row?.textContent).toContain("or another program's play history");
     await click(byText(view.c, "Import history")?.closest(".sh-row"));
     expect(openImport).toHaveBeenCalledTimes(1);
     await view.close();

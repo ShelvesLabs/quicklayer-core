@@ -59,7 +59,7 @@
   "panel.native.consent-cancel": "Cancelar",
   "panel.native.state.deciding": "Aguardando saber qual QuickLayer grava aqui",
   "panel.native.state.standing-by": "Mostrada pelo outro QuickLayer, que grava aqui",
-  "panel.native.state.waiting": "Esperando a aba",
+  "panel.native.state.waiting": "Aparece na próxima vez que você abrir esta aba no menu de acesso rápido",
   "panel.native.state.unsupported": "A aba deste cliente não tem lugar para ela",
   "panel.native.state.unavailable": "A aba não pode mostrá-la agora",
   "panel.native.state.failed": "Não pôde ser mostrada; desligue e ligue de novo para tentar outra vez",
@@ -74,9 +74,11 @@
   "panel.size.label": "Tamanho do histórico",
   "panel.file.label": "Arquivo do histórico",
   "panel.file.description": "As sessões num arquivo .json",
+  "panel.file.description-programs": "As sessões num arquivo .json; a importação lê também o histórico de jogo de outros programas",
   "panel.export.button": "Exportar o histórico",
   "panel.export.saved": "Salvo como {name}",
   "panel.import.button": "Importar um histórico",
+  "panel.import.button-programs": "Importar histórico do QuickLayer ou de outro programa",
   "panel.import.added": "Sessões importadas: {sessions} · totais diários: {daily}",
   "panel.import.revised": {
     "cardinal": {
@@ -401,7 +403,7 @@
   "stats.refusal.bad-time": "Estes horários não fecham",
   "stats.refusal.bad-time-body": "O fim tem de vir depois do início, e o tempo jogado tem de caber entre os dois.",
   "stats.refusal.too-long": "Esta sessão é longa demais",
-  "stats.refusal.too-long-body": "Uma sessão dura no máximo {duration}.",
+  "stats.refusal.too-long-body": "Uma sessão não tem mais tempo do que vai do início ao fim dela.",
   "stats.refusal.future": "Este horário ainda não chegou",
   "stats.refusal.future-body": "Uma sessão tem de terminar antes de agora.",
   "stats.refusal.crosses": "Este horário já tem sessão",
@@ -558,6 +560,8 @@
   },
   "stats.more.idle": "Parado, fora do tempo de jogo",
   "stats.more.uncertain": "Incerto, dentro do tempo de jogo",
+  "stats.more.with-input": "Com interação, dentro do tempo de jogo",
+  "stats.more.no-input": "Sem interação, dentro do tempo de jogo",
   "stats.more.doubtful": {
     "cardinal": {
       "one": "{count} sessão com dúvida",
@@ -601,6 +605,7 @@
   "playing.average": "{duration} por sessão, em média",
   "playing.week": "{duration} nesta semana",
   "import.title": "Importar histórico",
+  "import.entry": "O arquivo do próprio QuickLayer ou o histórico de jogo de outro programa, mostrado antes de qualquer coisa entrar",
   "import.steps": "Etapas",
   "import.step.file": "Arquivo",
   "import.step.check": "Conferir",
@@ -831,8 +836,8 @@
   "import.out.unplaced": "Sem fuso horário para ler",
   "import.out.unplaced-body": "O que as suas importações usam não pôde ser lido agora. Tente de novo mais tarde.",
   "import.out.before-since": "De antes da data em que há espaço",
-  "import.out.capped": "Com mais de 12 h",
-  "import.out.capped-body": "Cada uma entra com 12 h, e {time} ficam fora",
+  "import.out.capped": "Com mais tempo do que duraram",
+  "import.out.capped-body": "Cada uma entra com a própria duração, e {time} ficam fora",
   "import.out.rounding": "Encurtadas em até 2 s",
   "import.out.rounding-body": "Cada uma entra e acaba onde a seguinte começa",
   "import.why.empty": "Este arquivo não tem tempo de jogo",
@@ -943,5 +948,7 @@
   "import.refused.not-ready": "O histórico ainda não abriu. Tente de novo daqui a pouco.",
   "import.refused.zone-not-kept": "O fuso dos horários não pôde ser salvo neste dispositivo, e sem ele uma importação futura repetiria sessões.",
   "import.refused.read-only": "O histórico é somente leitura aqui.",
-  "import.refused.not-stored": "Não deu para salvar o histórico. Ele está como antes ou já tem o arquivo inteiro."
+  "import.refused.not-stored": "Não deu para salvar o histórico. Ele está como antes ou já tem o arquivo inteiro.",
+  "stats.detail.idle-left-out": "Contar só o tempo com interação",
+  "stats.detail.idle-left-out-description": "Tira das sessões deste jogo, das últimas horas em diante, o tempo sem toque nos controles."
 }

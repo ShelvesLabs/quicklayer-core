@@ -15,7 +15,7 @@ import {
   DAY,
   formatDuration,
   type GameDetail,
-  MAX_CORRECTION_MS,
+  longestTimeOf,
   MINUTE,
   type Session,
   type Translate as TranslateOf,
@@ -30,8 +30,6 @@ type Translate = TranslateOf<PresentationKey>;
 
 /** The client's playtime for a game, in minutes, when the platform's library gives it. */
 export type ClientPlaytime = (appId: number) => Promise<number | undefined>;
-
-const MAX_CORRECTION_MINUTES = MAX_CORRECTION_MS / MINUTE;
 
 /** A duration to the minute: `42 min`, or hours and minutes from an hour on. */
 export function exactDuration(ms: number, t: Translate): string {
@@ -290,6 +288,11 @@ export interface GameDetailViewProps {
    * @since 0.3.0
    */
   readonly onAdd?: () => void;
+  /**
+   * Drawn under the totals: the choice to count only the game's time with input.
+   * @since 0.3.0
+   */
+  readonly idleChoice?: ReactNode;
 }
 
 function MadeChanges({ changes, t }: Pick<GameDetailViewProps, "changes" | "t">) {
@@ -318,6 +321,7 @@ export function GameDetailView(props: GameDetailViewProps) {
         <ShValueRow label={t("stats.totals.time")} value={exactDuration(game?.activeMs ?? 0, t)} />
         <ShValueRow label={t("stats.totals.sessions")} value={String(game?.sessions ?? 0)} />
         <GameBattery sessions={detail.sessions} t={t} />
+        {props.idleChoice}
       </ShSection>
       <ShSection
         variant="page"
@@ -391,11 +395,12 @@ export interface CorrectViewProps {
   readonly onCancel: () => void;
 }
 
-/** A slider to set a closed session's active time, from one minute up to the cap. */
+/** A slider to set a closed session's active time, from one minute up to the session's length. */
 export function CorrectView(props: CorrectViewProps) {
   const { session, t } = props;
+  const most = Math.max(1, Math.floor(longestTimeOf(session) / MINUTE));
   const [minutes, setMinutes] = useState(() =>
-    Math.min(MAX_CORRECTION_MINUTES, Math.max(1, Math.round(session.activeMs / MINUTE))),
+    Math.min(most, Math.max(1, Math.round(session.activeMs / MINUTE))),
   );
   return (
     <ShSection title={t("stats.correct.title")} note={startLabel(session.start, props.tag)}>
@@ -403,12 +408,12 @@ export function CorrectView(props: CorrectViewProps) {
         label={t("stats.correct.minutes")}
         value={minutes}
         min={1}
-        max={MAX_CORRECTION_MINUTES}
+        max={most}
         step={1}
         onChange={setMinutes}
         formatValue={(value) => exactDuration(value * MINUTE, t)}
         minLabel={exactDuration(MINUTE, t)}
-        maxLabel={exactDuration(MAX_CORRECTION_MINUTES * MINUTE, t)}
+        maxLabel={exactDuration(most * MINUTE, t)}
       />
       <ShButton variant="primary" onActivate={() => props.onSave(minutes * MINUTE)}>
         {t("stats.correct.save")}

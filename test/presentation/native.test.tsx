@@ -189,7 +189,7 @@ describe("the native integrations section", () => {
     const view = await section(settings, ["performance", "quick-settings"], { tabs });
     const c = view.container;
     expect([...c.querySelectorAll(".sh-status")].map((line) => line.textContent)).toEqual([
-      "Waiting for the tab",
+      "Shows up the next time you open this tab in the Quick Access menu",
     ]);
     await set({ performance: "live", "quick-settings": "failed" });
     expect(byText(c, "It could not be shown; turn it off and on to try again")).toBeDefined();

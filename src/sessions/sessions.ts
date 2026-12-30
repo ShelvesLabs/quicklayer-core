@@ -1,7 +1,7 @@
 import type { PowerSample } from "../power/power";
 import { DAY, HOUR, MINUTE } from "../shared/time";
 import { normalizeTimes, DEFAULT_CLOCK_TOLERANCE_MS, type ClockReport } from "./clock";
-import type { FocusState, IdleState, RawEvent } from "./events";
+import type { FocusState, IdleState, InputState, RawEvent } from "./events";
 import {
   addReading,
   addSleep,
@@ -32,6 +32,11 @@ export interface BuilderOptions {
   /** Idle time counts as active, and uncertain, up to this long after the last input; past it,
    *  idle. None by default. */
   readonly idleCountedMs: number;
+  /**
+   * The apps whose time without input is left out of their play, as idle. None by default.
+   * @since 0.3.0
+   */
+  readonly idleLeftOut: readonly number[];
 }
 
 /**
@@ -46,7 +51,15 @@ export const DEFAULT_BUILDER_OPTIONS: BuilderOptions = {
   focusInterruptMs: 2 * MINUTE,
   clockToleranceMs: DEFAULT_CLOCK_TOLERANCE_MS,
   idleCountedMs: 0,
+  idleLeftOut: [],
 };
+
+/**
+ * The most time a session holds: all of it from its start to its end.
+ * @since 0.3.0
+ */
+export const longestTimeOf = (session: { readonly start: number; readonly end: number }): number =>
+  Math.max(0, session.end - session.start);
 
 /**
  * How a session ended: `stop`, `suspend` for a sleep, `recovered` after a crash or restart, or `open` while it runs.
@@ -111,8 +124,14 @@ export interface Session {
   readonly end: number;
   /** Time counted as play, in ms. */
   readonly activeMs: number;
-  /** Time the player was away, in ms. */
+  /** Time the player was away, in ms; never part of `activeMs`. */
   readonly idleMs: number;
+  /**
+   * Part of `activeMs` with no input from the player, by a reading of the input devices or, without
+   * one, the idle state; absent for none.
+   * @since 0.3.0
+   */
+  readonly noInputMs?: number;
   /** Part of `activeMs` measured with unknown idle state, in the background, or across a recovery gap. */
   readonly uncertainMs: number;
   /** Losses of focus long enough to count. */
@@ -199,8 +218,9 @@ interface BatterySamples {
 }
 
 /** Its `start` and `end` are on the timeline; `shift` takes them to the wall clock. */
-type Draft = Mutable<Omit<Session, "flags" | "battery" | "stretches">> & {
+type Draft = Mutable<Omit<Session, "flags" | "battery" | "stretches" | "noInputMs">> & {
   flags: Mutable<SessionFlags>;
+  noInput: number;
   shift: number;
   lastT: number;
   suspendedAt: number | null;
@@ -222,6 +242,8 @@ class Builder {
   private account: string | undefined;
   private idle: IdleState = "unknown";
   private idleSince: number | null = null;
+  /** What the input reading last told since capture started; null before its first one. */
+  private input: InputState | null = null;
   private focus: FocusState = "unknown";
   private backgroundSince: number | null = null;
   private run: number | null = null;
@@ -298,6 +320,9 @@ class Builder {
       case "idle":
         this.setIdle(e.state, t);
         break;
+      case "input":
+        this.input = e.state;
+        break;
       case "account":
         this.setAccount(e.id);
         break;
@@ -359,6 +384,7 @@ class Builder {
     this.account = undefined;
     this.idle = "unknown";
     this.idleSince = null;
+    this.input = null;
     this.focus = "unknown";
     this.backgroundSince = null;
   }
@@ -510,10 +536,23 @@ class Builder {
     const from = d.lastT;
     d.lastT = Math.max(d.lastT, t);
     if (t <= from || d.suspendedAt !== null) return;
-    const counted = this.idle === "idle" ? this.countedIdle(from, t) : t - from;
+    const counted = this.withInput(d, this.idle === "idle" ? this.countedIdle(from, t) : t - from);
     d.idleMs += t - from - counted;
     d.activeMs += counted;
     if (this.idle !== "active" || this.focus === "background") d.uncertainMs += counted;
+  }
+
+  /** The play of a stretch: all of it with input; without, none for an app that leaves that time
+   *  out, and all of it, kept as time without input, for any other. */
+  private withInput(d: Draft, counted: number): number {
+    if (!this.withoutInput()) return counted;
+    if (this.o.idleLeftOut.includes(d.appId)) return 0;
+    d.noInput += counted;
+    return counted;
+  }
+
+  private withoutInput(): boolean {
+    return this.input === null ? this.idle === "idle" : this.input === "idle";
   }
 
   /** The part of an idle stretch, from `from` to `t`, still inside the time idle counts as play. */
@@ -603,6 +642,7 @@ function newDraft(
     end: t,
     activeMs: 0,
     idleMs: 0,
+    noInput: 0,
     uncertainMs: 0,
     interruptions: 0,
     restarts: 0,
@@ -621,7 +661,7 @@ function newDraft(
 }
 
 function freeze(d: Draft, maxSessionMs: number): Session {
-  const { shift, lastT, suspendedAt, samples, stretches: drafts, flags, ...rest } = d;
+  const { shift, lastT, suspendedAt, samples, stretches: drafts, flags, noInput, ...rest } = d;
   void lastT;
   void suspendedAt;
   const capped = rest.activeMs > maxSessionMs;
@@ -637,13 +677,15 @@ function freeze(d: Draft, maxSessionMs: number): Session {
     activeMs,
     uncertainMs,
     flags: outFlags,
+    ...(noInput > 0 ? { noInputMs: Math.min(noInput, activeMs) } : {}),
     ...(battery ? { battery } : {}),
     ...(stretches ? { stretches } : {}),
   };
-  return withoutUnset(session);
+  return dropUnset(session);
 }
 
-function withoutUnset(session: Mutable<Session>): Session {
+/** Deletes the fields left undefined from `session` itself, and hands the same object back. */
+function dropUnset(session: Mutable<Session>): Session {
   if (session.name === undefined) delete session.name;
   if (session.play === undefined) delete session.play;
   if (session.account === undefined) delete session.account;

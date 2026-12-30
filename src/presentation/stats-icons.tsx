@@ -1,7 +1,7 @@
 // The drawings of the page's period tabs.
+import { ShIconFrame } from "@shelveslabs/ui";
 import type { ReactNode } from "react";
 import type { StatsPeriod } from "../index";
-import { Svg } from "./drawing";
 
 const PERIOD_PATHS: Record<StatsPeriod | "range", ReactNode> = {
   today: (
@@ -37,5 +37,5 @@ const PERIOD_PATHS: Record<StatsPeriod | "range", ReactNode> = {
 
 /** The icon of a period or a chosen range. */
 export const PeriodIcon = (props: { period: StatsPeriod | "range" }) => (
-  <Svg>{PERIOD_PATHS[props.period]}</Svg>
+  <ShIconFrame>{PERIOD_PATHS[props.period]}</ShIconFrame>
 );

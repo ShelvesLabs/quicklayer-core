@@ -56,6 +56,7 @@ const sessionDetails = (s: Session) =>
   told({
     idleSeconds: someSeconds(s.idleMs),
     uncertainSeconds: someSeconds(s.corrected?.uncertainMs ?? s.uncertainMs),
+    noInputSeconds: someSeconds(s.noInputMs ?? 0),
     interruptions: s.interruptions,
     restarts: s.restarts,
     resumed: s.resumed,

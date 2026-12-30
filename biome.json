@@ -10,6 +10,7 @@
       "**",
       "!**/dist",
       "!**/coverage",
+      "!native",
       "!**/*.tgz",
       "!**/pnpm-lock.yaml",
       "!**/*.md",

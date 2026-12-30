@@ -60,15 +60,26 @@ function dayItems(totals: ReportTotals, { report, writing }: MoreProps): ShKeyVa
   ];
 }
 
-const doubtItems = ({ idleMs, uncertainMs, doubtful }: SessionMeasures, { t }: Writing) => [
-  { key: "idle", label: t("stats.more.idle"), value: timePlayedText(idleMs, t) },
+const doubtItems = (measures: SessionMeasures, { t }: Writing) => [
+  ...inputItems(measures, t),
+  { key: "idle", label: t("stats.more.idle"), value: timePlayedText(measures.idleMs, t) },
   {
     key: "uncertain",
     label: t("stats.more.uncertain"),
-    value: timePlayedText(uncertainMs, t),
-    note: doubtful > 0 ? t("stats.more.doubtful", { count: doubtful }) : undefined,
+    value: timePlayedText(measures.uncertainMs, t),
+    note:
+      measures.doubtful > 0 ? t("stats.more.doubtful", { count: measures.doubtful }) : undefined,
   },
 ];
+
+/** The play time with input and without, shown once some of it had none. */
+function inputItems({ inputMs, noInputMs }: SessionMeasures, t: Writing["t"]): ShKeyValueItem[] {
+  if (noInputMs === 0) return [];
+  return [
+    { key: "input", label: t("stats.more.with-input"), value: timePlayedText(inputMs, t) },
+    { key: "no-input", label: t("stats.more.no-input"), value: timePlayedText(noInputMs, t) },
+  ];
+}
 
 function items(totals: ReportTotals, props: MoreProps): ShKeyValueItem[] {
   const { t } = props.writing;

@@ -197,16 +197,18 @@ describe("what the sections show in the client's tabs", () => {
     const settings = await draw(shown, "quick-settings");
     const root = (c: HTMLElement) => c.querySelector(".sh-root");
     expect(root(performance.container)?.classList.contains("ql-tab-performance")).toBe(true);
-    expect(performance.container.querySelector("style")?.textContent).toContain(
+    const kept = () => document.head.querySelector('style[data-sh-styles="quicklayer-tab"]');
+    expect(kept()?.textContent).toContain(
       ":has(> .sh-section-rows > .ql-tab-performance){padding-inline:0;margin-top:var(--ql-tab-title-space)}",
     );
     expect(root(settings.container)?.classList.contains("ql-tab-performance")).toBe(false);
     expect(root(settings.container)?.classList.contains("ql-tab-quick-settings")).toBe(true);
-    expect(settings.container.querySelector("style")?.textContent).toContain(
+    expect(kept()?.textContent).toContain(
       ".ql-tab-quick-settings{padding-bottom:var(--ql-tab-end-space)}",
     );
     await performance.unmount();
     await settings.unmount();
+    expect(kept()).not.toBeNull();
     tabs.stop();
     await engine.dispose();
   });

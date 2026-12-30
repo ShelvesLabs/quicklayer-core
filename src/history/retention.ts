@@ -142,7 +142,7 @@ export function fitQuota(
 
 /** The kinds that set the state sessions accrue in: kept before a cut so it starts the same. The
  *  resume tells how long ago the state set in, sleep included. */
-const STATE_KINDS: ReadonlySet<string> = new Set(["idle", "focus", "account", "resume"]);
+const STATE_KINDS: ReadonlySet<string> = new Set(["idle", "input", "focus", "account", "resume"]);
 
 const spanAround = (at: number, spans: BuildResult["spans"]) =>
   spans.find(([origin, last]) => origin < at && at <= last);

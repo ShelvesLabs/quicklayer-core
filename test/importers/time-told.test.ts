@@ -30,30 +30,29 @@ const long = (id: string, daysAgo: number, hours: number) =>
   play(id, daysAgo * 24, { minutes: hours * 60 });
 
 describe("the time a check tells", () => {
-  it.each([13, 20, 24])("says a session of %i hours goes in at twelve", async (hours) => {
+  it.each([13, 20, 24])("takes a session of %i hours whole", async (hours) => {
     const { engine } = await engineWith();
     const check = await checked(engine, file([long("a", 3, hours)]));
-    const cut = (hours - 12) * HOUR;
     expect(check.games[0]).toMatchObject({ fileMs: hours * HOUR, sessions: 1 });
-    expect(check.games[0].time).toEqual({ added: 12 * HOUR, existing: 0, doubtful: 0, out: cut });
-    expect(out(check, "capped")).toEqual({ reason: "capped", count: 1, activeMs: cut });
+    expect(check.games[0].time).toEqual({ added: hours * HOUR, existing: 0, doubtful: 0, out: 0 });
+    expect(out(check, "capped")).toBeUndefined();
     const done = await stored(engine, check);
-    expect(heldMs(engine, 1)).toBe(check.time.added);
-    expect(out(done, "capped")).toEqual({ reason: "capped", count: 1, activeMs: cut });
+    expect(heldMs(engine, 1)).toBe(hours * HOUR);
+    expect(out(done, "capped")).toBeUndefined();
   });
 
-  it("counts every session cut and all the time cut from them", async () => {
+  it("takes long sessions whole, with nothing cut from them", async () => {
     const { engine } = await engineWith();
     const plays = Array.from({ length: 10 }, (_, i) => long(`s${i}`, i + 2, 16));
     const check = await checked(engine, file([...plays, play("short", 6)]));
     expect(check.sessions).toEqual({ added: 11, existing: 0, doubtful: 0 });
     expect(check.time).toEqual({
-      added: 120 * HOUR + 50 * MINUTE,
+      added: 160 * HOUR + 50 * MINUTE,
       existing: 0,
       doubtful: 0,
-      out: 40 * HOUR,
+      out: 0,
     });
-    expect(out(check, "capped")).toEqual({ reason: "capped", count: 10, activeMs: 40 * HOUR });
+    expect(out(check, "capped")).toBeUndefined();
     await stored(engine, check);
     expect(heldMs(engine, 1)).toBe(check.time.added);
   });
@@ -95,14 +94,14 @@ describe("the time a check tells", () => {
       expect(added + existing + doubtful + left).toBe(game.fileMs);
     }
     expect(check.games.map((game) => game.time)).toEqual([
-      { added: 50 * MINUTE + 12 * HOUR, existing: 50 * MINUTE, doubtful: 0, out: 3 * HOUR },
+      { added: 50 * MINUTE + 15 * HOUR, existing: 50 * MINUTE, doubtful: 0, out: 0 },
       { added: 0, existing: 50 * MINUTE, doubtful: 0, out: 100 * MINUTE },
     ]);
     expect(check.time).toEqual({
-      added: 50 * MINUTE + 12 * HOUR,
+      added: 50 * MINUTE + 15 * HOUR,
       existing: 100 * MINUTE,
       doubtful: 0,
-      out: 3 * HOUR + 100 * MINUTE,
+      out: 100 * MINUTE,
     });
   });
 

@@ -1,13 +1,6 @@
 // What the dialogs that change sessions share: what they read, what they ask of the engine, how a
 // session and a refusal read, and what they tell the page once the change is made.
-import {
-  type Calendar,
-  type Engine,
-  localDay,
-  MAX_CORRECTION_MS,
-  type RevisionOutcome,
-  type Session,
-} from "../index";
+import { type Calendar, type Engine, localDay, type RevisionOutcome, type Session } from "../index";
 import type { PresentationKey } from "./catalogs";
 import type { ShownHistory } from "./stats-reader";
 import { momentText, timePlayedText, timeText, type Writing } from "./stats-text";
@@ -125,7 +118,6 @@ export function refusalText(
     title: t(REFUSALS[reason][0]),
     body: t(bodyOf(reason, inTheWay), {
       count: retentionDays,
-      duration: timePlayedText(MAX_CORRECTION_MS, t),
       game: inTheWay ? named(inTheWay) : "",
       from: inTheWay ? timeText(inTheWay.start, tag) : "",
       to: inTheWay ? timeText(inTheWay.end, tag) : "",

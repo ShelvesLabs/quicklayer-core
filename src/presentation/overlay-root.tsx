@@ -9,6 +9,7 @@ import type { PresentationKey } from "./catalogs";
 import type { Display } from "./display";
 import { type GamePlayEngine, gamePlay } from "./game-play";
 import { useStore, useTranslator } from "./hooks";
+import { KeptStyles } from "./kept-styles";
 import type { GameNames } from "./names";
 import { type Degraded, OverlayCards, type PanelLook, shownCards } from "./overlay-cards";
 import { OVERLAY_CSS } from "./overlay-styles";
@@ -163,9 +164,6 @@ function LiveCards(props: OverlayCardRootProps) {
   }, [art, key]);
   // The edition unmounts the cards when it hides them: the next drawing reads the art again.
   useEffect(() => () => art.drawingEnded(), [art]);
-  // The provider keeps the library's stylesheet as one element per text in the document, shared
-  // with the panel; the arrangement's own rules travel in a style element of their own, so the
-  // library's rules are not inserted a second time with them.
   return (
     <ShProvider
       pluginId={props.pluginId ?? QUICKLAYER_ID}
@@ -173,7 +171,7 @@ function LiveCards(props: OverlayCardRootProps) {
       css={props.css}
       className="ql-root"
     >
-      <style>{OVERLAY_CSS}</style>
+      <KeptStyles library={props.css} own={OVERLAY_CSS} id="quicklayer-cards" />
       <OverlayCards
         result={result}
         display={display}

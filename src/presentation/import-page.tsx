@@ -3,10 +3,12 @@
 import {
   ShConfirm,
   type ShConfirmProps,
+  type ShDialogs,
   ShPageShell,
   ShSteps,
   useSh,
   useShConfirm,
+  useShDialogs,
 } from "@shelveslabs/ui";
 import { type ReactNode, type RefObject, useLayoutEffect, useRef, useState } from "react";
 import {
@@ -18,7 +20,6 @@ import {
   opensName,
   type PlayFilesPort,
 } from "../index";
-import { useDialogs } from "./dialogs";
 import { type Picked, useFileDialog } from "./file-dialog";
 import type { FileRefusal, HistoryFiles, PickedFiles } from "./files";
 import { type PageArt, useGamePictures } from "./game-art";
@@ -159,7 +160,7 @@ interface Drawn {
   readonly course: ImportCourse;
   readonly focus: LevelFocus;
   readonly picking: ReturnType<typeof usePicking>;
-  readonly dialogs: ReturnType<typeof useDialogs>;
+  readonly dialogs: ShDialogs;
   readonly question: ReturnType<typeof useQuestion>;
   readonly found: ReturnType<typeof useFoundPlay>;
   /** Goes back to the files, on the row the file was chosen from. */
@@ -371,7 +372,7 @@ function useTop(place: RefObject<Element | null>, at: ImportStep["at"]) {
 export function ImportPage(props: ImportPageProps) {
   const place = useRef<HTMLSpanElement>(null);
   const focus = useLevelFocus(place, useSh().ui);
-  const dialogs = useDialogs({ onCover: focus.cover, onUncover: focus.leave });
+  const dialogs = useShDialogs({ onCover: focus.cover, onUncover: focus.leave });
   const question = useQuestion(focus);
   const course = useImport({
     engine: props.engine,

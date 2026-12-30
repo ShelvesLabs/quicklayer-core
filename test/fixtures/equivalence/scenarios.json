@@ -31693,7 +31693,7 @@
     },
     "corrected": {
       "answers": [
-        true,
+        false,
         false,
         false,
         false,
@@ -31708,9 +31708,9 @@
             "name": "Night Courier",
             "start": 1791835200000,
             "end": 1791835560000,
-            "activeMs": 1020000,
+            "activeMs": 360000,
             "idleMs": 0,
-            "uncertainMs": 0,
+            "uncertainMs": 1,
             "interruptions": 0,
             "restarts": 0,
             "resumed": false,
@@ -31718,12 +31718,7 @@
             "firstSeq": 1,
             "lastSeq": 2,
             "originSeq": 1,
-            "flags": {},
-            "corrected": {
-              "observedMs": 360000,
-              "at": 1792069200000,
-              "uncertainMs": 1
-            }
+            "flags": {}
           }
         ],
         "open": [],
@@ -31756,7 +31751,7 @@
           "rawDropped": 6,
           "folded": 0,
           "quotaDeleted": 0,
-          "bytes": 440
+          "bytes": 378
         },
         "view": {
           "sessions": [
@@ -31766,9 +31761,9 @@
               "name": "Night Courier",
               "start": 1791835200000,
               "end": 1791835560000,
-              "activeMs": 1020000,
+              "activeMs": 360000,
               "idleMs": 0,
-              "uncertainMs": 0,
+              "uncertainMs": 1,
               "interruptions": 0,
               "restarts": 0,
               "resumed": false,
@@ -31776,12 +31771,7 @@
               "firstSeq": 1,
               "lastSeq": 2,
               "originSeq": 1,
-              "flags": {},
-              "corrected": {
-                "observedMs": 360000,
-                "at": 1792069200000,
-                "uncertainMs": 1
-              }
+              "flags": {}
             }
           ],
           "open": [],
@@ -31827,13 +31817,7 @@
             }
           ],
           "daily": [],
-          "corrections": [
-            {
-              "sessionId": "910003@1",
-              "activeMs": 1020000,
-              "at": 1792069200000
-            }
-          ],
+          "corrections": [],
           "prefs": {
             "paused": false
           }
@@ -31854,7 +31838,7 @@
           "rawDropped": 0,
           "folded": 1,
           "quotaDeleted": 0,
-          "bytes": 337
+          "bytes": 321
         },
         "view": {
           "sessions": [],
@@ -31867,10 +31851,9 @@
               "start": 1791835200000,
               "end": 1791835560000,
               "sessions": 1,
-              "activeMs": 1020000,
-              "longestMs": 1020000,
+              "activeMs": 360000,
+              "longestMs": 360000,
               "continued": 0,
-              "corrected": 1,
               "name": "Night Courier"
             }
           ],
@@ -31903,10 +31886,9 @@
               "start": 1791835200000,
               "end": 1791835560000,
               "sessions": 1,
-              "activeMs": 1020000,
-              "longestMs": 1020000,
+              "activeMs": 360000,
+              "longestMs": 360000,
               "continued": 0,
-              "corrected": 1,
               "name": "Night Courier"
             }
           ],

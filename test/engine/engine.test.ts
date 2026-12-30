@@ -38,6 +38,29 @@ function manualSource() {
   };
 }
 
+/** An engine that saw the same game played twice for 6 minutes, this far apart. */
+async function twoPlays(apartMs: number) {
+  const time = manualTime(T0);
+  const src = manualSource();
+  const engine = createEngine({
+    kv: memoryKeyValue(),
+    storage: "memory",
+    clock: time.clock,
+    scheduler: time.scheduler,
+    source: src.source,
+  });
+  await engine.start();
+  for (const gap of [0, apartMs]) {
+    time.advance(gap);
+    src.emit({ kind: "app.start", appId: 1 });
+    await flush();
+    time.advance(6 * MINUTE);
+    src.emit({ kind: "app.stop", appId: 1 });
+    await flush();
+  }
+  return { engine, time };
+}
+
 describe("engine", () => {
   it("says a signal could not be stored until one is", async () => {
     const time = manualTime(T0);
@@ -283,6 +306,30 @@ describe("engine", () => {
     engine.updateSettings({ minSessionMinutes: 2 });
     expect(engine.state.get().sessions30).toBe(1);
     await engine.dispose();
+  });
+
+  it.each([
+    [2, 3, 2],
+    [5, 3, 1],
+    [0, 1.5, 2],
+    [0, 0.5, 1],
+    [20, 11, 2],
+    [20, 9, 1],
+  ])(
+    "joins plays with %s minutes set when %s minutes apart into %s sessions",
+    async (gap, apart, sessions) => {
+      const { engine } = await twoPlays(apart * MINUTE);
+      engine.updateSettings({ mergeGapMinutes: gap });
+      expect(engine.state.get().sessions30).toBe(sessions);
+      await engine.dispose();
+    },
+  );
+
+  it("joins plays up to 2 minutes apart until the setting is given", async () => {
+    const near = await twoPlays(2 * MINUTE);
+    const far = await twoPlays(3 * MINUTE);
+    expect([near.engine.state.get().sessions30, far.engine.state.get().sessions30]).toEqual([1, 2]);
+    await Promise.all([near.engine.dispose(), far.engine.dispose()]);
   });
 
   it("dispose stops the source, clears the timer and ends the run cleanly", async () => {

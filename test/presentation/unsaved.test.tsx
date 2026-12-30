@@ -1,6 +1,6 @@
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { key } from "./render";
+import { changeField } from "./render";
 import {
   action,
   isOff,
@@ -32,7 +32,7 @@ describe("a change that could not be saved", () => {
     const page = await changingPage(SESSIONS);
     fails(page, "revise");
     await page.press(".sh-row__main", "10:00 AM");
-    await key(page.all(".sh-modal .sh-stepped")[0], "ArrowLeft");
+    await changeField(page.all(".sh-modal .sh-stepped")[0], "ArrowLeft");
     await page.press("button", "Save");
     await until(() => expect(said(page)).toEqual([TITLE]));
     expect(isOff(action(page))).toBe(false);
@@ -100,7 +100,7 @@ describe("a change that could not be saved", () => {
     expect(page.c.querySelector("textarea")?.value).toBe("at the boss");
     await page.press("button", "Save");
     await until(() => expect(page.all(".sh-modal")).toEqual([]));
-    expect(page.texts(".ql-note")).toEqual(["at the boss"]);
+    expect(page.texts(".sh-note[data-sh-inline]")).toEqual(["at the boss"]);
     await page.unmount();
   });
 });

@@ -6,7 +6,6 @@ import {
   QUICKLAYER_ID,
   STATS_CSS,
   TAB_CSS,
-  TITLE_CSS,
   FOOTER_CSS,
 } from "../../src/presentation/index";
 
@@ -38,7 +37,6 @@ describe.each([
   ["the layer", OVERLAY_CSS],
   ["the statistics page", STATS_CSS],
   ["the running game's card", PLAYING_CSS],
-  ["the panel's title", TITLE_CSS],
   ["the panel's footer", FOOTER_CSS],
   ["the running game's icon in the performance tab", TAB_CSS],
 ])("the stylesheet of %s", (_, css) => {

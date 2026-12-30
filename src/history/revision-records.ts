@@ -1,7 +1,6 @@
 // The revisions as they are stored and as a history file carries them: every field checked, and an
 // entry that fails is skipped, never repaired.
 import { isAppId, isHexId } from "../sessions/events";
-import { DEFAULT_BUILDER_OPTIONS } from "../sessions/sessions";
 import { deviceIn, markOf } from "./ids";
 import { isObject } from "./records";
 import { type Revision, type SessionChange, withoutLooseUndos } from "./revisions";
@@ -16,6 +15,8 @@ const MAX_NAME = 2000;
 const MAX_IDS = 50_000;
 /** No session is played after it: a date past it is a damaged one. */
 const LAST_INSTANT = Date.UTC(2100, 0, 1);
+/** Longer than any session: a time past it is a damaged one. */
+const LONGEST_ACTIVE = 3650 * 24 * 60 * 60 * 1000;
 
 const REVISION_ID = /^[0-9a-f]{32}\/r\d{1,12}$/;
 
@@ -29,9 +30,7 @@ const listOf =
 const isInstant: Check = (v) =>
   Number.isSafeInteger(v) && (v as number) >= 0 && (v as number) < LAST_INSTANT;
 const isActive: Check = (v) =>
-  Number.isSafeInteger(v) &&
-  (v as number) > 0 &&
-  (v as number) <= DEFAULT_BUILDER_OPTIONS.maxSessionMs;
+  Number.isSafeInteger(v) && (v as number) > 0 && (v as number) <= LONGEST_ACTIVE;
 const isName: Check = (v) => typeof v === "string" && v.length <= MAX_NAME;
 const maybe =
   (fits: Check): Check =>

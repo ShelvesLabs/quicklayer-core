@@ -29,6 +29,16 @@ export interface SessionMeasures {
   readonly longest: Session | null;
   /** Time the player was away, in ms; never part of the active time. */
   readonly idleMs: number;
+  /**
+   * The part of the active time with input from the player, in ms.
+   * @since 0.3.0
+   */
+  readonly inputMs: number;
+  /**
+   * The part of the active time with no input from the player, in ms; already inside it.
+   * @since 0.3.0
+   */
+  readonly noInputMs: number;
   /** The part of the active time measured without being sure, in ms; already inside it. */
   readonly uncertainMs: number;
   /** Sessions with a mark of doubt: uncertain time, or a flag. */
@@ -88,6 +98,8 @@ export function measuresOf(sessions: readonly Session[], calendar: Calendar): Se
     medianMs: median(sessions.map((s) => s.activeMs)),
     longest: longestOf(sessions),
     idleMs: total((s) => s.idleMs),
+    inputMs: total((s) => s.activeMs - (s.noInputMs ?? 0)),
+    noInputMs: total((s) => s.noInputMs ?? 0),
     uncertainMs: total((s) => s.uncertainMs),
     doubtful: count(uncertain),
     corrected: count((s) => s.corrected !== undefined),

@@ -247,12 +247,12 @@ describe("a corrected session of a day that comes folded", () => {
     return [...sessions, ...daily].reduce((sum, each) => sum + each.activeMs, 0) / MINUTE;
   }
 
-  it.each([200, 5])("takes the %i minutes the day counted from it", async (minutes) => {
+  it.each([50, 5])("takes the %i minutes the day counted from it", async (minutes) => {
     const day = { ...folded(RECENT, 0, 1, 2), activeMs: (60 + minutes) * MINUTE, corrected: 1 };
     expect(await heldWith(minutes, day)).toBe(60 + minutes);
   });
 
-  it.each([200, 5])(
+  it.each([50, 5])(
     "takes the observed time when corrected to %i after the day",
     async (minutes) => {
       expect(await heldWith(minutes, folded(RECENT, 0, 1, 2))).toBe(60 + minutes);

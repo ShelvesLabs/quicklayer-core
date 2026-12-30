@@ -83,10 +83,11 @@ async function choose(c: HTMLElement, id: string, label: string) {
   await click(options.find((option) => option.textContent === label));
 }
 
-/** The notices' own rows, drawn only while the notices are on, and the hidden games' list, drawn
- *  as rows of its own. */
+/** The notices' own rows, drawn only while the notices are on, the hidden games' list, drawn as
+ *  rows of its own, and the games counted only with input, chosen on each game's page. */
 const NOT_DRAWN = [
   "hiddenGames",
+  "idleLeftOut",
   "noticeDuration",
   "noticeDurationMinutes",
   "noticeBattery",
@@ -232,7 +233,13 @@ describe("panel pieces", () => {
     await set("showIcons", false);
     expect(marked(c)).toEqual(without("gridSize", "gridText", "panelPicture", ...pictures));
     await set("showCards", false);
-    expect(marked(c)).toEqual(["minSessionMinutes", "retentionDays", "showCards", "showNotices"]);
+    expect(marked(c)).toEqual([
+      "mergeGapMinutes",
+      "minSessionMinutes",
+      "retentionDays",
+      "showCards",
+      "showNotices",
+    ]);
     await view.unmount();
     await engine.dispose();
   });

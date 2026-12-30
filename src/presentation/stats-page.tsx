@@ -13,6 +13,8 @@ import {
   ShValueRow,
   type HostUiPort,
   type ShPillTab,
+  type ShSettingsPort,
+  useShDialogs,
 } from "@shelveslabs/ui";
 import { type ReactNode, type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -32,8 +34,9 @@ import type { PresentationKey } from "./catalogs";
 import { ChangeNotice } from "./change-notice";
 import { changesIn } from "./changes";
 import { ChangesPage } from "./changes-page";
-import { type Dialog, useDialogs } from "./dialogs";
+import type { Dialog } from "./dialogs";
 import { GamePicture, type PageArt, useGamesArt } from "./game-art";
+import { IdleLeftOutRow } from "./idle-left-out";
 import { type ClientPlaytime, GameDetailView } from "./game-detail";
 import { notesAccount, StateChoice, stateOf } from "./game-state";
 import { useStore, useTranslator } from "./hooks";
@@ -166,6 +169,11 @@ export interface StatsPageProps {
    * @since 0.3.0
    */
   readonly playFiles?: PlayFilesPort;
+  /**
+   * The declared settings, for the choices a game's page writes there; without them it offers none.
+   * @since 0.3.0
+   */
+  readonly settings?: { readonly port: ShSettingsPort; readonly writable: boolean };
 }
 
 /** A game's name as the page writes it. */
@@ -573,9 +581,16 @@ function GamePage(props: { page: Page; game: number; onBack: () => void }) {
           changes > 0 ? { count: changes, onOpen: () => page.onScreen("changes") } : undefined
         }
         onAdd={addSession(page, { game: { appId: game, name: detail.name } })}
+        idleChoice={idleChoiceOf(page, game)}
       />
     </ShPageShell>
   );
+}
+
+function idleChoiceOf(page: Page, game: number) {
+  const settings = page.props.settings;
+  if (!settings) return undefined;
+  return <IdleLeftOutRow settings={settings} appId={game} t={page.writing.t} />;
 }
 
 interface ScreenProps {
@@ -834,7 +849,7 @@ function usePage(props: StatsPageProps, focus: LevelFocus, around: Around): Page
  *  for one. */
 function Levels({ props, styles }: { props: StatsPageProps; styles: RefObject<Element | null> }) {
   const focus = useLevelFocus(styles, props.ui);
-  const dialogs = useDialogs({ onCover: focus.cover, onUncover: focus.leave });
+  const dialogs = useShDialogs({ onCover: focus.cover, onUncover: focus.leave });
   const { game, openGame, dropGame, leaveGame } = useShownGame(props.game, props.goBack, focus);
   const { screen, openScreen, dropScreen, leaveScreen } = useShownScreen(
     props.screen,

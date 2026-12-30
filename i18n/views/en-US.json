@@ -58,7 +58,7 @@
   "panel.native.consent-cancel": "Cancel",
   "panel.native.state.deciding": "Waiting to know which QuickLayer records play here",
   "panel.native.state.standing-by": "Shown by the other QuickLayer, which records play here",
-  "panel.native.state.waiting": "Waiting for the tab",
+  "panel.native.state.waiting": "Shows up the next time you open this tab in the Quick Access menu",
   "panel.native.state.unsupported": "This client's tab has no place for it",
   "panel.native.state.unavailable": "The tab cannot show it now",
   "panel.native.state.failed": "It could not be shown; turn it off and on to try again",
@@ -73,9 +73,11 @@
   "panel.size.label": "History size",
   "panel.file.label": "History file",
   "panel.file.description": "The sessions in a .json file",
+  "panel.file.description-programs": "The sessions in a .json file; import also reads other programs' play history",
   "panel.export.button": "Export history",
   "panel.export.saved": "Saved as {name}",
   "panel.import.button": "Import history",
+  "panel.import.button-programs": "Import history from QuickLayer or another program",
   "panel.import.added": "Sessions imported: {sessions} · daily totals: {daily}",
   "panel.import.revised": {
     "cardinal": {
@@ -400,7 +402,7 @@
   "stats.refusal.bad-time": "These times don't fit",
   "stats.refusal.bad-time-body": "The end has to come after the start, and the time played has to fit between the two.",
   "stats.refusal.too-long": "This session is too long",
-  "stats.refusal.too-long-body": "A session lasts {duration} at most.",
+  "stats.refusal.too-long-body": "A session holds no more time than from its start to its end.",
   "stats.refusal.future": "This time has not come yet",
   "stats.refusal.future-body": "A session has to end before now.",
   "stats.refusal.crosses": "This time is taken",
@@ -557,6 +559,8 @@
   },
   "stats.more.idle": "Idle, apart from the play time",
   "stats.more.uncertain": "Uncertain, inside the play time",
+  "stats.more.with-input": "With input, inside the play time",
+  "stats.more.no-input": "Without input, inside the play time",
   "stats.more.doubtful": {
     "cardinal": {
       "one": "{count} session with a doubt",
@@ -600,6 +604,7 @@
   "playing.average": "{duration} a session on average",
   "playing.week": "{duration} this week",
   "import.title": "Import history",
+  "import.entry": "QuickLayer's own file or another program's play history, shown before anything is added",
   "import.steps": "Steps",
   "import.step.file": "File",
   "import.step.check": "Check",
@@ -830,8 +835,8 @@
   "import.out.unplaced": "With no time zone to read them in",
   "import.out.unplaced-body": "The one your imports use could not be read now. Try again later.",
   "import.out.before-since": "Before the date there is room from",
-  "import.out.capped": "Longer than 12 h",
-  "import.out.capped-body": "Each comes in with 12 h, and {time} stays out",
+  "import.out.capped": "More time than they lasted",
+  "import.out.capped-body": "Each comes in with its own length, and {time} stays out",
   "import.out.rounding": "Shortened by up to 2 s",
   "import.out.rounding-body": "Each comes in and ends where the next one starts",
   "import.why.empty": "This file has no play in it",
@@ -942,5 +947,7 @@
   "import.refused.not-ready": "The history is not open yet. Try again in a moment.",
   "import.refused.zone-not-kept": "The time zone of its times could not be saved on this device, and without it a later import would repeat sessions.",
   "import.refused.read-only": "The history is read-only here.",
-  "import.refused.not-stored": "The history could not be saved. It is as it was, or already has all of the file."
+  "import.refused.not-stored": "The history could not be saved. It is as it was, or already has all of the file.",
+  "stats.detail.idle-left-out": "Count only the time with input",
+  "stats.detail.idle-left-out-description": "Leaves the time with no input on the controls out of this game's sessions, from the last few hours on."
 }

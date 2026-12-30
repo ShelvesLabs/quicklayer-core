@@ -32,6 +32,18 @@ export async function key(el: Element | null | undefined, name: string): Promise
   });
 }
 
+/** Left or right on a field's box as many times as told, between the A that starts editing its
+ *  value and the A that ends it. */
+export async function changeField(
+  box: Element | null | undefined,
+  arrow: "ArrowLeft" | "ArrowRight",
+  times = 1,
+): Promise<void> {
+  await key(box, "Enter");
+  for (let n = 0; n < times; n++) await key(box, arrow);
+  await key(box, "Enter");
+}
+
 export function byText(container: HTMLElement, text: string): HTMLElement | undefined {
   return [...container.querySelectorAll<HTMLElement>("*")].find(
     (el) => el.children.length === 0 && el.textContent === text,

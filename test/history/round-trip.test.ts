@@ -177,6 +177,13 @@ describe("a history through its file", () => {
     expect(store.view(T0).sessions[0]?.corrected?.at).toBe(T0);
   });
 
+  it("keeps a session as long as a day, with its time without input", async () => {
+    const day = { start: T0 - 30 * HOUR, end: T0 - 6 * HOUR, activeMs: 24 * HOUR };
+    const long = { ...plain, ...day, uncertainMs: 20 * HOUR, noInputMs: 20 * HOUR };
+    const store = await afterDelete(await opened({ ...kept, sessions: [long] }));
+    expect(store.view(T0).sessions[0]).toMatchObject({ ...day, noInputMs: 20 * HOUR });
+  });
+
   it("never rounds a little idle or estimated time down to none", async () => {
     const brief = { ...plain, idleMs: 200, uncertainMs: 1 };
     const store = await afterDelete(await opened({ ...kept, sessions: [brief] }));
@@ -214,7 +221,8 @@ describe("the details of an entry", () => {
 
   it.each([
     [1, { idleSeconds: -1 }],
-    [1, { uncertainSeconds: 12 * 3600 + 1 }],
+    [1, { uncertainSeconds: 3650 * 86_400 + 1 }],
+    [1, { noInputSeconds: -1 }],
     [1, { interruptions: 1.5 }],
     [1, { restarts: "1" }],
     [1, { resumed: "yes" }],

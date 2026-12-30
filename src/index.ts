@@ -1,5 +1,6 @@
 // Sessions, the local history, the ranked cards and their reasons, the statistics summaries and
 // the engine that joins them; no UI and no platform code.
+export * from "./capture/input";
 export * from "./capture/lease";
 export * from "./capture/shared-engine";
 export * from "./capture/signals";
@@ -36,6 +37,7 @@ export {
   type NotesView,
   type SessionNote,
 } from "./history/notes";
+export { StorageTimeout } from "./history/patient";
 export {
   type ImportPlan,
   type LeftOut,

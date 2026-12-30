@@ -554,6 +554,30 @@ describe("the cards root", () => {
     await engine.dispose();
   });
 
+  it("leaves its rules in the document between showings, and adds none the next time", async () => {
+    const { engine } = await startedEngine("week-of-play");
+    const art = createArt({ source: artSource([]) });
+    const display = createDisplay({ declared: DEFAULT_DISPLAY });
+    const { i18n } = languages();
+    const css = ".sh-root{--library:1}";
+    const element = (
+      <OverlayCardRoot engine={engine} display={display} art={art} i18n={i18n} css={css} />
+    );
+    const styles = () => [...document.head.querySelectorAll("style")].map((el) => el.textContent);
+    const first = await mount(element);
+    await first.unmount();
+    expect(styles()).toEqual(expect.arrayContaining([css, OVERLAY_CSS]));
+    const changes: MutationRecord[] = [];
+    const seen = new MutationObserver((records) => changes.push(...records));
+    seen.observe(document.head, { childList: true, subtree: true, attributes: true });
+    const again = await mount(element);
+    await again.unmount();
+    await act(flush);
+    seen.disconnect();
+    expect(changes).toEqual([]);
+    await engine.dispose();
+  });
+
   it("reads the art again on the next drawing, never in the same one", async () => {
     const { reads, element, engine } = await rootOver("week-of-play");
     const first = await mount(element);

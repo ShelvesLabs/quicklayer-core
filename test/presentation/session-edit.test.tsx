@@ -2,7 +2,7 @@ import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MINUTE } from "../../src/shared/time";
 import { at, session } from "../stats/plays";
-import { key } from "./render";
+import { changeField } from "./render";
 import { changingPage } from "./stats-page";
 
 const NOW = at("2026-12-23T21:40:00Z");
@@ -27,7 +27,7 @@ const PLAYED = 2;
 
 /** Left or right on one of the dialog's three fields, as many times as told. */
 async function step(page: Page, field: number, arrow: "ArrowLeft" | "ArrowRight", times = 1) {
-  for (let n = 0; n < times; n++) await key(page.all(".sh-modal .sh-stepped")[field], arrow);
+  await changeField(page.all(".sh-modal .sh-stepped")[field], arrow, times);
 }
 
 const fields = (page: Page) =>

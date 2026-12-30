@@ -2,8 +2,7 @@
 // what did not go as asked, and the two buttons.
 import {
   ShBanner,
-  ShButton,
-  ShButtonSet,
+  ShDialogButtons,
   ShRow,
   ShSection,
   ShTileGrid,
@@ -188,20 +187,14 @@ export function Actions(props: ActionsProps) {
   const { t } = props.writing;
   return (
     <>
-      <ShButtonSet fill>
-        <ShButton shape="wide" disabled={props.busy !== undefined} onActivate={props.onCancel}>
-          {t("import.cancel")}
-        </ShButton>
-        <ShButton
-          shape="wide"
-          variant="primary"
-          busy={props.busy}
-          disabled={props.off}
-          onActivate={props.onAdd}
-        >
-          {props.label}
-        </ShButton>
-      </ShButtonSet>
+      <ShDialogButtons
+        cancelLabel={t("import.cancel")}
+        confirmLabel={props.label}
+        busy={props.busy}
+        confirmDisabled={props.off}
+        onCancel={props.onCancel}
+        onConfirm={props.onAdd}
+      />
       <ShSection note={t(props.canUndo ? "import.undo-note" : "import.no-undo")} />
     </>
   );

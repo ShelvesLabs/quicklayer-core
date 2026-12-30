@@ -444,6 +444,7 @@ export function OverlayCards(props: OverlayCardsProps) {
           back={BACK}
           onBack={actions && leave(actions)}
           entry={entry}
+          dim={actions !== undefined}
         >
           <Cards {...props} actions={actions} cards={cards} quiet={quiet} column={column} />
         </ShCardLayer>

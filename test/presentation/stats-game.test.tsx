@@ -1,4 +1,6 @@
+import type { ShSettingsPort, ShSettingValue } from "@shelveslabs/ui";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { DEFAULT_SETTINGS } from "../../src/presentation/index";
 import { HOUR } from "../../src/shared/time";
 import { at, OTHER, session } from "../stats/plays";
 import { statsPage } from "./stats-page";
@@ -58,3 +60,54 @@ it("writes the battery one game used to the minute, as a period's does", async (
   expect(page.texts(".sh-row")).toContain("Battery18% used in 1 h 20 min on battery");
   await page.unmount();
 });
+
+describe("the time with no input", () => {
+  it("is shown apart inside the play time, once some session had it", async () => {
+    const quiet = played(1, "2026-12-23T10:00", 90, { noInputMs: HOUR });
+    const page = await statsPage({ sessions: [quiet] });
+    await page.tab("Week");
+    expect(page.c.textContent).toContain("With input, inside the play time30 min");
+    expect(page.c.textContent).toContain("Without input, inside the play time1 h");
+    await page.unmount();
+    const plain = await statsPage({ sessions: SESSIONS });
+    await plain.tab("Week");
+    expect(plain.c.textContent).not.toContain("Without input");
+    await plain.unmount();
+  });
+
+  it("is left out of a game's sessions from its page, through the declared settings", async () => {
+    const port = memorySettings();
+    const today = [played(1, "2026-12-23T10:00", 60)];
+    const page = await statsPage({ sessions: today }, { settings: { port, writable: true } });
+    await page.press(".sh-bar-list__item", "Game 1");
+    await page.press("[role=switch]", "Count only the time with input");
+    expect(port.get().idleLeftOut).toBe("1");
+    await page.press("[role=switch]", "Count only the time with input");
+    expect(port.get().idleLeftOut).toBe("");
+    await page.unmount();
+  });
+
+  it("offers no choice without the declared settings", async () => {
+    const page = await statsPage({ sessions: [played(1, "2026-12-23T10:00", 60)] });
+    await page.press(".sh-bar-list__item", "Game 1");
+    expect(page.c.textContent).not.toContain("Count only the time with input");
+    await page.unmount();
+  });
+});
+
+function memorySettings(): ShSettingsPort {
+  let values: Record<string, ShSettingValue> = { ...DEFAULT_SETTINGS };
+  const listeners = new Set<(snapshot: typeof values) => void>();
+  return {
+    get: () => values,
+    set(key, value) {
+      values = { ...values, [key]: value };
+      for (const listener of listeners) listener(values);
+      return { status: "ok" };
+    },
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => void listeners.delete(listener);
+    },
+  };
+}

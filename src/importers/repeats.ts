@@ -4,7 +4,7 @@
 import { originDevice } from "../history/plan";
 import type { DailyAggregate } from "../history/records";
 import type { HistoryView } from "../history/store";
-import { DEFAULT_BUILDER_OPTIONS, type Session } from "../sessions/sessions";
+import { longestTimeOf, type Session } from "../sessions/sessions";
 import { HOUR } from "../shared/time";
 import { grouped } from "./grouped";
 import type { DatedPlan } from "./plan";
@@ -13,8 +13,6 @@ import { inOrder, startedBy } from "./stretches";
 import { ROUNDING } from "./times";
 
 type Planned = DatedPlan["sessions"][number];
-
-const LONGEST_KEPT = DEFAULT_BUILDER_OPTIONS.maxSessionMs;
 
 /**
  * Play a source brought before and its file no longer has: a session, or what is missing of a day
@@ -116,7 +114,7 @@ function missingOf(day: DailyAggregate, there: readonly Planned[]): GonePlay[] {
     .slice(startedBy(there, start), startedBy(there, end))
     .filter((s) => s.end <= end);
   const lostMs = inside.reduce(
-    (left, s) => left - Math.min(s.activeMs, LONGEST_KEPT),
+    (left, s) => left - Math.min(s.activeMs, longestTimeOf(s)),
     day.activeMs,
   );
   const sessions = lackingOf(day, inside.length, lostMs);

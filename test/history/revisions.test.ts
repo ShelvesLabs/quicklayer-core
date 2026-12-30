@@ -103,6 +103,20 @@ describe("sessions as revised", () => {
     expect(read([one], [past]).sessions).toEqual([one]);
   });
 
+  it("shares the time without input when cut, adds it when joined, drops it when set", () => {
+    const quiet = { ...one, noInputMs: 30 * MINUTE };
+    const later = played("1@9", START + 3 * HOUR, { noInputMs: 10 * MINUTE });
+    const cut = one.start + 17 * MINUTE;
+    const pieces = read([quiet], [revision({ kind: "split", session: id(one), cut })]).sessions;
+    expect(sum(pieces, (s) => s.noInputMs ?? 0)).toBe(30 * MINUTE);
+    const join = revision({ kind: "join", sessions: [id(one), id(later)] });
+    expect(read([quiet, later], [join]).sessions[0]?.noInputMs).toBe(40 * MINUTE);
+    const set = revision({ kind: "times", session: id(one), activeMs: 20 * MINUTE });
+    expect(read([quiet], [set]).sessions[0]).not.toHaveProperty("noInputMs");
+    const bare = read([one], [revision({ kind: "split", session: id(one), cut })]).sessions;
+    for (const s of bare) expect(s).not.toHaveProperty("noInputMs");
+  });
+
   it("joins sessions without the time between them, whatever order they are named in", () => {
     const later = played("1@9", START + 3 * HOUR, { endReason: "suspend", flags: {} });
     const join = revision({ kind: "join", sessions: [id(later), id(one)] });

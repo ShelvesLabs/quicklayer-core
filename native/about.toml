@@ -1,0 +1,17 @@
+# cargo-about configuration: licenses accepted for the crates compiled into the backend program.
+accepted = [
+    # Earlier entries win when a crate offers a choice, so the notices keep these licenses.
+    "MIT",
+    "Apache-2.0",
+    "BSD-3-Clause",
+    "Zlib",
+    "Unicode-3.0",
+    "ISC",
+    "MIT-0",
+    "0BSD",
+    "BSD-2-Clause",
+    "CC0-1.0",
+]
+targets = ["x86_64-unknown-linux-gnu", "x86_64-apple-darwin", "aarch64-apple-darwin"]
+ignore-dev-dependencies = true
+ignore-build-dependencies = true

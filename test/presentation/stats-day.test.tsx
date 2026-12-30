@@ -2,7 +2,7 @@ import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MINUTE } from "../../src/shared/time";
 import { at, foldedBefore, session } from "../stats/plays";
-import { key } from "./render";
+import { changeField } from "./render";
 import { statsPage } from "./stats-page";
 
 const NOW = at("2026-12-23T21:40:00Z");
@@ -50,7 +50,7 @@ describe("a day", () => {
     expect(page.texts(".ql-title-note")).toEqual(["Game 1 · 7:00 PM – 8:05 PM · 1 h 05 min"]);
     await act(async () => page.all(BAR)[1].click());
     expect(page.texts(".sh-modal__title")).toEqual(["Edit session"]);
-    await key(page.all(".sh-stepped")[2], "ArrowRight");
+    await changeField(page.all(".sh-stepped")[2], "ArrowRight");
     await page.press("button", "Save");
     expect(page.engine.revise).toHaveBeenCalledWith({
       kind: "times",

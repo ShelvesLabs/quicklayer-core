@@ -1,6 +1,6 @@
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { key } from "./render";
+import { changeField } from "./render";
 import { action, isOff, NOW, notice, type Page, played, sessionRows } from "./session-dialogs";
 import { changingPage, statsPage } from "./stats-page";
 
@@ -13,7 +13,7 @@ const END = 1;
 const PLAYED = 2;
 
 async function step(page: Page, field: number, arrow: "ArrowLeft" | "ArrowRight", times = 1) {
-  for (let n = 0; n < times; n++) await key(page.all(".sh-modal .sh-stepped")[field], arrow);
+  await changeField(page.all(".sh-modal .sh-stepped")[field], arrow, times);
 }
 
 const fields = (page: Page) =>

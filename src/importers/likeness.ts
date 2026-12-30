@@ -1,7 +1,7 @@
 // Which play the source brought before a new session of its file may be, once the file no longer
 // has that play: the same session changed there, read by another clock, or of a game now linked
 // to another one here.
-import { DEFAULT_BUILDER_OPTIONS } from "../sessions/sessions";
+import { longestTimeOf } from "../sessions/sessions";
 import { SECOND } from "../shared/time";
 import { grouped } from "./grouped";
 import type { DatedPlan } from "./plan";
@@ -15,13 +15,13 @@ type Planned = DatedPlan["sessions"][number];
  *  seldom moves a session more. */
 const NEAR = CLOCKS_APART;
 
-const LONGEST_KEPT = DEFAULT_BUILDER_OPTIONS.maxSessionMs;
+type Timed = Pick<GonePlay, "activeMs" | "start" | "end">;
 
-type Timed = Pick<GonePlay, "activeMs">;
+/** The time the history keeps of a session: no more than it lasted. */
+const kept = (s: Timed) => Math.min(s.activeMs, longestTimeOf(s));
 
 /** Whether two sessions took the same time, to the second, as the history keeps it. */
-const tookTheSame = (a: Timed, b: Timed) =>
-  Math.abs(Math.min(a.activeMs, LONGEST_KEPT) - Math.min(b.activeMs, LONGEST_KEPT)) < SECOND;
+const tookTheSame = (a: Timed, b: Timed) => Math.abs(kept(a) - kept(b)) < SECOND;
 
 /** The gone play nearest to a session, of the two it starts between. */
 function nearestOf(gone: readonly GonePlay[], s: Stretch): GonePlay {

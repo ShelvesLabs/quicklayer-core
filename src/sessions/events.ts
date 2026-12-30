@@ -6,6 +6,11 @@ import { isPowerSample, type PowerSample } from "../power/power";
 export type FocusState = "focused" | "background" | "unknown";
 /** Whether the player touches the controls; `unknown` when the source cannot tell. */
 export type IdleState = "active" | "idle" | "unknown";
+/**
+ * Whether the player touches any of the device's controls, as a reading of its input devices tells.
+ * @since 0.3.0
+ */
+export type InputState = "active" | "idle";
 
 /** The largest app id: the client's ids are unsigned 32-bit integers, shortcuts included. */
 export const MAX_APP_ID = 0xffff_ffff;
@@ -30,6 +35,12 @@ export type CaptureSignal =
   | { readonly kind: "app.stop"; readonly appId: number; readonly uncertain?: boolean }
   | { readonly kind: "focus"; readonly state: FocusState }
   | { readonly kind: "idle"; readonly state: IdleState }
+  /**
+   * What a reading of the input devices tells; from the first one after capture starts, it splits
+   * the time with and without input in place of the idle state.
+   * @since 0.3.0
+   */
+  | { readonly kind: "input"; readonly state: InputState }
   /** `uncertain`: the source could not tell for sure that the device slept or woke. */
   | { readonly kind: "suspend"; readonly uncertain?: boolean }
   | { readonly kind: "resume"; readonly uncertain?: boolean }
@@ -73,6 +84,7 @@ const KINDS: ReadonlySet<string> = new Set<SignalKind>([
   "app.stop",
   "focus",
   "idle",
+  "input",
   "suspend",
   "resume",
   "clock.jump",
@@ -84,6 +96,7 @@ const KINDS: ReadonlySet<string> = new Set<SignalKind>([
 ]);
 const FOCUS: ReadonlySet<string> = new Set<FocusState>(["focused", "background", "unknown"]);
 const IDLE: ReadonlySet<string> = new Set<IdleState>(["active", "idle", "unknown"]);
+const INPUT: ReadonlySet<string> = new Set<InputState>(["active", "idle"]);
 
 const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 
@@ -108,6 +121,7 @@ const PAYLOADS: Readonly<Partial<Record<SignalKind, (o: Payload) => boolean>>> =
   "app.stop": validStop,
   focus: (o) => FOCUS.has(o.state as string),
   idle: (o) => IDLE.has(o.state as string),
+  input: (o) => INPUT.has(o.state as string),
   "clock.jump": (o) => isNum(o.deltaMs),
   suspend: validSleep,
   resume: validSleep,

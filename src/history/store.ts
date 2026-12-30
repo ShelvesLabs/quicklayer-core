@@ -4,6 +4,7 @@ import {
   type BuildReport,
   type BuilderOptions,
   type BuildResult,
+  longestTimeOf,
   type Session,
 } from "../sessions/sessions";
 import { isRawEvent, type CaptureSignal, type RawEvent } from "../sessions/events";
@@ -252,9 +253,6 @@ function sameEvent(a: RawEvent, signal: CaptureSignal, at: number, run: number):
   if (a.run !== run || a.kind !== signal.kind || a.at !== at) return false;
   return !("appId" in signal) || ("appId" in a && a.appId === signal.appId);
 }
-
-/** Corrections stay within a whole number of minutes, up to the builder's session cap. */
-export const MAX_CORRECTION_MS = DEFAULT_BUILDER_OPTIONS.maxSessionMs;
 
 const SIX_KEYS = Object.values(KEYS);
 /** The keys beside the six: a version that knows only the six leaves them as they are. */
@@ -736,18 +734,17 @@ export class HistoryStore {
     );
   }
 
-  /** Sets a closed session's active time; false for an open or unknown session or a bad time. */
+  /** Sets a closed session's active time, whole minutes up to the session's own length; false for
+   *  an open or unknown session or a bad time. */
   async correct(
     sessionId: string,
     activeMs: number,
     now: number,
     options: Partial<BuilderOptions> = {},
   ): Promise<boolean> {
-    const valid =
-      Number.isInteger(activeMs / MINUTE) && activeMs >= MINUTE && activeMs <= MAX_CORRECTION_MS;
-    if (!valid || !this.writable) return false;
+    if (!Number.isInteger(activeMs / MINUTE) || activeMs < MINUTE || !this.writable) return false;
     const session = this.view(now, options).sessions.find((s) => s.id === sessionId);
-    if (!session) return false;
+    if (!session || activeMs > longestTimeOf(session)) return false;
     if (session.revised) return this.correctRevised(sessionId, activeMs, now, options);
     this.corrections = [
       ...this.corrections.filter((c) => c.sessionId !== sessionId),

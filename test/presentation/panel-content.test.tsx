@@ -19,7 +19,6 @@ import {
   panelSections,
   SECTIONS_KEY,
   SETTINGS_DECLARATION,
-  TITLE_CSS,
   FOOTER_CSS,
   viewsInEnglish,
 } from "../../src/presentation/index";
@@ -489,21 +488,15 @@ describe("the panel", () => {
 });
 
 describe("the panel's title", () => {
-  it("names the product on one line, in the client's tab title size", async () => {
+  it("names the product on one line, as the UI library draws a panel's title", async () => {
     const view = await mount(
       <ShProvider pluginId="panel" surface="qam">
         <PanelTitle name="QuickLayer" />
       </ShProvider>,
     );
-    const row = view.container.querySelector(".ql-title-row");
-    expect(row?.querySelector(".ql-title-row__name")?.textContent).toBe("QuickLayer");
-    expect(row?.querySelector("style")?.textContent).toBe(TITLE_CSS);
-    for (const token of [
-      "--ql-title-pad:4px 16px;",
-      "--ql-title-size:18px;",
-      "--ql-title-weight:700;",
-    ])
-      expect(TITLE_CSS).toContain(token);
+    const row = view.container.querySelector(".sh-root > .sh-panel-title");
+    expect(row?.querySelector(".sh-panel-title__name")?.textContent).toBe("QuickLayer");
+    expect(row?.children).toHaveLength(1);
     await view.unmount();
   });
 });

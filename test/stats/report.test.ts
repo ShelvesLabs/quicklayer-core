@@ -89,7 +89,10 @@ const engineOver = (view: PlayHistory, now: number) =>
     historyView: () => ({ now, view }),
   }) as unknown as ProviderView;
 
-const ids = HISTORY_METRICS.map((m: HistoryMetric) => m.id);
+/** The metrics a report also tells; the longest session and the months it does not. */
+const ids = HISTORY_METRICS.map((m: HistoryMetric) => m.id).filter(
+  (id) => !["quicklayer.longestSession", "quicklayer.monthlyTime"].includes(id),
+);
 
 async function provided(view: PlayHistory, now: number, timeZone: string, report: PeriodReport) {
   const { from, to } = report.period;
@@ -122,6 +125,9 @@ function asProvided({ totals, days, devices, whole, games }: PeriodReport) {
     devices: devices.filter((d) => !d.origin).length,
     hourOfDay,
     topGames: top,
+    averageSession: totals?.sessions
+      ? Math.round(totals.activeMs / totals.sessions / MINUTE)
+      : undefined,
   };
 }
 
@@ -429,6 +435,17 @@ describe("the change from the period before", () => {
     expect(whole?.hours[17].activeMs).toBe(HOUR);
     expect(games.map((g) => g.lastPlayed)).toEqual([period.to, period.to]);
     expect(games.map((g) => g.lastKept)).toContain(crossed.end);
+  });
+
+  it("cuts the time without input of a session that crossed the cut", () => {
+    const crossed = long("2026-12-22", { activeMs: 4 * HOUR, noInputMs: 2 * HOUR });
+    const period = previousPeriod({ unit: "day" }, sixInTheEvening);
+    const { whole } = periodReport({
+      ...history([first, crossed]),
+      calendar: sixInTheEvening,
+      period,
+    });
+    expect(whole).toMatchObject({ inputMs: 30 * MINUTE, noInputMs: 30 * MINUTE });
   });
 
   it("leaves a session whole in a period that ended", () => {

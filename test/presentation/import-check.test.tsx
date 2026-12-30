@@ -45,6 +45,19 @@ const checked = (page: Page, added: string) =>
   });
 
 describe("the preview of a program's file", () => {
+  it("ends with cancel and the press that stores, side by side", async () => {
+    const page = await checking([row(1, "15")]);
+    const foot = add(page)?.closest(".sh-btn-set");
+    const buttons = [...(foot?.querySelectorAll(".sh-btn") ?? [])];
+    expect(buttons.map((button) => button.getAttribute("data-sh-variant"))).toEqual([
+      "secondary",
+      "primary",
+    ]);
+    expect(buttons[0]?.textContent).toBe("Cancel");
+    expect(buttons.map((button) => button.getAttribute("aria-disabled"))).toEqual([null, null]);
+    await page.unmount();
+  });
+
   it("says what goes in, what is here, what is in doubt and what stays out, storing nothing", async () => {
     const recorded = played(1, "2026-12-15T20:00", 60);
     const file = [
@@ -62,7 +75,7 @@ describe("the preview of a program's file", () => {
     );
     expect(counts(page)).toEqual(["3", "0", "2", "2"]);
     expect(page.texts(".sh-metric__detail")).toEqual([
-      "14 h 30 min in 2 games",
+      "17 h 30 min in 2 games",
       "Stay out",
       "See why below",
     ]);
@@ -77,17 +90,12 @@ describe("the preview of a program's file", () => {
       },
     ]);
     expect(rows(page, "By game")).toEqual([
-      { label: "Game 2", detail: "13 h 30 min", value: "+2" },
+      { label: "Game 2", detail: "16 h 30 min", value: "+2" },
       { label: "Game 1", detail: "1 h 00 min · 1 in doubt", value: "+1" },
     ]);
     expect(rows(page, "Left out")).toEqual([
       { label: "Could not be read", value: "1" },
       { label: "Older than what you keep", detail: "30 min", value: "1" },
-      {
-        label: "Longer than 12 h",
-        detail: "Each comes in with 12 h, and 3 h 00 min stays out",
-        value: "1",
-      },
     ]);
     expect(add(page)?.textContent).toBe("Add 3 sessions");
     expect(held(page)).toHaveLength(1);

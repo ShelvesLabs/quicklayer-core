@@ -2,7 +2,7 @@ import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DAY, HOUR, MINUTE } from "../../src/shared/time";
 import { at, session } from "../stats/plays";
-import { key } from "./render";
+import { changeField } from "./render";
 import { type Page, sessionRows } from "./session-dialogs";
 import { changingPage } from "./stats-page";
 
@@ -21,8 +21,8 @@ afterEach(() => {
 const START = 0;
 const END = 1;
 
-const step = (page: Page, field: number, arrow: string) =>
-  key(page.all(".sh-modal .sh-stepped")[field], arrow);
+const moveField = (page: Page, field: number, arrow: "ArrowLeft" | "ArrowRight") =>
+  changeField(page.all(".sh-modal .sh-stepped")[field], arrow);
 
 const fields = (page: Page) =>
   page.all(".sh-modal input.sh-input__field").map((input) => (input as HTMLInputElement).value);
@@ -37,7 +37,7 @@ describe("a session's hours on the day the clock goes back", () => {
     expect(sessionRows(page)[0]).toMatch(/^Game 13:00 PM – 4:00 PM/);
     await page.press(".sh-row__main", "3:00 PM");
     expect(fields(page)).toEqual(["3:00 PM", "4:00 PM", "1:00"]);
-    await step(page, START, "ArrowLeft");
+    await moveField(page, START, "ArrowLeft");
     expect(fields(page)[START]).toBe("2:55 PM");
     await page.press("button", "Save");
     expect(sessionRows(page)[0]).toMatch(/^Game 12:55 PM – 4:00 PM/);
@@ -65,7 +65,7 @@ describe("a session's own hours", () => {
     await page.step("Period before");
     await page.press(".sh-row__main", "10:00 AM");
     expect(page.texts(".sh-modal .ql-fields")[0]).toContain("Wed, Dec 23");
-    await step(page, START, "ArrowRight");
+    await moveField(page, START, "ArrowRight");
     expect(page.texts(".sh-modal .ql-fields")[0]).toContain("Wed, Dec 23");
     await page.press("button", "Save");
     const [{ end }] = kept(page);
@@ -79,7 +79,7 @@ describe("a session's own hours", () => {
     const cut = start + 30 * MINUTE;
     await act(() => page.engine.revise({ kind: "split", session: id, cut }));
     await page.press(".sh-row__main", "12:30 PM – 1:00 PM");
-    await step(page, END, "ArrowRight");
+    await moveField(page, END, "ArrowRight");
     expect(page.all(".sh-modal .sh-banner")).toEqual([]);
     await page.press("button", "Save");
     expect(kept(page).map((s) => [s.start, s.end])).toEqual([

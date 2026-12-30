@@ -12,6 +12,7 @@ import { type CsvTableName, exportCsv, readSessionsCsv } from "../history/csv-ex
 import { exportHistory } from "../history/export";
 import { type ExportFile, readExport } from "../history/import";
 import type { GameState } from "../history/notes";
+import { patientPlaces, patientReads, ReadTries } from "../history/patient";
 import type { ImportPlan, PlanRefusal } from "../history/plan";
 import type { ImportPreview } from "../history/preview";
 import type { RevisionOutcome, RevisionPreview } from "../history/propose";
@@ -32,7 +33,7 @@ import {
 import { rank, type RankerOptions, type RankResult } from "../ranking/ranker";
 import { type PowerSample, type PowerSource, type PowerSupply, powerSample } from "../power/power";
 import type { BuilderOptions } from "../sessions/sessions";
-import { type CaptureSignal, isHexId, type RawEvent } from "../sessions/events";
+import { type CaptureSignal, type InputState, isHexId, type RawEvent } from "../sessions/events";
 import { createStore, type Store } from "../shared/store";
 import { DAY, dayIndex, MINUTE } from "../shared/time";
 import {
@@ -130,6 +131,12 @@ export interface EngineOptions {
    * @since 0.3.0
    */
   readonly power?: PowerSource;
+  /**
+   * The player's input, where the platform reads the input devices; the time with and without it
+   * comes from here in place of the source's idle state.
+   * @since 0.3.0
+   */
+  readonly input?: InputSource;
   /** Wall and monotonic time, and the time zone. */
   readonly clock: Clock;
   /** The one timer the engine arms, only while a game runs. */
@@ -335,14 +342,15 @@ export interface Engine {
   dispose(): Promise<void>;
 }
 
-/** How long idle time still counts as play: a menu, a scene or a game followed without touching
- *  the controls is play too. */
-const IDLE_COUNTED_MS = 10 * MINUTE;
-
+/** A session is all the time its game is open with the device awake: a sleep or the game's end
+ *  ends it, never its length, and time without input counts unless the game leaves it out. */
 function builderOptions(settings: EngineSettings): Partial<BuilderOptions> {
   return {
     minSessionMs: Math.max(1, settings.minSessionMinutes) * MINUTE,
-    idleCountedMs: IDLE_COUNTED_MS,
+    mergeGapMs: Math.min(10, Math.max(1, settings.mergeGapMinutes)) * MINUTE,
+    maxSessionMs: Number.POSITIVE_INFINITY,
+    idleCountedMs: Number.POSITIVE_INFINITY,
+    idleLeftOut: settings.idleLeftOut,
   };
 }
 
@@ -371,7 +379,7 @@ const SAMPLED: ReadonlySet<string> = new Set(["app.start", "checkpoint", "resume
 
 /** The signals that only change how the time between events counts: they are written with the
  *  next event that is not one of them, so going idle and back rewrites nothing. */
-const HELD: ReadonlySet<string> = new Set(["idle", "focus", "power"]);
+const HELD: ReadonlySet<string> = new Set(["idle", "input", "focus", "power"]);
 
 /** The signals of one power reading: the battery sample in it, as a battery source gives it, and
  *  the reading. A level under an unknown supply is no battery sample. */
@@ -537,6 +545,7 @@ export function createEngine(options: EngineOptions): Engine {
   let handle: CaptureHandle | null = null;
   let offAccount: (() => void) | null = null;
   let offPower: (() => void) | null = null;
+  let offInput: (() => void) | null = null;
   let supply: PowerSupply | null = null;
   // The newest event of the runs before this one. A restarted edition learns of the running game
   // dated by its first start, often inside the previous run; read at that date, the run's next
@@ -544,6 +553,7 @@ export function createEngine(options: EngineOptions): Engine {
   let runFloor = Number.NEGATIVE_INFINITY;
   let timer: unknown = null;
   let disposed = false;
+  const reads = new ReadTries(scheduler);
   let pending: Promise<unknown> = Promise.resolve();
   // Every render asks again: each read is computed once per change and per minute.
   const cache = new Map<string, unknown>();
@@ -756,6 +766,9 @@ export function createEngine(options: EngineOptions): Engine {
     // After the source's replay of the running apps, so their dated starts keep their own time.
     if (options.account) followAccount(options.account);
     followPower(options.power);
+    offInput =
+      options.input?.follow((input, at) => void record({ kind: "input", state: input }, at)) ??
+      null;
     state.set({ capture: handle ? "running" : "unavailable" });
   }
 
@@ -768,6 +781,8 @@ export function createEngine(options: EngineOptions): Engine {
     offAccount = null;
     offPower?.();
     offPower = null;
+    offInput?.();
+    offInput = null;
     handle?.stop();
     handle = null;
     arm();
@@ -916,6 +931,28 @@ export function createEngine(options: EngineOptions): Engine {
     await pending;
   }
 
+  /** The stored history and the accounts' names, read as a host still coming up allows: each
+   *  read is bounded and tried again. */
+  async function readStored(): Promise<Data> {
+    const kv = patientReads(options.kv, reads);
+    const over = await openHistoryData(kv, {
+      ...patientPlaces(places, reads),
+      clock: dataClock(clock),
+    });
+    data = over;
+    state.set({ accountNames: readNames(await kv.get(NAMES_KEY)) });
+    return over;
+  }
+
+  /** `readStored`, or null once the engine is disposed: its reads stop with it. */
+  async function openStored(): Promise<Data | null> {
+    const over = await readStored().catch((error: unknown) => {
+      if (!disposed) throw error;
+      return null;
+    });
+    return disposed ? null : over;
+  }
+
   /** Opens the history over the data library and starts capturing. */
   async function begin(over: Data): Promise<void> {
     const opened = await HistoryStore.open(options.kv, {
@@ -993,10 +1030,12 @@ export function createEngine(options: EngineOptions): Engine {
 
   /** A backup's history as its device showed it: with its settings, or what is known of them. */
   function historyIn(contents: BackupContents, now: number): Promise<ExportFile | null> {
-    const minSessionMinutes = contents.settings
-      ? engineSettings(contents.settings).minSessionMinutes
-      : Math.min(settings.minSessionMinutes, DEFAULT_ENGINE_SETTINGS.minSessionMinutes);
-    const built = builderOptions({ ...settings, minSessionMinutes });
+    const kept = contents.settings ? engineSettings(contents.settings) : null;
+    const minSessionMinutes =
+      kept?.minSessionMinutes ??
+      Math.min(settings.minSessionMinutes, DEFAULT_ENGINE_SETTINGS.minSessionMinutes);
+    const mergeGapMinutes = kept?.mergeGapMinutes ?? DEFAULT_ENGINE_SETTINGS.mergeGapMinutes;
+    const built = builderOptions({ ...settings, minSessionMinutes, mergeGapMinutes });
     return backupHistory(contents, now, clock.tzOffsetMin(now), built);
   }
 
@@ -1072,10 +1111,8 @@ export function createEngine(options: EngineOptions): Engine {
     state,
     recovery,
     async start() {
-      const over = await openHistoryData(options.kv, { ...places, clock: dataClock(clock) });
-      data = over;
-      state.set({ accountNames: readNames(await options.kv.get(NAMES_KEY)) });
-      if (disposed) return;
+      const over = await openStored();
+      if (!over) return;
       const offer = await offerAtOpen(over);
       if (offer) recovery.set({ offer });
       else await begin(over);
@@ -1306,6 +1343,7 @@ export function createEngine(options: EngineOptions): Engine {
       if (disposed) return;
       stopCapture();
       disposed = true;
+      reads.stop();
       arm();
       // Started before anything awaits: the teardown that calls this ends the edition's storage.
       const stopped = history
@@ -1339,6 +1377,16 @@ export interface CaptureSource {
   readonly id: string;
   /** Starts listening. Returns null when the signals it needs are not available here. */
   start(sink: CaptureSink): CaptureHandle | null;
+}
+
+/**
+ * A reading of the device's input devices.
+ * @since 0.3.0
+ */
+export interface InputSource {
+  /** Calls the listener with the state now, then with each change and when it happened, in ms
+   *  since the epoch; returns the unsubscribe. */
+  follow(listener: (state: InputState, at?: number) => void): () => void;
 }
 
 /** The signed-in account as the engine reads it. */

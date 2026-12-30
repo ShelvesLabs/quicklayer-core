@@ -140,7 +140,13 @@ describe("a session's note", () => {
     await writeNote(page, "Beat the tide warden");
     await save(page);
     expect(page.all(".sh-modal")).toEqual([]);
-    expect(page.texts(".sh-row .ql-note")).toEqual(["Beat the tide warden"]);
+    expect(page.texts(".sh-row__desc > .sh-note[data-sh-inline]")).toEqual([
+      "Beat the tide warden",
+    ]);
+    const [written] = page.all(".sh-row__desc > .sh-note");
+    expect(written?.tagName).toBe("SPAN");
+    expect((written as HTMLElement).style.getPropertyValue("--sh-note-lines")).toBe("2");
+    expect(written?.previousElementSibling?.tagName).toBe("BR");
     const [first] = page.engine.historyView()?.view.sessions ?? [];
     expect(notes(page)?.sessions).toEqual([
       { session: first.id, text: "Beat the tide warden", at: NOW },
@@ -153,15 +159,15 @@ describe("a session's note", () => {
     await openNote(page);
     await writeNote(page, "First try");
     await save(page);
-    expect(page.texts(".sh-row .ql-note")).toEqual(["First try"]);
+    expect(page.texts(".sh-row__desc > .sh-note[data-sh-inline]")).toEqual(["First try"]);
     await openNote(page);
     await writeNote(page, "Second try");
     await save(page);
-    expect(page.texts(".sh-row .ql-note")).toEqual(["Second try"]);
+    expect(page.texts(".sh-row__desc > .sh-note[data-sh-inline]")).toEqual(["Second try"]);
     await openNote(page);
     await writeNote(page, "");
     await save(page);
-    expect(page.all(".ql-note")).toEqual([]);
+    expect(page.all(".sh-note[data-sh-inline]")).toEqual([]);
     expect(notes(page)?.sessions).toEqual([]);
     await page.unmount();
   });
@@ -191,7 +197,7 @@ describe("a session's note", () => {
 
 describe("the note of a session that changes shape", () => {
   const near = [played(1, "2026-12-23T10:00", 60), played(1, "2026-12-23T14:00", 45)];
-  const written = (page: Page) => page.texts(".ql-note");
+  const written = (page: Page) => page.texts(".sh-note[data-sh-inline]");
 
   it("is on both parts once split, each to be changed alone", async () => {
     const page = await changingPage(near);

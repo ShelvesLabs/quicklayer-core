@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { createEngine } from "../../src/engine/engine";
-import type { CaptureSink, Engine, EngineOptions } from "../../src/engine/engine";
+import type { CaptureSink, Engine, EngineOptions, InputSource } from "../../src/engine/engine";
 import { memoryKeyValue } from "../../src/platform";
-import type { CaptureSignal } from "../../src/sessions/events";
+import type { CaptureSignal, InputState } from "../../src/sessions/events";
 import { DAY, HOUR, MINUTE } from "../../src/shared/time";
 import { flush, manualTime, T0 } from "../helpers";
 
@@ -54,6 +54,7 @@ async function device(options: Partial<EngineOptions> = {}) {
       await emit({ kind: "idle", state: "active" });
     },
     close: (appId = GAME) => emit({ kind: "app.stop", appId }),
+    emitIdle: () => emit({ kind: "idle", state: "idle" }),
     /** Awake time, one checkpoint after another while a game is open. */
     async awake(ms: number): Promise<void> {
       for (let left = ms; left > 0; left -= CHECKPOINT) {
@@ -117,15 +118,76 @@ describe("a game left open for days", () => {
     await d.engine.dispose();
   });
 
-  it("keeps a session awake past two days, at the cap", async () => {
+  it("keeps a session awake past two days whole", async () => {
     const d = await device();
     await d.open();
     await d.awake(50 * HOUR);
     await d.close();
     const [session, ...more] = d.engine.historyView()?.view.sessions ?? [];
     expect(more).toEqual([]);
-    expect(session).toMatchObject({ start: T0, activeMs: 12 * HOUR, flags: { capped: true } });
+    expect(session).toMatchObject({ start: T0, activeMs: 50 * HOUR, flags: {} });
     await d.engine.dispose();
+  });
+
+  it("counts the hours with no input the host sees, apart from the ones with it", async () => {
+    const d = await device();
+    await d.open();
+    await d.awake(HOUR);
+    await d.emitIdle();
+    await d.awake(9 * HOUR);
+    await d.close();
+    const [session] = d.engine.historyView()?.view.sessions ?? [];
+    expect(session).toMatchObject({ activeMs: 10 * HOUR, noInputMs: 9 * HOUR, idleMs: 0 });
+    await d.engine.dispose();
+  });
+
+  it("counts a game left open with no input for a whole day", async () => {
+    const d = await device();
+    await d.open();
+    await d.emitIdle();
+    await d.awake(20 * HOUR);
+    await d.close();
+    const [session] = d.engine.historyView()?.view.sessions ?? [];
+    expect(session).toMatchObject({ activeMs: 20 * HOUR, noInputMs: 20 * HOUR, flags: {} });
+    await d.engine.dispose();
+  });
+
+  it("leaves out the time without input of a game set so", async () => {
+    const d = await device({ settings: { idleLeftOut: [GAME] } });
+    await d.open();
+    await d.awake(HOUR);
+    await d.emitIdle();
+    await d.awake(9 * HOUR);
+    await d.close();
+    const [session] = d.engine.historyView()?.view.sessions ?? [];
+    expect(session).toMatchObject({ activeMs: HOUR, idleMs: 9 * HOUR });
+    expect(session).not.toHaveProperty("noInputMs");
+    await d.engine.dispose();
+  });
+
+  it("splits the time by the input reading, over the host's idle state", async () => {
+    let tell: (state: InputState) => void = () => undefined;
+    let followed = 0;
+    const input: InputSource = {
+      follow(listener) {
+        followed++;
+        tell = listener;
+        listener("active");
+        return () => followed--;
+      },
+    };
+    const d = await device({ input });
+    await d.open();
+    await d.emitIdle();
+    await d.awake(2 * HOUR);
+    tell("idle");
+    await flush();
+    await d.awake(3 * HOUR);
+    await d.close();
+    const [session] = d.engine.historyView()?.view.sessions ?? [];
+    expect(session).toMatchObject({ activeMs: 5 * HOUR, noInputMs: 3 * HOUR });
+    await d.engine.dispose();
+    expect(followed).toBe(0);
   });
 
   it("stays open when another app closes", async () => {
@@ -139,7 +201,7 @@ describe("a game left open for days", () => {
     expect(d.engine.state.get().gameRunning).toBe(true);
     await d.awake(HOUR);
     await d.close();
-    expect(d.played()).toEqual([[12 * HOUR, "stop"]]);
+    expect(d.played()).toEqual([[50 * HOUR + 20 * MINUTE, "stop"]]);
     expect(d.played(OTHER)).toEqual([[20 * MINUTE, "stop"]]);
     await d.engine.dispose();
   });

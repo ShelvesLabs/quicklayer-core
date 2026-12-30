@@ -1,6 +1,6 @@
 // The note the user writes on a game or on a session, as the page shows it: the row of a game's,
 // and the lines a session's adds to its row.
-import { ShNavRow, ShSection } from "@shelveslabs/ui";
+import { ShNavRow, ShNote, ShSection } from "@shelveslabs/ui";
 import type { ReactNode } from "react";
 import type { NotesView, Translate as TranslateOf } from "../index";
 import type { PresentationKey } from "./catalogs";
@@ -18,10 +18,14 @@ export const sessionNote = (notes: NotesView | undefined, session: string) =>
 /** A session row's facts, over the session's note when it has one. */
 export function withNote(facts: string, note?: string): ReactNode {
   if (!note) return facts;
+  // The note follows the text it sits in, so the break keeps it off the facts' line.
   return (
     <>
       {facts}
-      <span className="ql-note">{note}</span>
+      <br />
+      <ShNote inline lines={2}>
+        {note}
+      </ShNote>
     </>
   );
 }

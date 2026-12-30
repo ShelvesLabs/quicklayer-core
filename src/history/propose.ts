@@ -1,6 +1,6 @@
 // A change checked before it becomes a revision: read as it would leave the sessions, and refused
 // where that is no session a person could have played or one the history cannot take back.
-import type { BuilderOptions, Session } from "../sessions/sessions";
+import { type BuilderOptions, longestTimeOf, type Session } from "../sessions/sessions";
 import { MINUTE, SECOND } from "../shared/time";
 import { exportId, fullId, mayBeMarked } from "./ids";
 import type { DailyAggregate } from "./records";
@@ -24,7 +24,7 @@ import {
  * - `bad-game`: the game or the account given is not one;
  * - `bad-time`: it ends before it starts, or the time played is not whole seconds, a minute at
  *   least and no more than the session lasted;
- * - `too-long`: over twelve hours played;
+ * - `too-long`: more time played than from its start to its end;
  * - `future`: it ends after now;
  * - `too-old`: it ended before the days the history keeps whole;
  * - `crosses`: the same device already played the same game then;
@@ -106,9 +106,8 @@ function named(change: SessionChange, ground: Ground, reading: Reading): Found {
 }
 
 /** Whole seconds, so a file carries the time as it was set. */
-function playTime(ms: number, max: number): RevisionRefusal | null {
-  if (!Number.isInteger(ms / SECOND) || ms < MINUTE) return "bad-time";
-  return ms > max ? "too-long" : null;
+function playTime(ms: number): RevisionRefusal | null {
+  return Number.isInteger(ms / SECOND) && ms >= MINUTE ? null : "bad-time";
 }
 
 /** Whether the time fits between two instants. */
@@ -117,17 +116,21 @@ const holds = (start: number, end: number, activeMs: number) =>
 
 type Of<K extends SessionChange["kind"]> = Extract<SessionChange, { readonly kind: K }>;
 
-/** Without new hours the time may pass the old ones, as a correction's may. */
-function timesFit(change: Of<"times">, [s]: readonly Session[], { options }: Ground) {
-  const { start = s.start, end = s.end, activeMs } = change;
-  const wrong = playTime(activeMs, options.maxSessionMs);
-  if (wrong || (start === s.start && end === s.end)) return wrong;
+type Times = Pick<Session, "start" | "end" | "activeMs">;
+
+/** Without new hours the time fits the session's own; new hours must hold it. */
+function hoursFit(s: Session, { start, end, activeMs }: Times): RevisionRefusal | null {
+  if (start === s.start && end === s.end) return activeMs > longestTimeOf(s) ? "too-long" : null;
   return holds(start, end, activeMs) ? null : "bad-time";
 }
 
-function addFits(change: Of<"add">, _sessions: readonly Session[], { options }: Ground) {
-  if (!holds(change.start, change.end, change.activeMs)) return "bad-time";
-  return playTime(change.activeMs, options.maxSessionMs);
+function timesFit(change: Of<"times">, [s]: readonly Session[]) {
+  const { start = s.start, end = s.end, activeMs } = change;
+  return playTime(activeMs) ?? hoursFit(s, { start, end, activeMs });
+}
+
+function addFits(change: Of<"add">) {
+  return holds(change.start, change.end, change.activeMs) ? playTime(change.activeMs) : "bad-time";
 }
 
 const lane = (s: Session) => `${s.device ?? ""}/${s.appId}/${s.account ?? ""}`;
@@ -249,7 +252,7 @@ class Meetings {
 }
 
 const TIMES: readonly (readonly [RevisionRefusal, (s: Session, ground: Ground) => boolean])[] = [
-  ["too-long", (s, { options }) => s.activeMs > options.maxSessionMs],
+  ["too-long", (s) => s.activeMs > longestTimeOf(s)],
   ["future", (s, { now }) => s.end > now],
   ["too-old", (s, { horizon }) => s.end < horizon],
 ];

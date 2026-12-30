@@ -1,4 +1,4 @@
-import type { HistoryResult, PeriodQuery, RankEntry } from "@deck-shelves/api";
+import type { HistoryResult, PeriodQuery, RankEntry, SeriesPoint } from "@deck-shelves/api";
 import { describe, expect, it } from "vitest";
 import { HISTORY_METRICS, historyProvider } from "../../src/deck-shelves/history";
 import type { Engine } from "../../src/engine/engine";
@@ -49,6 +49,74 @@ describe("the Deck Shelves history provider", () => {
       expect(each.id.startsWith("quicklayer.")).toBe(true);
       expect(each.scopes).toEqual(["signed-in", "device"]);
     }
+  });
+
+  it("gives every metric its meaning, the most played games too", () => {
+    expect(HISTORY_METRICS.map((m) => m.semantic)).toEqual(
+      ALL.map((id) => id.replace("quicklayer.", "play.")),
+    );
+    expect(HISTORY_METRICS.find((m) => m.id === "quicklayer.topGames")?.semantic).toBe(
+      "play.topGames",
+    );
+  });
+
+  it("tells the longest and the average session of the period", async () => {
+    const { engine } = await weekOfPlay();
+    const query = period();
+    const answers = await ask(engine, query);
+    const view = engine.historyView()?.view;
+    const inside = [...(view?.sessions ?? []), ...(view?.open ?? [])].filter(
+      (s) => s.start >= query.from && s.start < query.to,
+    );
+    const longest = Math.max(...inside.map((s) => s.activeMs));
+    expect(answered(answers, "longestSession")).toBe(Math.round(longest / MINUTE));
+    const time = answers.get("quicklayer.activeTime")?.value as number;
+    expect(answered(answers, "averageSession")).toBe(Math.round(time / inside.length));
+  });
+
+  it("has no longest or average session for a covered period without play", async () => {
+    const { engine } = await weekOfPlay();
+    const view = engine.historyView()?.view;
+    const starts = [...(view?.sessions ?? []), ...(view?.open ?? [])].map((s) => s.start);
+    const answers = await ask(engine, period({ from: Math.max(...starts) + 1, to: T0 }));
+    expect(answered(answers, "sessions")).toBe(0);
+    for (const name of ["longestSession", "averageSession"]) {
+      expect(answers.get(`quicklayer.${name}`)).toMatchObject({ status: "unknown" });
+      expect(answered(answers, name)).toBeUndefined();
+    }
+  });
+
+  it("takes a day's longest session from its total", async () => {
+    const { engine } = await weekOfPlay();
+    const before = answered(await ask(engine, period()), "longestSession") as number;
+    const start = T0 - 30 * HOUR;
+    const day = Math.floor(start / DAY);
+    const total = { appId: 2, day, start, end: start + 9 * HOUR, activeMs: 8 * HOUR, sessions: 2 };
+    await engine.importPlan({
+      origin: "elsewhere",
+      sessions: [],
+      days: [total],
+      totals: [],
+      leftOut: [],
+    });
+    expect(before).toBeLessThan(240);
+    expect(answered(await ask(engine, period()), "longestSession")).toBe(240);
+  });
+
+  it("splits the time by the local months the period touches, the empty ones as zero", async () => {
+    const { engine } = await weekOfPlay();
+    const query = period({ from: Date.UTC(2026, 7, 20), to: T0, timeZone: "America/Sao_Paulo" });
+    const answers = await ask(engine, query);
+    const points = answered(answers, "monthlyTime") as readonly SeriesPoint[];
+    const [covered] = answers.get("quicklayer.monthlyTime")?.covered ?? [];
+    expect(points.length).toBeGreaterThan(1);
+    expect(points[0]?.from).toBe(covered?.from);
+    expect(points.at(-1)?.to).toBe(covered?.to);
+    for (const [at, p] of points.slice(1).entries()) expect(p.from).toBe(points[at]?.to);
+    for (const p of points.slice(1)) expect(new Date(p.from).getUTCHours()).toBe(3);
+    const sum = points.reduce((n, p) => n + p.value, 0);
+    expect(Math.abs(sum - (answered(answers, "activeTime") as number))).toBeLessThanOrEqual(1);
+    expect(points.some((p) => p.value === 0)).toBe(points.length > 2);
   });
 
   it("counts a covered period whole, in one call for every metric", async () => {

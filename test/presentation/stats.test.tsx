@@ -17,7 +17,7 @@ import {
 import { DAY, MINUTE } from "../../src/shared/time";
 import { flush, manualTime, T0 } from "../helpers";
 import { languages, startedEngine } from "./kit";
-import { byText, click, key, mount } from "./render";
+import { byText, changeField, click, mount } from "./render";
 
 function manualSource() {
   let sink: CaptureSink | null = null;
@@ -240,7 +240,7 @@ describe("statistics page", () => {
     ]);
     await click(rowLabeled(c, "Thu, Oct 15, 10:00 AM")?.querySelector(".sh-row__main"));
     expect(byText(c, "Edit session")).toBeDefined();
-    await key(c.querySelectorAll(".sh-stepped")[2], "ArrowLeft");
+    await changeField(c.querySelectorAll(".sh-stepped")[2], "ArrowLeft");
     await click(byText(c, "Save")?.closest("button"));
     await settle();
     expect(rows(c, "Sessions")[0]).toEqual([

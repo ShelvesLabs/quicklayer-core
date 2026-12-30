@@ -161,8 +161,8 @@ describe("a change refused", () => {
     ["more time than the hours", "bad-time", times({ start: START + 40 * MINUTE })],
     ["under a minute", "bad-time", times({ activeMs: 30_000 })],
     ["a part of a second", "bad-time", times({ activeMs: 90_001 })],
-    ["over twelve hours", "too-long", times({ activeMs: 13 * HOUR })],
-    ["a new one over twelve", "too-long", add({ start: T0 - 20 * HOUR, activeMs: 13 * HOUR })],
+    ["more time than the session lasted", "too-long", times({ activeMs: 13 * HOUR })],
+    ["a new one longer than its hours", "bad-time", add({ activeMs: 2 * HOUR })],
     ["an end after now", "future", add({ start: T0 - HOUR, end: T0 + 1 })],
     ["days no longer whole", "too-old", add({ start: T0 - 31 * DAY, end: T0 - 31 * DAY + HOUR })],
     ["no such game", "bad-game", add({ appId: 0 })],
@@ -220,6 +220,12 @@ describe("a change taken", () => {
     expect(await store.revise(longer, T0)).toMatchObject({ ok: true, crosses: [] });
     const onto = add({ start: START + 100 * MINUTE, end: START + 3 * HOUR });
     expect(store.previewRevision(onto, T0)).toEqual({ ok: true, crosses: [two.id, far.id] });
+  });
+
+  it("takes a new session as long as its hours, however long", async () => {
+    const { store } = await historyOf([one]);
+    const long = add({ start: T0 - 26 * DAY, end: T0 - 26 * DAY + 20 * HOUR, activeMs: 20 * HOUR });
+    expect(await store.revise(long, T0)).toMatchObject({ ok: true });
   });
 
   it("gives a game its pieces, each a session of its own", async () => {

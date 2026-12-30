@@ -13,8 +13,10 @@ function observedOf({ activeMs, uncertainMs, corrected }: Session) {
 export function applyCorrection(s: Session, c: Correction | undefined): Session {
   if (!c) return s;
   const { observedMs, uncertainMs = 0 } = observedOf(s);
+  // A time the user set says nothing of when the player touched the controls.
+  const { noInputMs: _observed, ...rest } = s;
   return {
-    ...s,
+    ...rest,
     activeMs: c.activeMs,
     uncertainMs: 0,
     corrected: { observedMs, at: c.at, ...(uncertainMs > 0 && { uncertainMs }) },

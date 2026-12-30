@@ -2,7 +2,7 @@ import type { HostUiPort } from "@shelveslabs/ui";
 import { act, createElement, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { at, session } from "../stats/plays";
-import { click, key } from "./render";
+import { changeField, click } from "./render";
 import { changingPage } from "./stats-page";
 
 const NOW = at("2026-12-23T21:40:00Z");
@@ -79,7 +79,7 @@ describe("a session's options", () => {
     await click(page.all(MORE)[0]);
     await click(items(page)[0]);
     expect(page.texts(".sh-modal__title")).toEqual(["Edit session"]);
-    await key(page.all(".sh-modal .sh-stepped")[2], "ArrowLeft");
+    await changeField(page.all(".sh-modal .sh-stepped")[2], "ArrowLeft");
     await page.press("button", "Save");
     expect(page.c.textContent).toContain("Corrected (observed 1 h 00 min)");
     await click(page.all(MORE)[0]);

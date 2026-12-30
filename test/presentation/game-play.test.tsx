@@ -235,6 +235,36 @@ describe("a game's play beside the panel", () => {
     await view.unmount();
   });
 
+  it("darkens the game behind the cards only while they can take the focus", async () => {
+    const dim = (c: HTMLElement) =>
+      c.querySelector(".sh-card-layer")?.classList.contains("sh-card-layer--dim");
+    const live = await mount(cardsWith({ actions: recorded().actions }));
+    expect(dim(live.container)).toBe(true);
+    await live.unmount();
+    const still = await mount(cardsWith({}));
+    expect(dim(still.container)).toBe(false);
+    await still.unmount();
+  });
+
+  it("shows the game's name and banner above its first focusable line", async () => {
+    const view = await mount(
+      cardsWith({
+        actions: recorded().actions,
+        art: { 2: { capsule: [], icon: [], header: ["/b.jpg"] } },
+      }),
+    );
+    await click(cardsOf(view.container)[1]);
+    const parts = [".sh-section__title", "img", "[tabindex]"].map((s) =>
+      column(view.container)?.querySelector(s),
+    );
+    const [name, banner, line] = parts;
+    expect(parts.every(Boolean)).toBe(true);
+    for (const above of [name, banner]) {
+      expect(above?.compareDocumentPosition(line as Node)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    }
+    await view.unmount();
+  });
+
   it("is not there while the cards cannot take the focus", async () => {
     const view = await mount(cardsWith({}));
     expect(cardsOf(view.container)[1]?.hasAttribute("tabindex")).toBe(false);
