@@ -49,12 +49,13 @@ const TOKENS = tokens(`
 --ql-lead-grid-min:var(--sh-layer-featured-min);
 --ql-panel-width:var(--sh-layer-panel-width);
 --ql-panel-width-wide:clamp(min(100cqi,19em),78cqi,32.5em);
---ql-panel-bg:var(--ql-surface-overlay);
+--ql-panel-bg:color-mix(in srgb,var(--sh-qam-bg) 97%,transparent);
 --ql-panel-bg-clean:var(--ql-surface);
 --ql-panel-card-bg:transparent;
 --ql-panel-line:var(--sh-layer-panel-line);
 --ql-panel-line-clean:1px solid var(--ql-border);
 --ql-panel-card-shadow:var(--sh-layer-panel-card-shadow);
+--ql-panel-text-shadow-clean:0 0 1px #000,0 0 2px rgba(0,0,0,.95),0 1px 3px rgba(0,0,0,.85);
 --ql-play-banner-ratio:460/215;
 --ql-play-head:20em;
 --ql-quiet-opacity:.72;
@@ -78,6 +79,7 @@ ${IN}.ql-root{height:100%}
 ${IN} .ql-layer{height:100%;contain:layout}
 ${IN} .ql-layer[data-ql-appearance="clean"]{--ql-card-bg:var(--ql-card-bg-clean);--ql-layer-bg:var(--ql-layer-bg-clean);--ql-layer-pad:0;--ql-panel-bg:var(--ql-panel-bg-clean);--ql-panel-line:var(--ql-panel-line-clean);--ql-text-shadow:var(--ql-list-text-shadow)}
 ${IN} .ql-layer[data-ql-appearance="clean"] .ql-card:not(.ql-card--current){--sh-layer-card-shadow:var(--ql-card-shadow-clean)}
+${IN} .ql-layer[data-ql-appearance="clean"] .ql-slot[data-sh-arrange="panel"]{--sh-layer-text-shadow:var(--ql-panel-text-shadow-clean);text-shadow:var(--sh-layer-text-shadow)}
 ${IN} .ql-card{border-radius:var(--ql-card-radius)}
 ${IN} .ql-layer[data-ql-panel~="wide"]{--ql-panel-width:var(--ql-panel-width-wide)}
 ${IN} .ql-layer[data-ql-panel~="filled"]{--sh-layer-panel-bg:var(--ql-panel-bg)}

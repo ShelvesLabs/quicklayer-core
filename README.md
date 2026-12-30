@@ -577,8 +577,9 @@ carry, so a theme can reach each part by its class.
 | `--ql-lead-grid-min` | the grid's smallest width with the running game's card |
 | `--ql-panel-width` | the panel's width |
 | `--ql-panel-width-wide` | the panel's width when the edition asks for a wide one |
-| `--ql-panel-bg` | the native panel's background when the edition asks for one |
+| `--ql-panel-bg` | the native panel's background when the edition asks for one, the menu's colour nearly closed |
 | `--ql-panel-bg-clean` | that background in the clean look |
+| `--ql-panel-text-shadow-clean` | the shadow behind the panel's text in the clean look |
 | `--ql-panel-card-bg` | a card's background in the native panel that has its own: none |
 | `--ql-panel-line` | the line at the panel's edge: none |
 | `--ql-panel-line-clean` | that line in the clean look |

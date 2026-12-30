@@ -42,6 +42,7 @@ const none = { cards: [], empty: "no-data" as const, considered: 0, suppressed: 
 
 const NAME = ".sh-layer-card__name";
 const SCOPE = `:where([data-sh-plugin="${QUICKLAYER_ID}"])`;
+const CLEAN_PANEL = `${SCOPE} .ql-layer[data-ql-appearance="clean"] .ql-slot[data-sh-arrange="panel"]{`;
 
 const options = (patch: Partial<DisplayOptions>): DisplayOptions => ({
   ...DEFAULT_DISPLAY,
@@ -310,6 +311,22 @@ describe("overlay cards", () => {
     const clean = lines(OVERLAY_CSS).find((line) => line.includes('[data-ql-appearance="clean"]{'));
     expect(clean).toContain("--ql-panel-line:var(--ql-panel-line-clean)");
     expect(lines(OVERLAY_CSS)).toContain("--ql-panel-line:var(--sh-layer-panel-line);");
+  });
+
+  it("closes the native panel's background more than the cards', in the menu's own colour", () => {
+    expect(lines(OVERLAY_CSS)).toContain(
+      "--ql-panel-bg:color-mix(in srgb,var(--sh-qam-bg) 97%,transparent);",
+    );
+    expect(lines(OVERLAY_CSS)).toContain("--ql-card-bg:var(--sh-layer-card-bg);");
+  });
+
+  it("gives the text a stronger shadow in the clean panel alone", () => {
+    const strong = lines(OVERLAY_CSS).filter((line) =>
+      line.includes("var(--ql-panel-text-shadow-clean)"),
+    );
+    expect(strong).toHaveLength(1);
+    expect(strong[0]?.startsWith(CLEAN_PANEL)).toBe(true);
+    expect(lines(OVERLAY_CSS)).toContain("--ql-list-text-shadow:0 1px 3px rgba(0,0,0,.7);");
   });
 
   it("puts a header over the panel's cards only with a background", async () => {
