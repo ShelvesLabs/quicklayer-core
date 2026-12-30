@@ -1,6 +1,15 @@
+import type { PowerSample } from "../power/power";
 import { DAY, HOUR, MINUTE } from "../shared/time";
 import { normalizeTimes, DEFAULT_CLOCK_TOLERANCE_MS, type ClockReport } from "./clock";
 import type { FocusState, IdleState, RawEvent } from "./events";
+import {
+  addReading,
+  addSleep,
+  endStretch,
+  keptStretches,
+  type PowerStretch,
+  type StretchDraft,
+} from "./stretches";
 
 // Session builder: pure, the same events and `now` always give the same sessions.
 
@@ -118,6 +127,12 @@ export interface Session {
   readonly flags: SessionFlags;
   /** Present only with two or more battery samples taken while it ran. */
   readonly battery?: BatteryReading;
+  /**
+   * Its time by what fed the device, oldest first; present only when a power source was read
+   * while it ran.
+   * @since 0.3.0
+   */
+  readonly stretches?: readonly PowerStretch[];
   /** Set when the user corrected the active time: what was observed, the uncertain part of it when
    *  there was one, and when it was corrected. */
   readonly corrected?: {
@@ -184,12 +199,13 @@ interface BatterySamples {
 }
 
 /** Its `start` and `end` are on the timeline; `shift` takes them to the wall clock. */
-type Draft = Mutable<Omit<Session, "flags" | "battery">> & {
+type Draft = Mutable<Omit<Session, "flags" | "battery" | "stretches">> & {
   flags: Mutable<SessionFlags>;
   shift: number;
   lastT: number;
   suspendedAt: number | null;
   samples: BatterySamples | null;
+  stretches: StretchDraft[];
 };
 
 interface Orphan {
@@ -288,6 +304,9 @@ class Builder {
       case "battery":
         this.sampleBattery(e.level, e.charging);
         break;
+      case "power":
+        this.samplePower(e, t);
+        break;
     }
   }
 
@@ -305,6 +324,11 @@ class Builder {
 
   private sampleBattery(level: number, charging: boolean): void {
     for (const d of this.open.values()) if (d.suspendedAt === null) sample(d, level, charging);
+  }
+
+  private samplePower(read: PowerSample & { readonly changed?: true }, t: number): void {
+    for (const d of this.open.values())
+      if (d.suspendedAt === null) addReading(d.stretches, read, t, d.activeMs);
   }
 
   /** A sleep read from the clocks, with no suspend seen: open sessions count as suspended from `at`. */
@@ -328,6 +352,7 @@ class Builder {
     for (const [appId, draft] of this.open) {
       if (draft.suspendedAt !== null) draft.flags.suspendUncertain = true;
       draft.suspendedAt = null;
+      endStretch(draft.stretches);
       this.orphans.set(appId, { draft, lastAlive: Math.min(this.lastAlive, t) });
     }
     this.open.clear();
@@ -434,6 +459,7 @@ class Builder {
     if (d.suspendedAt === null) return;
     if (t - d.suspendedAt < this.o.splitAfterSuspendMs) {
       d.interruptions++;
+      addSleep(d.stretches, d.suspendedAt, t);
       d.suspendedAt = null;
       d.lastT = t;
       return;
@@ -590,11 +616,12 @@ function newDraft(
     lastT: t,
     suspendedAt: null,
     samples: null,
+    stretches: [],
   };
 }
 
 function freeze(d: Draft, maxSessionMs: number): Session {
-  const { shift, lastT, suspendedAt, samples, flags, ...rest } = d;
+  const { shift, lastT, suspendedAt, samples, stretches: drafts, flags, ...rest } = d;
   void lastT;
   void suspendedAt;
   const capped = rest.activeMs > maxSessionMs;
@@ -602,6 +629,7 @@ function freeze(d: Draft, maxSessionMs: number): Session {
   const uncertainMs = Math.min(rest.uncertainMs, activeMs);
   const outFlags: SessionFlags = capped ? { ...flags, capped: true } : { ...flags };
   const battery = reading(samples);
+  const stretches = keptStretches(drafts, shift);
   const session: Mutable<Session> = {
     ...rest,
     start: rest.start + shift,
@@ -610,7 +638,12 @@ function freeze(d: Draft, maxSessionMs: number): Session {
     uncertainMs,
     flags: outFlags,
     ...(battery ? { battery } : {}),
+    ...(stretches ? { stretches } : {}),
   };
+  return withoutUnset(session);
+}
+
+function withoutUnset(session: Mutable<Session>): Session {
   if (session.name === undefined) delete session.name;
   if (session.play === undefined) delete session.play;
   if (session.account === undefined) delete session.account;

@@ -50,6 +50,7 @@ import {
   unexpired,
   readSessions,
   without,
+  withoutReadings,
   withoutSpare,
 } from "./retention";
 import {
@@ -583,13 +584,14 @@ export class HistoryStore {
     return event;
   }
 
-  /** A full log lets go of what changes no session first, and only then of its oldest events. */
+  /** A full log lets go of what changes no session first, then of its oldest power readings, which
+   *  only the stretches are made from, and only then of its oldest events. */
   private trimRaw(): void {
-    this.raw = withoutSpare(this.raw);
-    const excess = this.raw.length - this.policy.maxRawEvents;
-    if (excess <= 0) return;
-    this.raw.splice(0, excess);
-    this.meta.overflow += excess;
+    const lean = withoutSpare(this.raw);
+    const most = this.policy.maxRawEvents;
+    const read = withoutReadings(lean, lean.length - most);
+    this.raw = read.slice(Math.max(0, read.length - most));
+    this.meta.overflow += lean.length - this.raw.length;
   }
 
   /** The history at `now`. Records past the retention that no compaction has folded yet are

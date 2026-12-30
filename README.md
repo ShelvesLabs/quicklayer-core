@@ -54,6 +54,23 @@ know where it runs.
   unless the user goes on without it (`withoutRestorePoint`).
 - **Cards:** up to six games ranked by recency, repeated days, time and continuity, each with a
   reason built from its evidence, in English and Brazilian Portuguese.
+- **Power:** where an edition gives a `PowerSource`, a session keeps its `stretches`: its time
+  under each supply (the battery, external power, a UPS, unknown) and each sleep, with the play
+  time, the battery's levels and, where the readings had them, the energy used in Wh and the mean
+  power in W. A stretch goes from the first reading of a supply to the last, or to the change the
+  source told of, so the time between two stretches is of neither. A session keeps eight; past
+  that the shortest become one that says how many it stands for and the time each supply had in
+  it. The history file carries them.
+  With a `BatterySource` alone a session is stored as before.
+- **Energy:** `sessionEnergy` and `energyByDevice` read the stretches: the time under each supply,
+  the percent a battery lost while it fed the device, and the energy in Wh and the mean power in W
+  of each part that was read, each with the time it stands on. A device's percent per hour played
+  and about how long its battery lasts in play, as a range, need half an hour of play on the
+  battery (`RUNTIME_MIN_MS`), and leave out a session whose level rose on the battery. The range
+  allows for whole percents alone: a level read wrong at the end of a session can still put the
+  battery's true time outside it. A percent is never turned into Wh, and never added to another
+  device's: `compareEnergy` compares two devices only in watts of the same part measured the same
+  way, never a measure with an estimate, and says why when it cannot. `batteryPerHour` and `batteryUse` are unchanged.
 - **Engine:** joins them, event-driven, with one timer only while a game runs.
 - **Habits:** a game's sessions, captured time and active days over the week and 30 days, its
   last session and the battery it drains per hour, for other products to read; a game never
@@ -301,6 +318,7 @@ scheduler is optional.
 | `DataPlaces` | where restore points go and the settings a backup carries (`backupSettings` over a settings port); without them there are none |
 | `Clock`, `Scheduler` | wall and monotonic time, the time zone, one timer (`systemClock`, `systemScheduler`) |
 | `AccountSource`, `BatterySource` | the signed-in account and the battery, recorded with each session; the account's name, when given, stays on the device only, to tell the accounts apart |
+| `PowerSource` | what feeds the device, the battery's level and, where the platform reads them, the energy in Wh and the power in W, each with what it is of and whether it is estimated; a value it lacks comes with the reason, never as zero. Given in place of `BatterySource`, and read at the same moments (`powerFromBattery` makes one of a battery source) |
 | `PlayFilesPort` | the histories other programs keep on the device, and the file the user picks as text; without it, none is offered (`madeUpPlayFiles`, in `./testing`, answers with what a test gives it) |
 | `LocaleSource` | the language the texts follow (`fixedLocale`) |
 | `CaptureLease` | who records play when two editions run side by side (`sharedLease` speaks the protocol over an object both can reach, `leasedSource` captures only while holding it) |

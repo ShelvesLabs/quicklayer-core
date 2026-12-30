@@ -81,13 +81,27 @@ export * from "./native/native";
 export * from "./native/tab-sections";
 export * from "./notices/notices";
 export * from "./platform";
+export {
+  type ChargeState,
+  type KeptMeasure,
+  type NoValue,
+  type PowerMeasure,
+  type PowerReading,
+  type PowerSample,
+  type PowerScope,
+  type PowerSource,
+  type PowerSupply,
+  powerFromBattery,
+} from "./power/power";
 export * from "./ranking/ranker";
 export * from "./sessions/clock";
 export * from "./sessions/events";
 export * from "./sessions/sessions";
+export { MAX_STRETCHES, type PowerStretch, type SupplyTimes } from "./sessions/stretches";
 export * from "./shared/store";
 export * from "./shared/time";
 export * from "./stats/day";
+export * from "./stats/energy";
 export * from "./stats/habits";
 export { earlierTime, type PlayHistory } from "./stats/plays";
 export * from "./stats/periods";

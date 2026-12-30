@@ -30,6 +30,7 @@ import {
   type StoreStatus,
 } from "../history/records";
 import { rank, type RankerOptions, type RankResult } from "../ranking/ranker";
+import { type PowerSample, type PowerSource, type PowerSupply, powerSample } from "../power/power";
 import type { BuilderOptions } from "../sessions/sessions";
 import { type CaptureSignal, isHexId, type RawEvent } from "../sessions/events";
 import { createStore, type Store } from "../shared/store";
@@ -56,8 +57,9 @@ import {
 import { DEFAULT_ENGINE_SETTINGS, type EngineSettings, engineSettings } from "./settings";
 
 // Event-driven: work happens when a signal arrives. The only timer is the checkpoint, armed only
-// while a game runs, and the battery is read only beside a signal. Idle and focus changes stay in
-// memory until the next checkpoint, start, stop or other signal writes the log.
+// while a game runs, and the battery and the power are read only beside a signal. Idle, focus and
+// a change of supply stay in memory until the next checkpoint, start, stop or other signal writes
+// the log.
 
 /** `persistent`: kept across restarts; `memory`: until the edition restarts. */
 export type StorageKind = "persistent" | "memory";
@@ -122,6 +124,12 @@ export interface EngineOptions {
   readonly account?: AccountSource;
   /** The battery, where the platform reads it. */
   readonly battery?: BatterySource;
+  /**
+   * The power, where the platform reads more of it than the battery's level; read in place of
+   * `battery`, at the same moments, and the session's battery comes from it.
+   * @since 0.3.0
+   */
+  readonly power?: PowerSource;
   /** Wall and monotonic time, and the time zone. */
   readonly clock: Clock;
   /** The one timer the engine arms, only while a game runs. */
@@ -363,7 +371,15 @@ const SAMPLED: ReadonlySet<string> = new Set(["app.start", "checkpoint", "resume
 
 /** The signals that only change how the time between events counts: they are written with the
  *  next event that is not one of them, so going idle and back rewrites nothing. */
-const HELD: ReadonlySet<string> = new Set(["idle", "focus"]);
+const HELD: ReadonlySet<string> = new Set(["idle", "focus", "power"]);
+
+/** The signals of one power reading: the battery sample in it, as a battery source gives it, and
+ *  the reading. A level under an unknown supply is no battery sample. */
+function powerSignals(sample: PowerSample): CaptureSignal[] {
+  const power: CaptureSignal = { kind: "power", ...sample };
+  if (sample.level === undefined || sample.supply === "unknown") return [power];
+  return [{ kind: "battery", level: sample.level, charging: sample.supply !== "battery" }, power];
+}
 
 /** One write for a signal and its battery sample, none for a held one. */
 function saveAfter(store: HistoryStore, signal: CaptureSignal): Promise<void> {
@@ -520,6 +536,8 @@ export function createEngine(options: EngineOptions): Engine {
   const recovery = createStore<RecoveryState>({ offer: null });
   let handle: CaptureHandle | null = null;
   let offAccount: (() => void) | null = null;
+  let offPower: (() => void) | null = null;
+  let supply: PowerSupply | null = null;
   // The newest event of the runs before this one. A restarted edition learns of the running game
   // dated by its first start, often inside the previous run; read at that date, the run's next
   // step would count that stretch a second time.
@@ -625,12 +643,33 @@ export function createEngine(options: EngineOptions): Engine {
 
   const measure = (store: HistoryStore) => state.set({ historyBytes: store.bytes() });
 
+  function powerNow(power: PowerSource): PowerSample {
+    const sample = powerSample(power.current());
+    supply = sample.supply;
+    return sample;
+  }
+
+  /** What is read beside a signal: the battery's sample and, from a power source, its reading. */
+  function samplesNow(): CaptureSignal[] {
+    if (options.power) return powerSignals(powerNow(options.power));
+    const reading = options.battery?.current();
+    if (reading?.level === undefined) return [];
+    return [{ kind: "battery", level: reading.level, charging: ON_POWER.has(reading.state) }];
+  }
+
   async function sampleBattery(store: HistoryStore, at: number, mono: number): Promise<void> {
     if (disposed) return;
-    const reading = options.battery?.current();
-    if (reading?.level === undefined) return;
-    const charging = ON_POWER.has(reading.state);
-    await store.append({ kind: "battery", level: reading.level, charging }, at, mono, true);
+    for (const sample of samplesNow()) await store.append(sample, at, mono, true);
+  }
+
+  /** A change the source tells of is kept only during a game and when the supply is another. It
+   *  carries its own moment: the writes ahead of it may take a while. */
+  function supplyChanged(power: PowerSource): void {
+    const before = supply;
+    if (!state.get().gameRunning) return;
+    const read = powerNow(power);
+    if (read.supply === before) return;
+    void record({ kind: "power", ...read, changed: true }, clock.now());
   }
 
   const stopsGame = (signal: CaptureSignal) =>
@@ -716,12 +755,19 @@ export function createEngine(options: EngineOptions): Engine {
     handle = source.start((signal, at) => void record(signal, at));
     // After the source's replay of the running apps, so their dated starts keep their own time.
     if (options.account) followAccount(options.account);
+    followPower(options.power);
     state.set({ capture: handle ? "running" : "unavailable" });
+  }
+
+  function followPower(power: PowerSource | undefined): void {
+    offPower = power?.onChange?.(() => supplyChanged(power)) ?? null;
   }
 
   function stopCapture(): void {
     offAccount?.();
     offAccount = null;
+    offPower?.();
+    offPower = null;
     handle?.stop();
     handle = null;
     arm();

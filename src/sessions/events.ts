@@ -1,5 +1,6 @@
 // Sources emit `CaptureSignal`s; the engine stamps them into `RawEvent`s and keeps them for a
 // short time, so sessions can be rebuilt after a crash or restart.
+import { isPowerSample, type PowerSample } from "../power/power";
 
 /** Whether the game window has focus. `unknown` when the source cannot tell. */
 export type FocusState = "focused" | "background" | "unknown";
@@ -41,7 +42,13 @@ export type CaptureSignal =
   /** Battery level in percent and whether the device is on external power, charging or not. */
   | { readonly kind: "battery"; readonly level: number; readonly charging: boolean }
   /** The signed-in account as the platform's opaque id, or null while none is known. */
-  | { readonly kind: "account"; readonly id: string | null };
+  | { readonly kind: "account"; readonly id: string | null }
+  /**
+   * What feeds the device and what was read of it; `changed` when the source told, at that
+   * moment, that the supply was another.
+   * @since 0.3.0
+   */
+  | ({ readonly kind: "power"; readonly changed?: true } & PowerSample);
 
 /** Every kind of signal. */
 export type SignalKind = CaptureSignal["kind"];
@@ -73,6 +80,7 @@ const KINDS: ReadonlySet<string> = new Set<SignalKind>([
   "run.stop",
   "battery",
   "account",
+  "power",
 ]);
 const FOCUS: ReadonlySet<string> = new Set<FocusState>(["focused", "background", "unknown"]);
 const IDLE: ReadonlySet<string> = new Set<IdleState>(["active", "idle", "unknown"]);
@@ -91,6 +99,8 @@ const validSleep = (o: Payload) => o.uncertain === undefined || typeof o.uncerta
 const validStop = (o: Payload) => validApp(o) && validSleep(o);
 const validBattery = (o: Payload) =>
   isNum(o.level) && o.level >= 0 && o.level <= 100 && typeof o.charging === "boolean";
+const validPower = (o: Payload) =>
+  isPowerSample(o) && (o.changed === undefined || o.changed === true);
 
 /** The payload check of each kind that carries one. */
 const PAYLOADS: Readonly<Partial<Record<SignalKind, (o: Payload) => boolean>>> = {
@@ -103,6 +113,7 @@ const PAYLOADS: Readonly<Partial<Record<SignalKind, (o: Payload) => boolean>>> =
   resume: validSleep,
   battery: validBattery,
   account: (o) => o.id === null || isHexId(o.id),
+  power: validPower,
 };
 
 function validPayload(o: Payload): boolean {

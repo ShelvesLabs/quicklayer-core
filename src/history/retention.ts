@@ -195,8 +195,10 @@ export function rawToKeep(raw: readonly RawEvent[], cut: RawCut): RawEvent[] {
 }
 
 type Sample = Extract<RawEvent, { kind: "battery" }>;
+type Reading = Extract<RawEvent, { kind: "power" }>;
 
 const isSample = (e: RawEvent): e is Sample => e.kind === "battery";
+const isReading = (e: RawEvent): e is Reading => e.kind === "power";
 
 const sameMoment = (a: RawEvent, b: RawEvent) =>
   a.run === b.run && a.at === b.at && a.mono === b.mono;
@@ -232,6 +234,17 @@ const between = (before: RawEvent | undefined, e: RawEvent, after: RawEvent | un
   agree(e, after) &&
   agree(before, after);
 
+/** Whether the clocks go on together through an event, whatever stands beside it. */
+const smooth = (before: RawEvent, e: RawEvent, after: RawEvent) =>
+  steady(before, e) && steady(e, after) && steady(before, after);
+
+// A checkpoint has one reading beside it, and changes of supply come one at a time.
+const MOST_READINGS = 4;
+
+/** The next event that is no power reading: a reading weighs on nothing but the stretches. */
+const nextPast = (raw: readonly RawEvent[], i: number) =>
+  raw.slice(i + 1, i + 1 + MOST_READINGS).find((e) => !isReading(e));
+
 /**
  * The raw events sessions are built from, without the ones that change nothing in them: a
  * checkpoint its battery sample stands for, and a checkpoint or sample between two that agree
@@ -240,10 +253,22 @@ const between = (before: RawEvent | undefined, e: RawEvent, after: RawEvent | un
 export function withoutSpare(raw: readonly RawEvent[]): RawEvent[] {
   const sampled = raw.filter((e, i) => !sampledCheckpoint(e, raw[i + 1]));
   const kept: RawEvent[] = [];
+  let last: RawEvent | undefined;
   sampled.forEach((e, i) => {
-    if (!between(kept.at(-1), e, sampled[i + 1])) kept.push(e);
+    const spare =
+      between(last, e, nextPast(sampled, i)) && smooth(kept[kept.length - 1], e, sampled[i + 1]);
+    if (spare) return;
+    kept.push(e);
+    if (!isReading(e)) last = e;
   });
   return kept;
+}
+
+/** The events without the `count` oldest power readings, or all of them when fewer. The oldest go
+ *  first so none is missing between two that stay, where a change of supply would go unseen. */
+export function withoutReadings(raw: readonly RawEvent[], count: number): RawEvent[] {
+  let left = count;
+  return raw.filter((e) => !isReading(e) || left-- <= 0);
 }
 
 /** Daily totals still inside the aggregate retention. */

@@ -244,7 +244,7 @@ function correctedIn({ corrected }: Session, part: number, second: 0 | 1) {
  *  so each gets its share of the hours, and the two add up to the one. */
 function cutSession(s: Session, cut: number): readonly [Session, Session] {
   const part = (cut - s.start) / (s.end - s.start);
-  const { battery: _unknown, corrected: _shared, ...rest } = s;
+  const { battery: _unknown, stretches: _whole, corrected: _shared, ...rest } = s;
   const piece = (second: 0 | 1) => ({
     ...rest,
     activeMs: cutIn(s.activeMs, part)[second],
@@ -273,7 +273,7 @@ function correctedOver(sessions: readonly Session[]) {
 /** The sessions as one, oldest first. What was read of each battery says nothing of the whole. */
 function joinSessions(sessions: readonly Session[]): Session {
   const [first, last] = [sessions[0], sessions[sessions.length - 1]];
-  const { battery: _unknown, corrected: _summed, ...rest } = first;
+  const { battery: _unknown, stretches: _each, corrected: _summed, ...rest } = first;
   return {
     ...rest,
     end: Math.max(...sessions.map((s) => s.end)),
@@ -314,13 +314,14 @@ function addedSession(r: Of<"add">, own: string): Session {
 
 const marked = (s: Session, by: string): Session => ({ ...s, revised: [...(s.revised ?? []), by] });
 
-/** The session with its times set: with new hours, no mark of the old ones holds. */
+/** The session with its times set: with new hours, no mark and no stretch of the old ones holds. */
 function timedSession(s: Session, r: Of<"times">): Session {
   const set = applyCorrection(s, { sessionId: s.id, activeMs: r.activeMs, at: r.at });
   if (r.start === undefined && r.end === undefined) return set;
   const [start, end] = [r.start ?? s.start, r.end ?? s.end];
   const idleMs = Math.max(0, Math.min(s.idleMs, end - start - r.activeMs));
-  return { ...set, start, end, idleMs, flags: {} };
+  const { stretches: _old, ...rest } = set;
+  return { ...rest, start, end, idleMs, flags: {} };
 }
 
 const known = <T extends object>(fields: T) =>

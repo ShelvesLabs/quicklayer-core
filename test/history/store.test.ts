@@ -3,6 +3,8 @@ import { HistoryStore } from "../../src/history/store";
 import { KEYS, SCHEMA_VERSION } from "../../src/history/records";
 import type { KeyValue } from "../../src/history/storage";
 import { memoryKeyValue } from "../../src/platform";
+import type { PowerSupply } from "../../src/power/power";
+import type { CaptureSignal } from "../../src/sessions/events";
 import { DAY, HOUR, MINUTE } from "../../src/shared/time";
 import { T0 } from "../helpers";
 
@@ -351,5 +353,67 @@ describe("history store", () => {
       expect(kv.dump().prefs).toEqual(paused);
       expect(kv.dump().raw).toEqual([]);
     }
+  });
+});
+
+describe("a full log with power readings", () => {
+  type Told = readonly [minute: number, signal: CaptureSignal];
+  const reading = (level: number, supply: PowerSupply = "battery", more = {}): CaptureSignal => ({
+    kind: "power",
+    supply,
+    level,
+    power: { value: 9, scope: "system" },
+    ...more,
+  });
+  const CHECKPOINT: CaptureSignal = { kind: "checkpoint" };
+  /** What one mark writes: the checkpoint, the battery's sample and the reading. */
+  function mark(minute: number): Told[] {
+    const level = 95 - Math.floor(minute / 20);
+    const signals = [CHECKPOINT, { kind: "battery", level, charging: false }, reading(level)];
+    return signals.map((signal): Told => [minute, signal as CaptureSignal]);
+  }
+
+  /** The sessions of a game before and of one with `told` in it. */
+  async function kept(told: readonly Told[], end: number) {
+    const store = await HistoryStore.open(memoryKeyValue());
+    await store.startRun();
+    const all: Told[] = [
+      [-60, { kind: "app.start", appId: 2 }],
+      [-30, { kind: "app.stop", appId: 2 }],
+      [0, { kind: "app.start", appId: 1 }],
+      ...told,
+      [end, { kind: "app.stop", appId: 1 }],
+    ];
+    for (const [minute, signal] of all)
+      await store.append(signal, T0 + minute * MINUTE, minute * MINUTE, true);
+    const { sessions } = store.view(T0 + end * MINUTE);
+    const times = sessions.map((s) => [s.appId, s.start, s.end, s.activeMs, s.battery, s.flags]);
+    return { sessions, times, overflow: store.overflow };
+  }
+
+  const withBatteryAlone = (told: readonly Told[], end: number) =>
+    kept(
+      told.filter(([, signal]) => signal.kind !== "power"),
+      end,
+    );
+
+  it("keeps the sessions a battery alone would, a mark a minute for thirteen hours", async () => {
+    const told = Array.from({ length: 780 }, (_, minute) => mark(minute)).flat();
+    const [read, alone] = [await kept(told, 780), await withBatteryAlone(told, 780)];
+    expect(alone.sessions).toHaveLength(2);
+    expect(read.times).toEqual(alone.times);
+    expect(read.sessions[1].stretches?.length).toBeGreaterThan(0);
+  });
+
+  it("keeps them through any number of changes of supply", async () => {
+    const changes = Array.from(
+      { length: 2100 },
+      (_, n): Told => [6 + n / 60, reading(90, n % 2 ? "battery" : "external", { changed: true })],
+    );
+    const told = [mark(0), mark(5), changes, mark(45), mark(50)].flat();
+    const [read, alone] = [await kept(told, 55), await withBatteryAlone(told, 55)];
+    expect(read.overflow).toBeGreaterThan(0);
+    expect(alone.sessions).toHaveLength(2);
+    expect(read.times).toEqual(alone.times);
   });
 });

@@ -1,5 +1,6 @@
 // Reads QuickLayer's own export back. Every field is checked and an entry that fails is skipped,
 // never repaired: a missing session can be imported later, a wrong one cannot be told from play.
+import { isKeptMeasure, type KeptMeasure, SUPPLIES } from "../power/power";
 import { isAppId, isHexId } from "../sessions/events";
 import {
   DEFAULT_BUILDER_OPTIONS,
@@ -8,6 +9,7 @@ import {
   type Session,
   type SessionFlags,
 } from "../sessions/sessions";
+import { MAX_STRETCHES, type PowerStretch, type SupplyTimes } from "../sessions/stretches";
 import { DAY, SECOND } from "../shared/time";
 import { type EarlierTime, readEarlier } from "./earlier";
 import { type NoteRecord, readState } from "./notes";
@@ -138,6 +140,102 @@ function battery(v: unknown): BatteryReading | null | undefined {
   };
 }
 
+/** A measure written under its unit's name, or null when it does not check. */
+function measureIn(v: unknown, unit: "wh" | "watts"): KeptMeasure | null {
+  if (!isObject(v)) return null;
+  const { scope, estimated } = v;
+  const measure = { value: v[unit], scope, ...(estimated !== undefined && { estimated }) };
+  return isKeptMeasure(measure) ? measure : null;
+}
+
+const MAX_SUPPLIES = SUPPLIES.size + 1;
+const isSupply = (v: unknown) => SUPPLIES.has(v) || v === "asleep";
+
+const isTimeOf = ([supply, seconds]: [string, unknown]) => isSupply(supply) && isCount(seconds);
+
+const timesIn = (v: unknown): SupplyTimes =>
+  Object.fromEntries(Object.entries(v as Entry).map(([supply, s]) => [supply, secondsIn(s)]));
+
+const STRETCH_DETAILS: Checks = {
+  from: isLevel,
+  to: isLevel,
+  energy: (v) => measureIn(v, "wh") !== null,
+  power: (v) => measureIn(v, "watts") !== null,
+  joined: (v) => isCount(v) && v > 1,
+  times: (v) => isObject(v) && Object.keys(v).length > 1 && Object.entries(v).every(isTimeOf),
+};
+
+const isStretch = (v: unknown): v is Entry =>
+  isObject(v) &&
+  isSupply(v.supply) &&
+  !Number.isNaN(instant(v.start)) &&
+  isCount(v.seconds) &&
+  isCount(v.activeSeconds) &&
+  (v.from === undefined) === (v.to === undefined) &&
+  detailsFit(v, STRETCH_DETAILS);
+
+function stretchOf(e: Entry): PowerStretch {
+  const [energy, power] = [measureIn(e.energy, "wh"), measureIn(e.power, "watts")];
+  return {
+    supply: e.supply as PowerStretch["supply"],
+    start: instant(e.start),
+    ms: secondsIn(e.seconds),
+    activeMs: secondsIn(e.activeSeconds),
+    ...(e.from !== undefined && { from: e.from as number, to: e.to as number }),
+    ...(energy && { energy }),
+    ...(power && { power }),
+    ...(e.joined !== undefined && { joined: e.joined as number }),
+    ...(e.times !== undefined && { times: timesIn(e.times) }),
+  };
+}
+
+// A file's times are rounded to the second, each on its own.
+const SLACK_MS = 2 * SECOND;
+
+const isRead = ({ from, energy, power }: PowerStretch) =>
+  from !== undefined || energy !== undefined || power !== undefined;
+
+const readsNoStore = ({ energy }: PowerStretch) => energy?.scope !== "battery";
+
+/** What a stretch may read by its supply: a battery's level falls, and what it holds is told only
+ *  while it feeds the device. */
+const READS: Readonly<Record<PowerStretch["supply"], (s: PowerStretch) => boolean>> = {
+  battery: ({ from = 0, to = 0 }) => to <= from,
+  external: readsNoStore,
+  ups: readsNoStore,
+  unknown: readsNoStore,
+  asleep: (s) => s.activeMs === 0 && !isRead(s),
+};
+
+const readsFit = (s: PowerStretch) =>
+  s.joined === undefined ? !s.times && READS[s.supply](s) : !isRead(s);
+
+const total = (times: Iterable<number>) => [...times].reduce((sum, ms) => sum + ms, 0);
+
+const timesFit = ({ ms, activeMs, times }: PowerStretch) =>
+  activeMs <= ms + SLACK_MS &&
+  (!times || Math.abs(total(Object.values(times)) - ms) <= MAX_SUPPLIES * SECOND);
+
+/** Whether stretches are ones a session from `start` to `end` could keep. */
+function fitIn(list: readonly PowerStretch[], start: number, end: number): boolean {
+  const inside = (s: PowerStretch) =>
+    s.start >= start - SLACK_MS && s.start + s.ms <= end + SLACK_MS;
+  const covered = total(list.map((s) => s.ms));
+  return (
+    list.every((s) => inside(s) && readsFit(s) && timesFit(s)) &&
+    covered <= end - start + list.length * SECOND
+  );
+}
+
+/** An entry's stretches: nothing when it has none, null when one does not check. */
+function stretches(v: unknown, start: number, end: number): PowerStretch[] | null | undefined {
+  if (v === undefined) return undefined;
+  const isList = Array.isArray(v) && v.length > 0 && v.length <= MAX_STRETCHES;
+  if (!isList || !v.every(isStretch)) return null;
+  const list = v.map(stretchOf);
+  return fitIn(list, start, end) ? list : null;
+}
+
 function flags(v: unknown): SessionFlags | null {
   if (!Array.isArray(v) || v.some((mark) => !MARKS.has(mark))) return null;
   return Object.fromEntries(v.map((mark) => [MARKS.get(mark), true]));
@@ -177,7 +275,7 @@ function sessionOf(
   start: number,
   end: number,
   marks: SessionFlags,
-  reading?: BatteryReading,
+  read: Pick<Session, "battery" | "stretches">,
 ): Session {
   return {
     id: e.id as string,
@@ -191,7 +289,8 @@ function sessionOf(
     activeMs: (e.observedSeconds as number) * SECOND,
     ...detailsOf(e),
     flags: marks,
-    ...(reading ? { battery: reading } : {}),
+    ...(read.battery ? { battery: read.battery } : {}),
+    ...(read.stretches ? { stretches: read.stretches } : {}),
     ...(e.play !== undefined && { play: e.play as number }),
     firstSeq: 0,
     lastSeq: 0,
@@ -212,8 +311,10 @@ function session(e: Entry): ImportedSession | null {
   const [start, end] = [instant(e.start), instant(e.end)];
   const marks = flags(e.marks);
   const reading = battery(e.battery);
-  if (!validSession(e, start, end) || !marks || reading === null) return null;
-  return { session: sessionOf(e, start, end, marks, reading), ...correctionOf(e) };
+  const parts = stretches(e.stretches, start, end);
+  if (!validSession(e, start, end) || !marks || reading === null || parts === null) return null;
+  const read = { battery: reading, stretches: parts };
+  return { session: sessionOf(e, start, end, marks, read), ...correctionOf(e) };
 }
 
 const dayOf = (v: unknown) =>

@@ -1,6 +1,8 @@
 // The history as one self-describing file: units, unambiguous instants, sources and ids an
 // importer can dedupe by. Pure, so the same history always exports the same text.
+import type { KeptMeasure } from "../power/power";
 import type { BatteryReading, Session } from "../sessions/sessions";
+import type { PowerStretch, SupplyTimes } from "../sessions/stretches";
 import { DAY } from "../shared/time";
 import { earlierEntry } from "./earlier";
 import { playOf } from "./ids";
@@ -70,6 +72,32 @@ const batteryEntry = (b: BatteryReading) => ({
   ...told({ used: b.used, usedSeconds: someSeconds(b.usedMs ?? 0), unplugged: b.unplugged }),
 });
 
+/** A measure under its unit's name. */
+const measureEntry = (unit: "wh" | "watts", { value, ...of }: KeptMeasure) => ({
+  [unit]: value,
+  ...of,
+});
+
+const timesEntry = (times: SupplyTimes) =>
+  Object.fromEntries(Object.entries(times).map(([supply, ms]) => [supply, seconds(ms)]));
+
+const stretchEntry = (s: PowerStretch) => ({
+  supply: s.supply,
+  start: instant(s.start),
+  seconds: seconds(s.ms),
+  activeSeconds: seconds(s.activeMs),
+  ...(s.from !== undefined && { from: s.from, to: s.to }),
+  ...(s.energy && { energy: measureEntry("wh", s.energy) }),
+  ...(s.power && { power: measureEntry("watts", s.power) }),
+  ...(s.joined && { joined: s.joined }),
+  ...(s.times && { times: timesEntry(s.times) }),
+});
+
+const powerEntries = (s: Session) => ({
+  ...(s.battery ? { battery: batteryEntry(s.battery) } : {}),
+  ...(s.stretches ? { stretches: s.stretches.map(stretchEntry) } : {}),
+});
+
 function sessionEntry(s: Session, device: string) {
   return {
     // An imported session keeps the id it arrived with, so it stays one entry on every device.
@@ -85,7 +113,7 @@ function sessionEntry(s: Session, device: string) {
     account: s.account ?? null,
     marks: marks(s),
     ...sessionDetails(s),
-    ...(s.battery ? { battery: batteryEntry(s.battery) } : {}),
+    ...powerEntries(s),
   };
 }
 
