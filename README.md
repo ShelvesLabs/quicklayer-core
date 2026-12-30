@@ -65,12 +65,13 @@ know where it runs.
 - **Energy:** `sessionEnergy` and `energyByDevice` read the stretches: the time under each supply,
   the percent a battery lost while it fed the device, and the energy in Wh and the mean power in W
   of each part that was read, each with the time it stands on. A device's percent per hour played
-  and about how long its battery lasts in play, as a range, need half an hour of play on the
-  battery (`RUNTIME_MIN_MS`), and leave out a session whose level rose on the battery. The range
-  allows for whole percents alone: a level read wrong at the end of a session can still put the
-  battery's true time outside it. A percent is never turned into Wh, and never added to another
-  device's: `compareEnergy` compares two devices only in watts of the same part measured the same
-  way, never a measure with an estimate, and says why when it cannot. `batteryPerHour` and `batteryUse` are unchanged.
+  and about how long its battery lasts in play, as a range, need half an hour of play on the battery
+  (`RUNTIME_MIN_MS`), and leave out a session whose level rose on the battery. The range allows for
+  whole percents alone: a level read wrong at the end of a session can still put the battery's true
+  time outside it. A percent is never turned into Wh, and never added to another device's:
+  `compareEnergy` compares two devices only in watts of the same part measured the same way, never a
+  measure with an estimate, and says why when it cannot. `batteryPerHour` and `batteryUse` are
+  unchanged.
 - **Engine:** joins them, event-driven, with one timer only while a game runs.
 - **Habits:** a game's sessions, captured time and active days over the week and 30 days, its
   last session and the battery it drains per hour, for other products to read; a game never
@@ -447,9 +448,9 @@ deleted for good is not listed, as nothing of it is kept.
 
 "Clean up short sessions" finds the sessions shorter than a number of minutes, from 1 to 30, in one
 month or in all the detail kept, of one game or of every game. Each session found is marked and can
-be unmarked. The button asks first, then deletes the marked ones as one change after a restore point, and "Undo" on
-the notice brings them all back. When the restore point cannot be saved the page says so and goes on
-only after a confirmation.
+be unmarked. The button asks first, then deletes the marked ones as one change after a restore
+point, and "Undo" on the notice brings them all back. When the restore point cannot be saved the
+page says so and goes on only after a confirmation.
 
 A period before the history starts reads "No data", never zero, and a day that keeps only its totals
 says so. A device or an account chosen in the filters has a history of its own: a period before its
@@ -475,15 +476,16 @@ not bind is not offered. A device that answers `unsupported` is offered no datab
 "Import history" opens this page through `openImport`; without it, it reads QuickLayer's own file at
 once.
 
-The preview counts what goes in, what is here already, what is in doubt and what stays out, each with
-its reason, and stores nothing. The user says there which sessions changed in their program go in
-beside the ones here, which game each unknown one is, whose play it is when the file does not say, and
-which totals with no date come. Play an earlier import brought and the file no longer has is told
-before those choices, since a session edited there may count twice. `links` and `keepLinks` of the
-port give the next import the links of the ones before. When the times are read by the first import's time zone and the device
-is no longer in it, the page asks before the preview. A file of QuickLayer's own that deletes sessions
-kept here says so at the top and asks again before it is stored. A file with more play than the
-history has room for says how much of it fits, and the user may bring the latest part alone.
+The preview counts what goes in, what is here already, what is in doubt and what stays out, each
+with its reason, and stores nothing. The user says there which sessions changed in their program go
+in beside the ones here, which game each unknown one is, whose play it is when the file does not
+say, and which totals with no date come. Play an earlier import brought and the file no longer has
+is told before those choices, since a session edited there may count twice. `links` and `keepLinks`
+of the port give the next import the links of the ones before. When the times are read by the first
+import's time zone and the device is no longer in it, the page asks before the preview. A file of
+QuickLayer's own that deletes sessions kept here says so at the top and asks again before it is
+stored. A file with more play than the history has room for says how much of it fits, and the user
+may bring the latest part alone.
 
 One press stores it all, after a restore point; when that point cannot be saved, the page asks
 whether to go on. The file is checked once more as it is stored: if the history changed since the
