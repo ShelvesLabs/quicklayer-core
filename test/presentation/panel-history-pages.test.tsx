@@ -1,5 +1,5 @@
 import { ShProvider } from "@shelveslabs/ui";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   HistorySection,
   type HistorySectionProps,
@@ -9,7 +9,10 @@ import {
 import { startedEngine } from "./kit";
 import { byText, click, mount } from "./render";
 
-type Opens = Pick<HistorySectionProps, "openChanges" | "openShortSessions">;
+type Opens = Pick<
+  HistorySectionProps,
+  "openChanges" | "openShortSessions" | "openImport" | "files"
+>;
 
 /** The History section alone, open, with the pages the edition opens from it. */
 async function history(opens: Opens = {}) {
@@ -60,6 +63,31 @@ describe("the History section's pages", () => {
     const view = await history({ openShortSessions: () => undefined });
     expect(view.labels()).toContain("Clean up short sessions");
     expect(view.labels()).not.toContain("Changes you made");
+    await view.close();
+  });
+
+  it("open the import from the history file's row, which reads no file then", async () => {
+    const refuse = vi.fn(async () => ({ ok: false, reason: "x", message: "x" }) as const);
+    const files = { saveText: refuse, openText: refuse };
+    const openImport = vi.fn();
+    const plain = await history({ files });
+    const before = plain.labels();
+    await click(plain.c.querySelector('[aria-label="Import history"]'));
+    expect(refuse).toHaveBeenCalledTimes(1);
+    await plain.close();
+    const view = await history({ files, openImport });
+    expect(view.labels()).toEqual(before);
+    await click(view.c.querySelector('[aria-label="Import history"]'));
+    expect(openImport).toHaveBeenCalledTimes(1);
+    expect(refuse).toHaveBeenCalledTimes(1);
+    await view.close();
+  });
+
+  it("open the import from a row of its own where there is no file to save", async () => {
+    const openImport = vi.fn();
+    const view = await history({ openImport });
+    await click(byText(view.c, "Import history")?.closest(".sh-row"));
+    expect(openImport).toHaveBeenCalledTimes(1);
     await view.close();
   });
 });

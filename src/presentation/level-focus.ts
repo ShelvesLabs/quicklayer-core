@@ -6,8 +6,8 @@ import { STOP, useOpenFocus } from "./open-focus";
 
 const BODY = { selector: `.sh-page__body ${STOP}`, place: 0 };
 
-/** Every stop but a change's notice, which comes and goes with the level it was made on. */
-const COUNTED = `${STOP}:not(.ql-change *)`;
+/** Every stop but the notices, which come and go with the level they were made on. */
+const COUNTED = `${STOP}:not(:is(.ql-change,.ql-import-said) *)`;
 
 const isHeaderControl = (stop: Element) => stop.closest(".sh-section__control") !== null;
 

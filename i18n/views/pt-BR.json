@@ -599,5 +599,349 @@
   "stats.day.only-totals-body": "As sessões mais antigas viram um total por jogo, sem horário. O tempo continua contando.",
   "stats.day.keep-longer": "Guardar o detalhe por mais tempo",
   "playing.average": "{duration} por sessão, em média",
-  "playing.week": "{duration} nesta semana"
+  "playing.week": "{duration} nesta semana",
+  "import.title": "Importar histórico",
+  "import.steps": "Etapas",
+  "import.step.file": "Arquivo",
+  "import.step.check": "Conferir",
+  "import.step.done": "Pronto",
+  "import.cancel": "Cancelar",
+  "import.files.choose": "Escolher um arquivo",
+  "import.files.own": "O arquivo .json que o QuickLayer exporta",
+  "import.files.named": "{endings} · as exportações começam com “{prefix}”",
+  "import.files.found": "Achado neste dispositivo",
+  "import.files.copy": "Se for copiar um arquivo .db à mão, leve também os que estão ao lado com o mesmo nome, ou as últimas sessões podem faltar.",
+  "import.files.note": "O arquivo só é lido, e nada entra antes de você confirmar.",
+  "import.files.none": "Não há de onde importar aqui",
+  "import.files.none-body": "Esta versão do QuickLayer não abre arquivos neste dispositivo.",
+  "import.reading": "Lendo o arquivo…",
+  "import.reading.stop": "Parar",
+  "import.clock.title": "Estes horários serão lidos pelo {kept}",
+  "import.clock.body": "O arquivo não diz o fuso horário. A sua primeira importação usou o {kept}, e este dispositivo agora usa o {here}. Toda importação precisa usar o mesmo, ou uma sessão entraria duas vezes.",
+  "import.clock.go": "Continuar",
+  "import.clock.stop": "Não importar",
+  "import.room.title": "Não há espaço para este arquivo inteiro",
+  "import.room.part": {
+    "cardinal": {
+      "one": "O histórico tem espaço para a sessão mais recente, de {date}. Nada entrou ainda.",
+      "other": "O histórico tem espaço para as {count} sessões mais recentes, desde {date}. Nada entrou ainda."
+    }
+  },
+  "import.room.none": "O histórico deste dispositivo não tem espaço para ele. Nada entrou.",
+  "import.room.go": {
+    "cardinal": {
+      "one": "Conferir a sessão mais recente",
+      "other": "Conferir as {count} sessões mais recentes"
+    }
+  },
+  "import.head.none-yet": "nada entrou ainda",
+  "import.head.kept": "Histórico achado neste dispositivo",
+  "import.count.title": "O que o arquivo tem",
+  "import.count.added": "Vão entrar",
+  "import.count.added-in": {
+    "cardinal": {
+      "one": "{time} em {count} jogo",
+      "other": "{time} em {count} jogos"
+    }
+  },
+  "import.count.days": {
+    "cardinal": {
+      "one": "E {count} total diário",
+      "other": "E {count} totais diários"
+    }
+  },
+  "import.count.existing": "Já estão aqui",
+  "import.count.existing-detail": "Nunca contam duas vezes",
+  "import.count.doubtful": "Em dúvida",
+  "import.count.doubtful-choose": "Ficam fora até você escolher",
+  "import.count.doubtful-out": "Ficam fora",
+  "import.count.out": "Ficam fora",
+  "import.count.out-detail": "O motivo está abaixo",
+  "import.look.title": "Para conferir",
+  "import.edited.label": {
+    "cardinal": {
+      "one": "{count} pode ter sido mudada no {name}",
+      "other": "{count} podem ter sido mudadas no {name}"
+    }
+  },
+  "import.edited.detail": "Você já tem o mesmo jogo em outros horários",
+  "import.edited.choose": "Escolher",
+  "import.edited.title": "É a mesma sessão já gravada?",
+  "import.edited.body": "Marque só o que for mesmo outra sessão. O que ficar sem marca não entra.",
+  "import.edited.row": "{game} · {day}",
+  "import.edited.there": "No arquivo: {hours}, {time}",
+  "import.edited.here": "Aqui: {day}, {hours}, {time}",
+  "import.edited.here-day": {
+    "cardinal": {
+      "one": "Aqui: {day}, {count} sessão, {time}",
+      "other": "Aqui: {day}, {count} sessões, {time}"
+    }
+  },
+  "import.edited.under": "{text}, em {game}",
+  "import.edited.crossing": "As duas se cruzam, então esta fica fora",
+  "import.edited.none": "Desmarcar todas",
+  "import.choose.done": "Pronto",
+  "import.doubtful.label": {
+    "cardinal": {
+      "one": "{count} pode ser algo que você já tem",
+      "other": "{count} podem ser algo que você já tem"
+    }
+  },
+  "import.doubtful.detail": "Mesmo jogo e horário de sessões daqui. O que foi gravado aqui fica.",
+  "import.too-long.label": {
+    "cardinal": {
+      "one": "{count} durou mais de um dia",
+      "other": "{count} duraram mais de um dia"
+    }
+  },
+  "import.too-long.detail": "{time} ao todo, provavelmente com o dispositivo dormindo em parte. Fica fora.",
+  "import.links.label": {
+    "cardinal": {
+      "one": "{count} jogo não achado na sua biblioteca",
+      "other": "{count} jogos não achados na sua biblioteca"
+    }
+  },
+  "import.links.detail": {
+    "cardinal": {
+      "one": "{count} registro espera você dizer que jogo é",
+      "other": "{count} registros esperam você dizer que jogo é cada um"
+    }
+  },
+  "import.links.linked": {
+    "cardinal": {
+      "one": "{count} jogo ligado",
+      "other": "{count} jogos ligados"
+    }
+  },
+  "import.links.linked-detail": "Você disse que jogo é cada um",
+  "import.links.link": "Ligar",
+  "import.links.change": "Mudar",
+  "import.links.title": "Que jogo é cada um?",
+  "import.links.body": "O que você deixar de fora pode ser ligado depois, importando o arquivo de novo.",
+  "import.links.none": "Deixar de fora",
+  "import.links.no-name": "Jogo sem nome",
+  "import.links.brings": {
+    "cardinal": {
+      "one": "{count} sessão, {time}",
+      "other": "{count} sessões, {time}"
+    }
+  },
+  "import.links.total": "{time} sem data",
+  "import.account.label": "De quem é este tempo?",
+  "import.account.detail": "O arquivo não diz a conta",
+  "import.earlier.title": "Tempo anterior",
+  "import.earlier.note": "Totais sem datas. Ganham uma linha própria e não entram em períodos, gráficos nem sequências.",
+  "import.earlier.taken": "o arquivo desconta tempo",
+  "import.earlier.newer": "no lugar de {time}",
+  "import.earlier.kept": "já está aqui",
+  "import.earlier.other-source": "outro programa já deu {time} a este jogo, talvez o mesmo tempo",
+  "import.earlier.other-account": "outra conta já o tem, talvez o mesmo tempo",
+  "import.earlier.other-game": "o {name} já deu este tempo a outro jogo, talvez o mesmo tempo",
+  "import.games.title": "Por jogo",
+  "import.games.existing": "{count} já aqui",
+  "import.games.doubtful": "{count} em dúvida",
+  "import.games.all": {
+    "cardinal": {
+      "one": "Mostrar mais {count} jogo",
+      "other": "Mostrar mais {count} jogos"
+    }
+  },
+  "import.know.title": "Bom saber",
+  "import.know.names": "{names} e mais {more}",
+  "import.know.other-account": "Este tempo é de outra conta",
+  "import.know.other-account-body": "Fica nessa conta, separado do seu.",
+  "import.know.account-unseen": "Esta conta ainda não tem tempo aqui",
+  "import.know.account-unseen-body": "Confira se é o arquivo certo.",
+  "import.know.local-time": {
+    "cardinal": {
+      "one": "{count} sessão está sem fuso horário no arquivo",
+      "other": "{count} sessões estão sem fuso horário no arquivo"
+    }
+  },
+  "import.know.local-time-body": "O fuso usado é o {zone}. O que foi jogado em viagem pode aparecer em outro horário.",
+  "import.know.groups": {
+    "cardinal": {
+      "one": "{count} jogo agrupado conta sozinho aqui",
+      "other": "{count} jogos agrupados contam cada um por si aqui"
+    }
+  },
+  "import.know.rules": {
+    "cardinal": {
+      "one": "A regra de {count} jogo não é importada",
+      "other": "As regras de {count} jogos não são importadas"
+    }
+  },
+  "import.know.finished": {
+    "cardinal": {
+      "one": "{count} jogo marcado como concluído entra sem a marca",
+      "other": "{count} jogos marcados como concluídos entram sem a marca"
+    }
+  },
+  "import.know.hidden-there": {
+    "cardinal": {
+      "one": "{count} jogo escondido no {name} vai aparecer aqui",
+      "other": "{count} jogos escondidos no {name} vão aparecer aqui"
+    }
+  },
+  "import.know.gone-there": {
+    "cardinal": {
+      "one": "{count} sessão que você importou não está mais no arquivo",
+      "other": "{count} sessões que você importou não estão mais no arquivo"
+    }
+  },
+  "import.know.gone-there-body": "{time} de {names} ficam aqui como vieram. Se você editou alguma no {name}, ou ligou o jogo dela a outro daqui, ela pode estar entre as que entram agora e contaria duas vezes.",
+  "import.know.gone-there-kept": "{time} de {names} ficam aqui como vieram.",
+  "import.know.older-file": "Este arquivo é mais velho do que o último que você importou",
+  "import.know.older-file-body": {
+    "cardinal": {
+      "one": "{count} sessão importada é mais nova do que ele. O que foi mudado ou apagado no {name} desde então volta.",
+      "other": "{count} sessões importadas são mais novas do que ele. O que foi mudado ou apagado no {name} desde então volta."
+    }
+  },
+  "import.know.revised": {
+    "cardinal": {
+      "one": "{count} mudança em sessões vem junto",
+      "other": "{count} mudanças em sessões vêm junto"
+    }
+  },
+  "import.know.states": {
+    "cardinal": {
+      "one": "{count} estado de jogo vem junto",
+      "other": "{count} estados de jogos vêm junto"
+    }
+  },
+  "import.know.earlier": {
+    "cardinal": {
+      "one": "{count} total de tempo anterior vem junto",
+      "other": "{count} totais de tempo anterior vêm junto"
+    }
+  },
+  "import.know.folding": {
+    "cardinal": {
+      "one": "{count} sessão é mais antiga do que o detalhe que você guarda e vira total diário",
+      "other": "{count} sessões são mais antigas do que o detalhe que você guarda e viram totais diários"
+    }
+  },
+  "import.out.title": "Ficam fora",
+  "import.out.malformed": "Não deu para ler",
+  "import.out.unfinished": "Sem fim",
+  "import.out.future": "Com fim depois de agora",
+  "import.out.too-old": "Mais antigas do que você guarda",
+  "import.out.unknown-kind": "De um tipo que o QuickLayer não conhece",
+  "import.out.unplaced": "Sem fuso horário para ler",
+  "import.out.unplaced-body": "O que as suas importações usam não pôde ser lido agora. Tente de novo mais tarde.",
+  "import.out.before-since": "De antes da data em que há espaço",
+  "import.out.capped": "Com mais de 12 h",
+  "import.out.capped-body": "Cada uma entra com 12 h, e {time} ficam fora",
+  "import.out.rounding": "Encurtadas em até 2 s",
+  "import.out.rounding-body": "Cada uma entra e acaba onde a seguinte começa",
+  "import.why.empty": "Este arquivo não tem tempo de jogo",
+  "import.why.all-here": "Tudo o que há neste arquivo já está aqui",
+  "import.why.all-out": "Nada deste arquivo pode entrar como está",
+  "import.add": {
+    "cardinal": {
+      "one": "Adicionar {count} sessão",
+      "other": "Adicionar {count} sessões"
+    }
+  },
+  "import.add.rest": "Importar",
+  "import.adding": "Adicionando…",
+  "import.undo-note": "Antes, um ponto de recuperação é salvo. O arquivo só é lido.",
+  "import.no-undo": "Esta importação não poderá ser desfeita: aqui não se guardam pontos de recuperação.",
+  "import.removes.title": {
+    "cardinal": {
+      "one": "Apagar {count} sessão guardada aqui?",
+      "other": "Apagar {count} sessões guardadas aqui?"
+    }
+  },
+  "import.removes.body": "O arquivo diz que foram apagadas de vez onde ele foi feito. Importar apaga aqui também.",
+  "import.removes.go": "Importar e apagar",
+  "import.unsaved.title": "Não deu para salvar um ponto de recuperação",
+  "import.unsaved.add": "Importar mesmo assim? Não vai dar para desfazer.",
+  "import.unsaved.add-go": "Importar mesmo assim",
+  "import.unsaved.undo": "Desfazer mesmo assim? O histórico como está agora não poderá voltar.",
+  "import.unsaved.undo-go": "Desfazer mesmo assim",
+  "import.changed.title": "O histórico mudou desde esta prévia",
+  "import.changed.body": "Nada entrou. Estes são os números de agora: confira e confirme de novo.",
+  "import.done.sessions": {
+    "cardinal": {
+      "one": "{count} sessão adicionada",
+      "other": "{count} sessões adicionadas"
+    }
+  },
+  "import.done.other": "Importação feita",
+  "import.done.time": {
+    "cardinal": {
+      "one": "{time} em {count} jogo.",
+      "other": "{time} em {count} jogos."
+    }
+  },
+  "import.done.earlier": {
+    "cardinal": {
+      "one": "{count} total de tempo anterior adicionado.",
+      "other": "{count} totais de tempo anterior adicionados."
+    }
+  },
+  "import.done.existing": {
+    "cardinal": {
+      "one": "{count} já estava aqui.",
+      "other": "{count} já estavam aqui."
+    }
+  },
+  "import.done.out": "Ficaram fora: {what}.",
+  "import.done.out-doubtful": "{count} em dúvida",
+  "import.done.out-left": {
+    "cardinal": {
+      "one": "{count} pelos motivos mostrados antes",
+      "other": "{count} pelos motivos mostrados antes"
+    }
+  },
+  "import.done.out-links": {
+    "cardinal": {
+      "one": "o tempo de {count} jogo não achado",
+      "other": "o tempo de {count} jogos não achados"
+    }
+  },
+  "import.done.undo": "Desfazer a importação",
+  "import.done.undoing": "Desfazendo…",
+  "import.done.year": "Ver o seu ano",
+  "import.done.doubtful": {
+    "cardinal": {
+      "one": "Rever a que ficou em dúvida",
+      "other": "Rever as {count} em dúvida"
+    }
+  },
+  "import.done.links": {
+    "cardinal": {
+      "one": "Ligar o jogo não achado",
+      "other": "Ligar os {count} jogos não achados"
+    }
+  },
+  "import.done.another": "Importar outro arquivo",
+  "import.done.note": "As sessões importadas dizem “Importado” e não têm leitura de bateria. Importar o mesmo arquivo de novo não soma nada. Desfazer leva o histórico a como estava antes da importação, sem o que foi jogado depois.",
+  "import.done.note-own": "Importar o mesmo arquivo de novo não soma nada. Desfazer leva o histórico a como estava antes da importação, sem o que foi jogado depois.",
+  "import.undone.title": "Importação desfeita",
+  "import.undone.body": "O histórico está como antes dela.",
+  "import.undone.failed": "A importação não foi desfeita",
+  "import.undone.unreadable": "O ponto de recuperação dela não pôde ser lido. Nada mudou.",
+  "import.refused.title": "O arquivo não foi importado",
+  "import.refused.stored": "Nada entrou",
+  "import.refused.too-large": "Ele é grande demais para ser lido aqui.",
+  "import.refused.not-this-source": "Não é um arquivo do {name}.",
+  "import.refused.not-this-source-zip": "Não é um arquivo do {name}. Num .zip feito por você, os arquivos precisam estar na raiz, não dentro de uma pasta.",
+  "import.refused.of-another": "É um arquivo do {other}. Escolha-o em {other}.",
+  "import.refused.unknown-version": "É de uma versão do {name} que o QuickLayer não lê. Atualize os dois e tente de novo.",
+  "import.refused.damaged": "Ele está cortado ou estragado. Exporte ou copie de novo.",
+  "import.refused.too-many": "Ele tem mais sessões do que uma importação leva: até {most}.",
+  "import.refused.unsettled": "O {name} deixou uma mudança pela metade nele. Abra o {name} uma vez, feche e tente de novo.",
+  "import.refused.in-use": "O {name} não parou de escrever nele. Feche o jogo e tente de novo.",
+  "import.refused.missing": "Ele não está mais lá.",
+  "import.refused.unreadable": "O QuickLayer não pode abri-lo. Copie para Downloads e escolha por lá.",
+  "import.refused.no-room": "Não há espaço para fazer uma cópia de leitura. Libere espaço e tente de novo.",
+  "import.refused.unsupported": "Este dispositivo não lê este tipo de arquivo.",
+  "import.refused.failed": "Não foi possível ler agora. Tente de novo.",
+  "import.refused.not-ready": "O histórico ainda não abriu. Tente de novo daqui a pouco.",
+  "import.refused.zone-not-kept": "O fuso dos horários não pôde ser salvo neste dispositivo, e sem ele uma importação futura repetiria sessões.",
+  "import.refused.read-only": "O histórico é somente leitura aqui.",
+  "import.refused.not-stored": "Não deu para salvar o histórico. Ele está como antes ou já tem o arquivo inteiro."
 }

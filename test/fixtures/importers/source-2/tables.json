@@ -1,0 +1,39 @@
+{
+  "format": "source-2-tables",
+  "account": "76561190000000042",
+  "copied_at": "2026-10-01T12:00:00Z",
+  "tables": {
+    "migration": [{"id": 1}, {"id": 2}, {"id": 3}, {"id": 4}, {"id": 5}, {"id": 6}, {"id": 7}, {"id": 8}, {"id": 9}, {"id": 10}],
+    "play_time": [
+      {"game_id": "910030", "date_time": "2026-09-20T19:30:00", "duration": 2700, "migrated": null},
+      {"game_id": "910010", "date_time": "2026-09-21T20:15:30.250000", "duration": 1800, "migrated": null},
+      {"game_id": "910010", "date_time": "2026-09-22T23:40:00.500000", "duration": 1199.5, "migrated": null},
+      {"game_id": "910010", "date_time": "2026-09-23T00:00:00", "duration": 2400, "migrated": null},
+      {"game_id": "3000000101", "date_time": "2026-09-24T18:00:00.125000", "duration": 3600, "migrated": null},
+      {"game_id": "910050", "date_time": "2026-09-24T18:30:00.750000", "duration": 1200, "migrated": null},
+      {"game_id": "910060", "date_time": "2026-09-25T10:00:00.010000", "duration": 600, "migrated": null},
+      {"game_id": "910010", "date_time": "2026-09-26T21:00:00.000001", "duration": 5400, "migrated": "manually-changed"},
+      {"game_id": "910030", "date_time": "2026-09-26T21:01:00.000002", "duration": -900, "migrated": "manually-changed"},
+      {"game_id": "910040", "date_time": "2026-09-26T21:02:00.000003", "duration": 3600, "migrated": "manually-changed"},
+      {"game_id": "910050", "date_time": "2023-03-01T12:00:00", "duration": 10800, "migrated": "/home/someone/old-times.sqlite"},
+      {"game_id": "910050", "date_time": "2026-09-27T22:00:00.300000", "duration": 7199.7, "migrated": null},
+      {"game_id": "910050", "date_time": "2026-09-28T00:00:00", "duration": 93600, "migrated": null},
+      {"game_id": "910010", "date_time": null, "duration": 300, "migrated": null}
+    ],
+    "game_dict": [
+      {"game_id": "910010", "name": "Tidebound"},
+      {"game_id": "910030", "name": "Paper Comet"},
+      {"game_id": "3000000101", "name": "Night Kiln"},
+      {"game_id": "910050", "name": "Quiet Harbor"},
+      {"game_id": "910040", "name": "Lantern Road"},
+      {"game_id": "910060", "name": null}
+    ],
+    "game_tracking_status": [
+      {"game_id": "910050", "status": "hidden"},
+      {"game_id": "910060", "status": "pause"}
+    ],
+    "game_association": [
+      {"parent_game_id": "910010", "child_game_id": "910030"}
+    ]
+  }
+}

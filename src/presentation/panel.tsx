@@ -28,7 +28,6 @@ import {
   type EngineState,
   type ImportOutcome,
   KEEP_ALL_DAYS,
-  MAX_PLAN_ITEMS,
   type LeaseState,
   type Store,
   type Translate as TranslateOf,
@@ -40,6 +39,7 @@ import {
   NoRestorePoint,
   RestorePoints,
   mergedLines,
+  ownRefusal,
   notSaved,
 } from "./backup";
 import type { PresentationKey } from "./catalogs";
@@ -232,11 +232,8 @@ function PurgeControl(props: { engine: PanelEngine; name: string; t: Translate }
   );
 }
 
-const CSV_LIMIT_MB = 16;
-
 function importText(outcome: Exclude<ImportOutcome, "no-restore-point">, t: Translate): string {
-  if (typeof outcome === "string")
-    return t(`panel.import.${outcome}`, { size: CSV_LIMIT_MB, count: MAX_PLAN_ITEMS });
+  if (typeof outcome === "string") return ownRefusal(outcome, t);
   const { malformed } = outcome;
   const lines = [
     ...mergedLines(outcome, t),
@@ -280,14 +277,16 @@ function ImportQuestion(props: {
 }
 
 /** Saves the history to a file and reads one back, each through the picker, from one row. A file
- *  that deletes sessions kept here is imported only after the user says so. */
+ *  that deletes sessions kept here is imported only after the user says so. Where the edition
+ *  opens the import's page, reading one is that page's. */
 function HistoryFile(props: {
   engine: PanelEngine;
   files: HistoryFiles;
   ready: boolean;
+  openImport?: () => void;
   t: Translate;
 }) {
-  const { engine, files, t } = props;
+  const { engine, files, openImport, t } = props;
   const picker = useFileDialog(files, t);
   const talk = useTalk(engine);
   const asking = talk.question?.kind === "import-removing";
@@ -347,7 +346,7 @@ function HistoryFile(props: {
                 icon: <OpenFileIcon />,
                 label: t("panel.import.button"),
                 disabled: !props.ready || asking,
-                onActivate: () => void open(),
+                onActivate: openImport ?? (() => void open()),
               },
             ]}
           />
@@ -460,14 +459,27 @@ export interface HistorySectionProps {
    * @since 0.3.0
    */
   readonly openShortSessions?: () => void;
+  /**
+   * Opens the page that imports a history, shown before anything is stored; without it "Import
+   * history" reads QuickLayer's own file at once.
+   * @since 0.3.0
+   */
+  readonly openImport?: () => void;
 }
 
-type Opens = Pick<HistorySectionProps, "openChanges" | "openShortSessions" | "t">;
+type Opens = Pick<HistorySectionProps, "openChanges" | "openShortSessions" | "openImport" | "t">;
 
 /** The rows that open what changes sessions, each only where the edition opens it. */
-function ChangeRows({ openChanges, openShortSessions, t }: Opens) {
+function ChangeRows({ openChanges, openShortSessions, openImport, t }: Opens) {
   return (
     <>
+      {openImport ? (
+        <ShNavRow
+          label={t("import.title")}
+          description={t("import.files.note")}
+          onActivate={openImport}
+        />
+      ) : null}
       {openChanges ? (
         <ShNavRow
           label={t("stats.changes.title")}
@@ -512,11 +524,18 @@ export function HistorySection(props: HistorySectionProps) {
       <ShValueRow label={t("panel.storage.label")} value={storageText(engine, t)} />
       {props.files ? (
         <>
-          <HistoryFile engine={props.engine} files={props.files} ready={engine.ready} t={t} />
+          <HistoryFile
+            engine={props.engine}
+            files={props.files}
+            ready={engine.ready}
+            openImport={props.openImport}
+            t={t}
+          />
           <BackupActions engine={props.engine} files={props.files} locale={locale} t={t} />
         </>
       ) : null}
       <ChangeRows
+        openImport={props.files ? undefined : props.openImport}
         openChanges={props.openChanges}
         openShortSessions={props.openShortSessions}
         t={t}

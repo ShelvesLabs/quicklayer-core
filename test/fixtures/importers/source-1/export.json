@@ -1,0 +1,284 @@
+{
+  "format": "decky-metadata-playtime-export",
+  "format_version": 1,
+  "exported_at": "2026-10-15T00:30:00Z",
+  "steam_id": "76561190000000042",
+  "summary": {
+    "games": 7,
+    "sessions": 16,
+    "finished_games": 1,
+    "total_seconds": 39301
+  },
+  "games": [
+    {
+      "game_id": "910010",
+      "name": "Tidebound",
+      "total_seconds": 22801,
+      "sessions": 7,
+      "first_played": "2026-10-10T20:00:00",
+      "last_played": "2026-10-14T20:50:00",
+      "finished": false
+    },
+    {
+      "game_id": "910020",
+      "name": "Ember Atlas",
+      "total_seconds": 4800,
+      "sessions": 4,
+      "first_played": "2026-10-05T18:00:00",
+      "last_played": "2026-10-14T09:31:02.5",
+      "finished": true
+    },
+    {
+      "game_id": "3000000101",
+      "name": "Night Kiln",
+      "total_seconds": 3000,
+      "sessions": 2,
+      "first_played": "2026-09-18T21:00:00",
+      "last_played": "2026-10-13T12:10:00",
+      "finished": false
+    },
+    {
+      "game_id": "910030",
+      "name": "Paper Comet",
+      "total_seconds": 2700,
+      "sessions": 1,
+      "first_played": "2026-09-20T19:30:00",
+      "last_played": "2026-09-20T19:30:00",
+      "finished": false
+    },
+    {
+      "game_id": "3000000102",
+      "name": "Folded \"Paper\", Crane",
+      "total_seconds": 2400,
+      "sessions": 1,
+      "first_played": "2026-10-08T22:00:00",
+      "last_played": "2026-10-08T22:00:00",
+      "finished": false
+    },
+    {
+      "game_id": "910040",
+      "name": "Lantern Road",
+      "total_seconds": 3600,
+      "sessions": 1,
+      "first_played": "2026-10-14T09:32:40.000000001",
+      "last_played": "2026-10-14T09:32:40.000000001",
+      "finished": false
+    },
+    {
+      "game_id": "910050",
+      "name": "Quiet Harbor",
+      "total_seconds": 0,
+      "sessions": 0,
+      "first_played": null,
+      "last_played": null,
+      "finished": false
+    }
+  ],
+  "sessions": [
+    {
+      "session_id": "00000000000000000000000000000001",
+      "game_id": "910010",
+      "game_name": "Tidebound",
+      "date_time": "2026-10-10T20:00:00",
+      "duration": 3600,
+      "started_at_utc": 1791673200,
+      "tz_offset_min": -180,
+      "device_id": "5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f",
+      "migrated": null
+    },
+    {
+      "session_id": "00000000000000000000000000000002",
+      "game_id": "910010",
+      "game_name": "Tidebound",
+      "date_time": "2026-10-11T21:15:00",
+      "duration": 5400,
+      "started_at_utc": 1791764100,
+      "tz_offset_min": -180,
+      "device_id": "5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f",
+      "migrated": null
+    },
+    {
+      "session_id": "00000000000000000000000000000003",
+      "game_id": "910020",
+      "game_name": "Ember Atlas",
+      "date_time": "2026-10-12T23:10:00",
+      "duration": 3000,
+      "started_at_utc": 1791857400,
+      "tz_offset_min": -180,
+      "device_id": "5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f",
+      "migrated": null
+    },
+    {
+      "session_id": "00000000000000000000000000000004",
+      "game_id": "910020",
+      "game_name": "Ember Atlas",
+      "date_time": "2026-10-13T00:00:00",
+      "duration": 1500,
+      "started_at_utc": 1791860400,
+      "tz_offset_min": -180,
+      "device_id": "5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f",
+      "migrated": null
+    },
+    {
+      "session_id": "00000000000000000000000000000005",
+      "game_id": "910010",
+      "game_name": "Tidebound",
+      "date_time": "2026-10-13T12:00:00",
+      "duration": 1800,
+      "started_at_utc": 1791903600,
+      "tz_offset_min": -180,
+      "device_id": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+      "migrated": null
+    },
+    {
+      "session_id": "00000000000000000000000000000006",
+      "game_id": "910010",
+      "game_name": "Tidebound",
+      "date_time": "2026-10-13T12:20:00",
+      "duration": 600,
+      "started_at_utc": 1791904800,
+      "tz_offset_min": -180,
+      "device_id": "5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f",
+      "migrated": null
+    },
+    {
+      "session_id": "00000000000000000000000000000007",
+      "game_id": "3000000101",
+      "game_name": "Night Kiln",
+      "date_time": "2026-10-13T12:10:00",
+      "duration": 1200,
+      "started_at_utc": 1791904200,
+      "tz_offset_min": -180,
+      "device_id": "5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f",
+      "migrated": null
+    },
+    {
+      "session_id": "00000000000000000000000000000008",
+      "game_id": "910030",
+      "game_name": "Paper Comet",
+      "date_time": "2026-09-20T19:30:00",
+      "duration": 2700,
+      "started_at_utc": null,
+      "tz_offset_min": null,
+      "device_id": "",
+      "migrated": null
+    },
+    {
+      "session_id": null,
+      "game_id": "910020",
+      "game_name": "Ember Atlas",
+      "date_time": "2026-10-05T18:00:00",
+      "duration": 900,
+      "started_at_utc": 1791234000,
+      "tz_offset_min": -180,
+      "device_id": "5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f",
+      "migrated": null
+    },
+    {
+      "session_id": "0000000000000000000000000000000a",
+      "game_id": "3000000102",
+      "game_name": "Folded \"Paper\", Crane",
+      "date_time": "2026-10-08T22:00:00",
+      "duration": 2400,
+      "started_at_utc": 1791507600,
+      "tz_offset_min": -180,
+      "device_id": "5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f",
+      "migrated": null
+    },
+    {
+      "session_id": "0000000000000000000000000000000b",
+      "game_id": "910010",
+      "game_name": "Tidebound",
+      "date_time": "2026-10-14T09:30:15.123456789",
+      "duration": 7200,
+      "started_at_utc": 1791981015,
+      "tz_offset_min": -180,
+      "device_id": "5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f",
+      "migrated": "manually-changed"
+    },
+    {
+      "session_id": "0000000000000000000000000000000c",
+      "game_id": "910020",
+      "game_name": "Ember Atlas",
+      "date_time": "2026-10-14T09:31:02.5",
+      "duration": -600,
+      "started_at_utc": 1791981062,
+      "tz_offset_min": -180,
+      "device_id": "5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f",
+      "migrated": "manually-changed"
+    },
+    {
+      "session_id": "0000000000000000000000000000000d",
+      "game_id": "910040",
+      "game_name": "Lantern Road",
+      "date_time": "2026-10-14T09:32:40.000000001",
+      "duration": 3600,
+      "started_at_utc": 1791981160,
+      "tz_offset_min": -180,
+      "device_id": "5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f",
+      "migrated": "manually-changed"
+    },
+    {
+      "session_id": "0000000000000000000000000000000e",
+      "game_id": "3000000101",
+      "game_name": "Night Kiln",
+      "date_time": "2026-09-18T21:00:00",
+      "duration": 1800,
+      "started_at_utc": null,
+      "tz_offset_min": null,
+      "device_id": "",
+      "migrated": "carried-over"
+    },
+    {
+      "session_id": "0000000000000000000000000000000f",
+      "game_id": "910010",
+      "game_name": "Tidebound",
+      "date_time": "2026-10-14T20:00:00",
+      "duration": 3001,
+      "started_at_utc": 1792018800,
+      "tz_offset_min": -180,
+      "device_id": "5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f",
+      "migrated": null
+    },
+    {
+      "session_id": "00000000000000000000000000000010",
+      "game_id": "910010",
+      "game_name": "Tidebound",
+      "date_time": "2026-10-14T20:50:00",
+      "duration": 1200,
+      "started_at_utc": 1792021800,
+      "tz_offset_min": -180,
+      "device_id": "5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f",
+      "migrated": null
+    }
+  ],
+  "associations": [
+    {
+      "parent_game_id": "3000000101",
+      "child_game_id": "3000000102",
+      "created_at": "2026-10-09 12:00:00"
+    }
+  ],
+  "tracking_status": [
+    {
+      "game_id": "910030",
+      "status": "pause",
+      "updated_at": "2026-10-01 08:00:00"
+    },
+    {
+      "game_id": "3000000101",
+      "status": "hidden",
+      "updated_at": "2026-10-02 08:00:00"
+    },
+    {
+      "game_id": "910040",
+      "status": "ignore",
+      "updated_at": "2026-10-03 08:00:00"
+    },
+    {
+      "game_id": "910050",
+      "status": "hidden",
+      "updated_at": "2026-10-04 08:00:00"
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "format": "source-1-tables",
+  "manifest": {"format": "decky-metadata-playtime-backup", "format_version": 1, "created_at": "2026-10-15T00:30:00Z", "steam_id": "76561190000000042", "device_id": "5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f", "counts": {"games": 7, "sessions": 16, "finished_games": 1, "covers": 0}},
+  "tables": {
+    "migration": [{"id": 1}, {"id": 2}, {"id": 3}, {"id": 4}, {"id": 5}, {"id": 6}, {"id": 7}, {"id": 8}, {"id": 9}, {"id": 10}, {"id": 11}, {"id": 12}, {"id": 13}, {"id": 14}, {"id": 15}, {"id": 16}, {"id": 17}, {"id": 18}],
+    "play_time": [
+      {"game_id": "910010", "date_time": "2026-10-10T20:00:00", "duration": 3600, "started_at_utc": 1791673200, "session_id": "00000000000000000000000000000001", "device_id": "5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f", "migrated": null},
+      {"game_id": "910010", "date_time": "2026-10-11T21:15:00", "duration": 5400, "started_at_utc": 1791764100, "session_id": "00000000000000000000000000000002", "device_id": "5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f", "migrated": null},
+      {"game_id": "910020", "date_time": "2026-10-12T23:10:00", "duration": 3000, "started_at_utc": 1791857400, "session_id": "00000000000000000000000000000003", "device_id": "5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f", "migrated": null},
+      {"game_id": "910020", "date_time": "2026-10-13T00:00:00", "duration": 1500, "started_at_utc": 1791860400, "session_id": "00000000000000000000000000000004", "device_id": "5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f", "migrated": null},
+      {"game_id": "910010", "date_time": "2026-10-13T12:00:00", "duration": 1800, "started_at_utc": 1791903600, "session_id": "00000000000000000000000000000005", "device_id": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3", "migrated": null},
+      {"game_id": "910010", "date_time": "2026-10-13T12:20:00", "duration": 600, "started_at_utc": 1791904800, "session_id": "00000000000000000000000000000006", "device_id": "5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f", "migrated": null},
+      {"game_id": "3000000101", "date_time": "2026-10-13T12:10:00", "duration": 1200, "started_at_utc": 1791904200, "session_id": "00000000000000000000000000000007", "device_id": "5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f", "migrated": null},
+      {"game_id": "910030", "date_time": "2026-09-20T19:30:00", "duration": 2700, "started_at_utc": null, "session_id": "00000000000000000000000000000008", "device_id": "", "migrated": null},
+      {"game_id": "910020", "date_time": "2026-10-05T18:00:00", "duration": 900, "started_at_utc": 1791234000, "session_id": null, "device_id": "5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f", "migrated": null},
+      {"game_id": "3000000102", "date_time": "2026-10-08T22:00:00", "duration": 2400, "started_at_utc": 1791507600, "session_id": "0000000000000000000000000000000a", "device_id": "5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f", "migrated": null},
+      {"game_id": "910010", "date_time": "2026-10-14T09:30:15.123456789", "duration": 7200, "started_at_utc": 1791981015, "session_id": "0000000000000000000000000000000b", "device_id": "5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f", "migrated": "manually-changed"},
+      {"game_id": "910020", "date_time": "2026-10-14T09:31:02.5", "duration": -600, "started_at_utc": 1791981062, "session_id": "0000000000000000000000000000000c", "device_id": "5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f", "migrated": "manually-changed"},
+      {"game_id": "910040", "date_time": "2026-10-14T09:32:40.000000001", "duration": 3600, "started_at_utc": 1791981160, "session_id": "0000000000000000000000000000000d", "device_id": "5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f", "migrated": "manually-changed"},
+      {"game_id": "3000000101", "date_time": "2026-09-18T21:00:00", "duration": 1800, "started_at_utc": null, "session_id": "0000000000000000000000000000000e", "device_id": "", "migrated": "carried-over"},
+      {"game_id": "910010", "date_time": "2026-10-14T20:00:00", "duration": 3001, "started_at_utc": 1792018800, "session_id": "0000000000000000000000000000000f", "device_id": "5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f", "migrated": null},
+      {"game_id": "910010", "date_time": "2026-10-14T20:50:00", "duration": 1200, "started_at_utc": 1792021800, "session_id": "00000000000000000000000000000010", "device_id": "5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f", "migrated": null}
+    ],
+    "game_dict": [
+      {"game_id": "910010", "name": "Tidebound"},
+      {"game_id": "910020", "name": "Ember Atlas"},
+      {"game_id": "3000000101", "name": "Night Kiln"},
+      {"game_id": "910030", "name": "Paper Comet"},
+      {"game_id": "3000000102", "name": "Folded \"Paper\", Crane"},
+      {"game_id": "910040", "name": "Lantern Road"},
+      {"game_id": "910050", "name": "Quiet Harbor"}
+    ],
+    "game_tracking_status": [
+      {"game_id": "910030", "status": "pause"},
+      {"game_id": "3000000101", "status": "hidden"},
+      {"game_id": "910040", "status": "ignore"},
+      {"game_id": "910050", "status": "hidden"}
+    ],
+    "game_association": [
+      {"parent_game_id": "3000000101", "child_game_id": "3000000102"}
+    ],
+    "game_finished": [
+      {"game_id": "910020", "finished": 1},
+      {"game_id": "910010", "finished": 0}
+    ]
+  }
+}

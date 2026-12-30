@@ -91,6 +91,12 @@ export interface PanelContentProps {
    * @since 0.3.0
    */
   readonly openShortSessions?: () => void;
+  /**
+   * Opens the statistics page on the import of a history; without it "Import history" reads
+   * QuickLayer's own file at once.
+   * @since 0.3.0
+   */
+  readonly openImport?: () => void;
   /** The edition's own lines, after the capture's. */
   readonly status?: ReactNode;
   /** The product's name. */

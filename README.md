@@ -70,7 +70,7 @@ know where it runs.
 | Entry | What it holds | Needs |
 |---|---|---|
 | `@shelveslabs/quicklayer-core` | the domain, the engine, the ports and their system and in-memory implementations | nothing |
-| `@shelveslabs/quicklayer-core/testing` | scripted scenarios with fictional games, a manual clock, random event streams | nothing |
+| `@shelveslabs/quicklayer-core/testing` | scripted scenarios with fictional games, a manual clock, random event streams, a made-up device's play files | nothing |
 | `@shelveslabs/quicklayer-core/presentation` | the cards in two looks, the statistics page, the panel and its pieces, the sections in the client's own tabs, the display options, the texts and the declared settings | `react`, `@shelveslabs/ui` |
 | `@shelveslabs/quicklayer-core/deck-shelves` | the habits as Deck Shelves fields, the play history over a period, and `registerHabits`, which offers both through its client | `@deck-shelves/api` 5 |
 
@@ -227,6 +227,68 @@ A version before 0.3.0 that deletes the history leaves their key behind, as it l
 revisions and the earlier time: all three go when the history next opens here. A history that had
 no session and no daily total when they were written cannot tell that delete, and keeps them.
 
+## Importing from other programs
+
+`HISTORY_IMPORTERS` lists the programs whose play history this version reads. Every import goes
+through the same stages, each taking what the one before gave, and nothing is stored before the
+user confirms:
+
+```ts
+import {
+  checkImport,
+  openImport,
+  readImport,
+  recognizeImport,
+  storeImport,
+  undoImport,
+} from "@shelveslabs/quicklayer-core";
+
+const open = openImport(text, importer); // the file's text, within the importer's size
+const known = typeof open === "string" ? open : recognizeImport(open); // whose file, which version
+const reading = typeof known === "string" ? known : await readImport(known, context);
+if (typeof reading !== "string") {
+  const check = await checkImport(engine, reading, choices); // what goes in and what stays out
+  if (typeof check !== "string" && check.adds) {
+    const done = await storeImport(engine, check, { keepTimeZone });
+    if (typeof done !== "string") await undoImport(engine, done);
+  }
+}
+```
+
+A stage that refuses answers with a fixed reason, never with a text of the file. The preview
+counts each game's sessions that go in, are here already or are in doubt, with their time, lists
+the games to link and the totals with no date, and says why anything stays out and how much time
+it held. Of a session longer than twelve hours, only twelve go in. What is older than the history
+keeps stays out.
+
+What may be play the history has already is in doubt and stays out until the user brings it:
+
+- The same session from another program, or from the same one under another account, is here
+  already. Another one of the same game at the same time is in doubt.
+- A session edited in its program since the last import has nothing that ties it to the one brought
+  before. `check.edited` shows the two, and `withEdited` brings the new one. It is in doubt near
+  the one it may be, amid the play brought before, or as long to the second. One moved past all of
+  that, by more than 26 hours and with another length, cannot be told from new play and goes in;
+  the `gone-there` note says how much play the file no longer has, and of which games.
+- The same goes for a file read in another time zone, one that does not say whose it is, and a
+  game linked to another one of this device than before. A session deleted there stays here.
+- A total with no date is in doubt where another program, or another account of the same one, gave
+  one for the game, or where its game was linked to another one before. `withTotals` brings it.
+
+Sessions written with a local time only are read in the import's time zone, which `keepTimeZone`
+keeps for every later import.
+
+A long file is checked in turns, so the page goes on answering. When the history has no room for
+all of it, `checkImport` answers `too-large` before anything is stored; `roomFor` tells how much
+fits, the newest first, and `since` among the choices brings that part. `check.canUndo` tells
+whether a restore point will be there to take the import back.
+
+An importer reads only the text it is given. For a program that keeps its history in a database,
+`importer.database` names the tables and columns to take; the edition copies the database, reads
+the copy and hands those tables over as JSON. `opensName` tells which file names are never read.
+`PlayFilesPort` is that side of the edition: it finds the histories on the device, reads one or the
+file the user picked, and keeps the time zone and the user's links.
+
 ## Ports
 
 An edition gives the engine what it reads from the platform; every port but storage, clock and
@@ -239,6 +301,7 @@ scheduler is optional.
 | `DataPlaces` | where restore points go and the settings a backup carries (`backupSettings` over a settings port); without them there are none |
 | `Clock`, `Scheduler` | wall and monotonic time, the time zone, one timer (`systemClock`, `systemScheduler`) |
 | `AccountSource`, `BatterySource` | the signed-in account and the battery, recorded with each session; the account's name, when given, stays on the device only, to tell the accounts apart |
+| `PlayFilesPort` | the histories other programs keep on the device, and the file the user picks as text; without it, none is offered (`madeUpPlayFiles`, in `./testing`, answers with what a test gives it) |
 | `LocaleSource` | the language the texts follow (`fixedLocale`) |
 | `CaptureLease` | who records play when two editions run side by side (`sharedLease` speaks the protocol over an object both can reach, `leasedSource` captures only while holding it) |
 | `ArtSource`, `ClientPlaytime`, `HistoryFiles` | the games' art, the client's own playtime, and the files the history and the backup are saved to and read from: the user's folders, or the host's own picker |
@@ -276,7 +339,8 @@ here that the file deleted. A history file that deletes sessions kept here says 
 imported only once the user says so. A line counts the changes to sessions that stopped applying
 because an earlier version folded their sessions (`orphanedRevisions`). "Delete history" deletes
 the changes to sessions, the earlier time, the states and the notes with the sessions, and its
-question says so. A section down to one row draws that row alone. With `version`, a last line gives
+question says so. With `openImport`, "Import history" opens the import's page, with a preview before
+anything is stored. A section down to one row draws that row alone. With `version`, a last line gives
 the product's name and the installed version. `panelSections` keeps which are open on a key-value
 of the device, outside the history, its exports and its backups, as the UI library's section memory under
 `panel-sections`. `ReloadCards` draws the cards anew through the `createCardsReload` the edition
@@ -383,6 +447,31 @@ collections, and `openRetention` opens the setting for how long sessions are kep
 opens the page on one of the two, `"changes"` or `"short-sessions"`, and back from it leaves the
 page; with `game`, the changes are that game's. Given `openChanges` and `openShortSessions`, the
 panel's History section has a row for each, before the restore points.
+
+### Importing a history
+
+With `screen: "import"`, `StatsPage` opens on "Import history", in three steps: the file, its preview
+and the result. `files` gives QuickLayer's own file and the ones to pick for a program, and
+`playFiles` (a `PlayFilesPort`) finds and reads the histories of other programs; what an edition does
+not bind is not offered. A device that answers `unsupported` is offered no database again. The panel's
+"Import history" opens this page through `openImport`; without it, it reads QuickLayer's own file at
+once.
+
+The preview counts what goes in, what is here already, what is in doubt and what stays out, each with
+its reason, and stores nothing. The user says there which sessions changed in their program go in
+beside the ones here, which game each unknown one is, whose play it is when the file does not say, and
+which totals with no date come. Play an earlier import brought and the file no longer has is told
+before those choices, since a session edited there may count twice. `links` and `keepLinks` of the
+port give the next import the links of the ones before. When the times are read by the first import's time zone and the device
+is no longer in it, the page asks before the preview. A file of QuickLayer's own that deletes sessions
+kept here says so at the top and asks again before it is stored. A file with more play than the
+history has room for says how much of it fits, and the user may bring the latest part alone.
+
+One press stores it all, after a restore point; when that point cannot be saved, the page asks
+whether to go on. The file is checked once more as it is stored: if the history changed since the
+preview, the page shows the new numbers and stores nothing until confirmed again. The result says what went in and what stayed out, and "Undo the import" goes back
+to that point. B goes back one step, and leaving in the middle leaves nothing half done: a reading
+stops, and what was already being stored is stored whole.
 
 ## Theming
 

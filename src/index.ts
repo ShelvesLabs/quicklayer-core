@@ -76,6 +76,7 @@ export type { DataPlaces, KeyValue, RestorePointClock, SettingsValues } from "./
 export * from "./history/store";
 export * from "./i18n/i18n";
 export * from "./i18n/translate";
+export * from "./importers/index";
 export * from "./native/native";
 export * from "./native/tab-sections";
 export * from "./notices/notices";

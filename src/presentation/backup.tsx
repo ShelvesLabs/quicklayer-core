@@ -2,14 +2,16 @@
 // press, so its button says at once whether there is one to save.
 import { ShActionGroup, ShButton, ShIcon, ShRow, ShStatusLine, ShToggleRow } from "@shelveslabs/ui";
 import { useEffect, useState } from "react";
-import type {
-  BackupFile,
-  Engine,
-  MergeReport,
-  PointOutcome,
-  RestoreOutcome,
-  RestorePoint,
-  Translate as TranslateOf,
+import {
+  type BackupFile,
+  type Engine,
+  type ImportOutcome,
+  MAX_PLAN_ITEMS,
+  type MergeReport,
+  type PointOutcome,
+  type RestoreOutcome,
+  type RestorePoint,
+  type Translate as TranslateOf,
 } from "../index";
 import type { PresentationKey } from "./catalogs";
 import { useFileDialog } from "./file-dialog";
@@ -115,6 +117,14 @@ export function mergedLines(report: MergeReport, t: Translate): string[] {
     ...(removed ? [t("panel.import.removed", { count: removed })] : []),
   ];
 }
+
+const CSV_LIMIT_MB = 16;
+
+/** Why a file of the history's own was not imported. */
+export const ownRefusal = (
+  reason: Exclude<Extract<ImportOutcome, string>, "no-restore-point">,
+  t: Translate,
+) => t(`panel.import.${reason}`, { size: CSV_LIMIT_MB, count: MAX_PLAN_ITEMS });
 
 function restoreText(outcome: Exclude<RestoreOutcome, "no-restore-point">, t: Translate): Line {
   if (typeof outcome === "string") return { ok: false, text: t(`panel.restore.${outcome}`) };

@@ -598,5 +598,349 @@
   "stats.day.only-totals-body": "Older sessions become a total per game, with no hours. The time still counts.",
   "stats.day.keep-longer": "Keep the detail for longer",
   "playing.average": "{duration} a session on average",
-  "playing.week": "{duration} this week"
+  "playing.week": "{duration} this week",
+  "import.title": "Import history",
+  "import.steps": "Steps",
+  "import.step.file": "File",
+  "import.step.check": "Check",
+  "import.step.done": "Done",
+  "import.cancel": "Cancel",
+  "import.files.choose": "Choose a file",
+  "import.files.own": "The .json file QuickLayer exports",
+  "import.files.named": "{endings} · its exports start with “{prefix}”",
+  "import.files.found": "Found on this device",
+  "import.files.copy": "If you copy a .db file by hand, take the files next to it with the same name too, or the latest sessions may be missing.",
+  "import.files.note": "The file is only read, and nothing is added before you confirm.",
+  "import.files.none": "There is nothing to import from here",
+  "import.files.none-body": "This version of QuickLayer opens no files on this device.",
+  "import.reading": "Reading the file…",
+  "import.reading.stop": "Stop",
+  "import.clock.title": "These times will be read by {kept}",
+  "import.clock.body": "The file does not say its time zone. Your first import used {kept}, and this device is now on {here}. Every import has to use the same one, or a session would come in twice.",
+  "import.clock.go": "Go on",
+  "import.clock.stop": "Don't import",
+  "import.room.title": "There is no room for all of this file",
+  "import.room.part": {
+    "cardinal": {
+      "one": "The history has room for the latest session, of {date}. Nothing has been added yet.",
+      "other": "The history has room for the {count} latest sessions, since {date}. Nothing has been added yet."
+    }
+  },
+  "import.room.none": "The history on this device has no space for it. Nothing was added.",
+  "import.room.go": {
+    "cardinal": {
+      "one": "Check the latest session",
+      "other": "Check the {count} latest sessions"
+    }
+  },
+  "import.head.none-yet": "nothing has been added yet",
+  "import.head.kept": "History found on this device",
+  "import.count.title": "What the file has",
+  "import.count.added": "Will be added",
+  "import.count.added-in": {
+    "cardinal": {
+      "one": "{time} in {count} game",
+      "other": "{time} in {count} games"
+    }
+  },
+  "import.count.days": {
+    "cardinal": {
+      "one": "And {count} daily total",
+      "other": "And {count} daily totals"
+    }
+  },
+  "import.count.existing": "Already here",
+  "import.count.existing-detail": "Never counted twice",
+  "import.count.doubtful": "In doubt",
+  "import.count.doubtful-choose": "Stay out until you choose",
+  "import.count.doubtful-out": "Stay out",
+  "import.count.out": "Left out",
+  "import.count.out-detail": "See why below",
+  "import.look.title": "To look at",
+  "import.edited.label": {
+    "cardinal": {
+      "one": "{count} may have been changed in {name}",
+      "other": "{count} may have been changed in {name}"
+    }
+  },
+  "import.edited.detail": "You already have the same play at other times",
+  "import.edited.choose": "Choose",
+  "import.edited.title": "Are these the same play?",
+  "import.edited.body": "Mark only what is really another session. What stays unmarked is not added.",
+  "import.edited.row": "{game} · {day}",
+  "import.edited.there": "In the file: {hours}, {time}",
+  "import.edited.here": "Here: {day}, {hours}, {time}",
+  "import.edited.here-day": {
+    "cardinal": {
+      "one": "Here: {day}, {count} session, {time}",
+      "other": "Here: {day}, {count} sessions, {time}"
+    }
+  },
+  "import.edited.under": "{text}, under {game}",
+  "import.edited.crossing": "The two cross, so this one stays out",
+  "import.edited.none": "Mark none",
+  "import.choose.done": "Done",
+  "import.doubtful.label": {
+    "cardinal": {
+      "one": "{count} may be play you already have",
+      "other": "{count} may be play you already have"
+    }
+  },
+  "import.doubtful.detail": "Same game and time as sessions here. What was recorded here stays.",
+  "import.too-long.label": {
+    "cardinal": {
+      "one": "{count} lasted more than a day",
+      "other": "{count} lasted more than a day"
+    }
+  },
+  "import.too-long.detail": "{time} in all, probably with the device asleep for part of it. Stays out.",
+  "import.links.label": {
+    "cardinal": {
+      "one": "{count} game not found in your library",
+      "other": "{count} games not found in your library"
+    }
+  },
+  "import.links.detail": {
+    "cardinal": {
+      "one": "{count} entry waits until you say which game it is",
+      "other": "{count} entries wait until you say which game each one is"
+    }
+  },
+  "import.links.linked": {
+    "cardinal": {
+      "one": "{count} game linked",
+      "other": "{count} games linked"
+    }
+  },
+  "import.links.linked-detail": "You said which game each one is",
+  "import.links.link": "Link",
+  "import.links.change": "Change",
+  "import.links.title": "Which game is each one?",
+  "import.links.body": "What you leave out can be linked later, by importing the file again.",
+  "import.links.none": "Leave out",
+  "import.links.no-name": "Game with no name",
+  "import.links.brings": {
+    "cardinal": {
+      "one": "{count} session, {time}",
+      "other": "{count} sessions, {time}"
+    }
+  },
+  "import.links.total": "{time} with no date",
+  "import.account.label": "Whose play is this?",
+  "import.account.detail": "The file does not say the account",
+  "import.earlier.title": "Earlier time",
+  "import.earlier.note": "Totals with no dates. They get a line of their own and enter no period, chart or streak.",
+  "import.earlier.taken": "the file takes time back",
+  "import.earlier.newer": "in place of {time}",
+  "import.earlier.kept": "already here",
+  "import.earlier.other-source": "another program already gave this game {time}, maybe the same time",
+  "import.earlier.other-account": "another account already has it, maybe the same time",
+  "import.earlier.other-game": "{name} gave this time to another game before, maybe the same time",
+  "import.games.title": "By game",
+  "import.games.existing": "{count} already here",
+  "import.games.doubtful": "{count} in doubt",
+  "import.games.all": {
+    "cardinal": {
+      "one": "Show {count} more game",
+      "other": "Show {count} more games"
+    }
+  },
+  "import.know.title": "Good to know",
+  "import.know.names": "{names} and {more} more",
+  "import.know.other-account": "This play is of another account",
+  "import.know.other-account-body": "It is kept under that account, apart from yours.",
+  "import.know.account-unseen": "This account has no play here yet",
+  "import.know.account-unseen-body": "Make sure this is the right file.",
+  "import.know.local-time": {
+    "cardinal": {
+      "one": "{count} session has no time zone in the file",
+      "other": "{count} sessions have no time zone in the file"
+    }
+  },
+  "import.know.local-time-body": "Read by {zone}. Play from a trip may show at another time.",
+  "import.know.groups": {
+    "cardinal": {
+      "one": "{count} grouped game counts on its own here",
+      "other": "{count} grouped games count on their own here"
+    }
+  },
+  "import.know.rules": {
+    "cardinal": {
+      "one": "The rule of {count} game is not imported",
+      "other": "The rules of {count} games are not imported"
+    }
+  },
+  "import.know.finished": {
+    "cardinal": {
+      "one": "{count} game marked as finished comes in without the mark",
+      "other": "{count} games marked as finished come in without the mark"
+    }
+  },
+  "import.know.hidden-there": {
+    "cardinal": {
+      "one": "{count} game hidden in {name} will show here",
+      "other": "{count} games hidden in {name} will show here"
+    }
+  },
+  "import.know.gone-there": {
+    "cardinal": {
+      "one": "{count} session you imported is no longer in the file",
+      "other": "{count} sessions you imported are no longer in the file"
+    }
+  },
+  "import.know.gone-there-body": "{time} of {names} stay here as they came. If you edited one in {name}, or linked its game to another one here, it may be among the ones that go in now and would count twice.",
+  "import.know.gone-there-kept": "{time} of {names} stay here as they came.",
+  "import.know.older-file": "This file is older than the last one you imported",
+  "import.know.older-file-body": {
+    "cardinal": {
+      "one": "{count} imported session is newer than it. What was changed or deleted in {name} since then comes back.",
+      "other": "{count} imported sessions are newer than it. What was changed or deleted in {name} since then comes back."
+    }
+  },
+  "import.know.revised": {
+    "cardinal": {
+      "one": "{count} change to sessions comes with it",
+      "other": "{count} changes to sessions come with it"
+    }
+  },
+  "import.know.states": {
+    "cardinal": {
+      "one": "{count} game state comes with it",
+      "other": "{count} game states come with it"
+    }
+  },
+  "import.know.earlier": {
+    "cardinal": {
+      "one": "{count} total of earlier time comes with it",
+      "other": "{count} totals of earlier time come with it"
+    }
+  },
+  "import.know.folding": {
+    "cardinal": {
+      "one": "{count} session is older than the detail you keep and becomes a daily total",
+      "other": "{count} sessions are older than the detail you keep and become daily totals"
+    }
+  },
+  "import.out.title": "Left out",
+  "import.out.malformed": "Could not be read",
+  "import.out.unfinished": "With no end",
+  "import.out.future": "Ending after now",
+  "import.out.too-old": "Older than what you keep",
+  "import.out.unknown-kind": "Of a kind QuickLayer does not know",
+  "import.out.unplaced": "With no time zone to read them in",
+  "import.out.unplaced-body": "The one your imports use could not be read now. Try again later.",
+  "import.out.before-since": "Before the date there is room from",
+  "import.out.capped": "Longer than 12 h",
+  "import.out.capped-body": "Each comes in with 12 h, and {time} stays out",
+  "import.out.rounding": "Shortened by up to 2 s",
+  "import.out.rounding-body": "Each comes in and ends where the next one starts",
+  "import.why.empty": "This file has no play in it",
+  "import.why.all-here": "Everything in this file is already here",
+  "import.why.all-out": "Nothing in this file can be added as it is",
+  "import.add": {
+    "cardinal": {
+      "one": "Add {count} session",
+      "other": "Add {count} sessions"
+    }
+  },
+  "import.add.rest": "Import",
+  "import.adding": "Adding…",
+  "import.undo-note": "A restore point is saved first. The file is only read.",
+  "import.no-undo": "This import can't be undone: no restore points are kept here.",
+  "import.removes.title": {
+    "cardinal": {
+      "one": "Delete {count} session kept here?",
+      "other": "Delete {count} sessions kept here?"
+    }
+  },
+  "import.removes.body": "The file says they were deleted for good where it was made. Importing it deletes them here too.",
+  "import.removes.go": "Import and delete",
+  "import.unsaved.title": "A restore point could not be saved",
+  "import.unsaved.add": "Import anyway? You won't be able to undo it.",
+  "import.unsaved.add-go": "Import anyway",
+  "import.unsaved.undo": "Undo anyway? The history as it is now can't be brought back.",
+  "import.unsaved.undo-go": "Undo anyway",
+  "import.changed.title": "The history changed since this preview",
+  "import.changed.body": "Nothing was added. These are the numbers now: look at them and confirm again.",
+  "import.done.sessions": {
+    "cardinal": {
+      "one": "{count} session added",
+      "other": "{count} sessions added"
+    }
+  },
+  "import.done.other": "Import done",
+  "import.done.time": {
+    "cardinal": {
+      "one": "{time} in {count} game.",
+      "other": "{time} in {count} games."
+    }
+  },
+  "import.done.earlier": {
+    "cardinal": {
+      "one": "{count} total of earlier time added.",
+      "other": "{count} totals of earlier time added."
+    }
+  },
+  "import.done.existing": {
+    "cardinal": {
+      "one": "{count} was already here.",
+      "other": "{count} were already here."
+    }
+  },
+  "import.done.out": "Stayed out: {what}.",
+  "import.done.out-doubtful": "{count} in doubt",
+  "import.done.out-left": {
+    "cardinal": {
+      "one": "{count} for the reasons shown before",
+      "other": "{count} for the reasons shown before"
+    }
+  },
+  "import.done.out-links": {
+    "cardinal": {
+      "one": "the play of {count} game not found",
+      "other": "the play of {count} games not found"
+    }
+  },
+  "import.done.undo": "Undo the import",
+  "import.done.undoing": "Undoing…",
+  "import.done.year": "See your year",
+  "import.done.doubtful": {
+    "cardinal": {
+      "one": "Look at the one in doubt",
+      "other": "Look at the {count} in doubt"
+    }
+  },
+  "import.done.links": {
+    "cardinal": {
+      "one": "Link the game not found",
+      "other": "Link the {count} games not found"
+    }
+  },
+  "import.done.another": "Import another file",
+  "import.done.note": "Imported sessions say “Imported” and have no battery reading. Importing the same file again adds nothing. Undoing takes the history back to how it was before the import, without what was played since.",
+  "import.done.note-own": "Importing the same file again adds nothing. Undoing takes the history back to how it was before the import, without what was played since.",
+  "import.undone.title": "Import undone",
+  "import.undone.body": "The history is as it was before it.",
+  "import.undone.failed": "The import was not undone",
+  "import.undone.unreadable": "Its restore point could not be read. Nothing was changed.",
+  "import.refused.title": "The file was not imported",
+  "import.refused.stored": "Nothing was added",
+  "import.refused.too-large": "It is too large to be read here.",
+  "import.refused.not-this-source": "It is not a file of {name}.",
+  "import.refused.not-this-source-zip": "It is not a file of {name}. In a .zip you made yourself, the files have to be at the top, not inside a folder.",
+  "import.refused.of-another": "It is a file of {other}. Choose it under {other}.",
+  "import.refused.unknown-version": "It is of a version of {name} that QuickLayer does not read. Update both and try again.",
+  "import.refused.damaged": "It is cut short or damaged. Export or copy it again.",
+  "import.refused.too-many": "It has more sessions than one import takes: up to {most}.",
+  "import.refused.unsettled": "{name} left a change half done in it. Open {name} once, close it and try again.",
+  "import.refused.in-use": "{name} kept writing to it. Close the game and try again.",
+  "import.refused.missing": "It is no longer there.",
+  "import.refused.unreadable": "QuickLayer may not open it. Copy it to Downloads and choose it there.",
+  "import.refused.no-room": "There is no space to make a copy to read. Free some space and try again.",
+  "import.refused.unsupported": "This device can't read this kind of file.",
+  "import.refused.failed": "It could not be read now. Try again.",
+  "import.refused.not-ready": "The history is not open yet. Try again in a moment.",
+  "import.refused.zone-not-kept": "The time zone of its times could not be saved on this device, and without it a later import would repeat sessions.",
+  "import.refused.read-only": "The history is read-only here.",
+  "import.refused.not-stored": "The history could not be saved. It is as it was, or already has all of the file."
 }

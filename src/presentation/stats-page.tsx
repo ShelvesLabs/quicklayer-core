@@ -13,7 +13,6 @@ import {
   ShValueRow,
   type HostUiPort,
   type ShPillTab,
-  type ShPress,
 } from "@shelveslabs/ui";
 import { type ReactNode, type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -24,6 +23,7 @@ import {
   type PeriodReport,
   type PeriodSpan,
   periodOf,
+  type PlayFilesPort,
   type Session,
   type Translate as TranslateOf,
 } from "../index";
@@ -37,9 +37,12 @@ import { GamePicture, type PageArt, useGamesArt } from "./game-art";
 import { type ClientPlaytime, GameDetailView } from "./game-detail";
 import { notesAccount, StateChoice, stateOf } from "./game-state";
 import { useStore, useTranslator } from "./hooks";
+import type { HistoryFiles } from "./files";
+import { ImportPage } from "./import-page";
 import { useLevelFocus } from "./level-focus";
 import { STOP } from "./open-focus";
 import { type GameNames, gameName } from "./names";
+import { Level } from "./page-level";
 import { deleteOption, openAddSession, type SessionDialogs, shapeOptions } from "./session-actions";
 import type { AddSessionOf } from "./session-add";
 import { gameNote, NoteRow, sessionNote } from "./note";
@@ -80,14 +83,14 @@ export type { GameGroup } from "./stats-filters";
 type Translate = TranslateOf<PresentationKey>;
 
 /**
- * A screen of the page besides its periods and games: the changes the user made, or the short
- * sessions to delete together.
+ * A screen of the page besides its periods and games: the changes the user made, the short
+ * sessions to delete together, or the import of a history.
  * @since 0.3.0
  */
-export type StatsScreen = "changes" | "short-sessions";
+export type StatsScreen = "changes" | "short-sessions" | "import";
 
 /** What the page needs from the engine: the history as of now, the running session, whose play is
- *  counted and the changes to sessions. */
+ *  counted, the changes to sessions and the import of a history. */
 export type StatsEngine = Pick<
   Engine,
   | "state"
@@ -102,6 +105,12 @@ export type StatsEngine = Pick<
   | "removeForGood"
   | "setGameState"
   | "setNote"
+  | "previewText"
+  | "importText"
+  | "previewPlan"
+  | "importPlan"
+  | "restorePoints"
+  | "useRestorePoint"
 >;
 
 /** What the statistics page draws from. */
@@ -145,6 +154,18 @@ export interface StatsPageProps {
    * @since 0.3.0
    */
   readonly screen?: StatsScreen;
+  /**
+   * Where the `import` screen opens QuickLayer's own file and the ones to pick for a program;
+   * without it only the histories `playFiles` finds are offered.
+   * @since 0.3.0
+   */
+  readonly files?: HistoryFiles;
+  /**
+   * What finds and reads the histories of other programs; without it the `import` screen offers
+   * none of them.
+   * @since 0.3.0
+   */
+  readonly playFiles?: PlayFilesPort;
 }
 
 /** A game's name as the page writes it. */
@@ -167,23 +188,6 @@ function Now(props: { current: CurrentSession | null; named: Named; t: Translate
         focusable
       />
     </ShSection>
-  );
-}
-
-// B below the first level goes back one, not out of the page: the press is taken before the client
-// goes back on its own. Both ways only set the level, so either may run.
-function Level(props: { nested: boolean; onBack: () => void; children: ReactNode }) {
-  const { onBack } = props;
-  if (!props.nested) return props.children;
-  const onPress = (press: ShPress) => {
-    if (press.button !== "CANCEL") return false;
-    onBack();
-    return true;
-  };
-  return (
-    <ShFocusable className="ql-level" onCancel={onBack} onPress={onPress}>
-      {props.children}
-    </ShFocusable>
   );
 }
 
@@ -239,7 +243,12 @@ function useShownGame(start: number | undefined, goBack: () => void, focus: Leve
     focus.leave();
     setGame(null);
   };
-  return { game, openGame, leaveGame: start === undefined ? closeGame : goBack };
+  return {
+    game,
+    openGame,
+    dropGame: () => setGame(null),
+    leaveGame: start === undefined ? closeGame : goBack,
+  };
 }
 
 /** The screen over the period or the game; back from it goes to what it covers, or out of the
@@ -254,7 +263,13 @@ function useShownScreen(start: StatsScreen | undefined, goBack: () => void, focu
     focus.leave();
     setScreen(null);
   };
-  return { screen, openScreen, leaveScreen: start === undefined ? closeScreen : goBack };
+  return {
+    screen,
+    openScreen,
+    /** To the period under it, wherever the page opened. */
+    dropScreen: () => setScreen(null),
+    leaveScreen: start === undefined ? closeScreen : goBack,
+  };
 }
 
 /** What the user chose to see of a period, kept while a game or a session covers it. */
@@ -288,6 +303,8 @@ interface Page {
   readonly undo: (revision: string, body: string) => void;
   readonly onGame: (appId: number) => void;
   readonly onScreen: (screen: StatsScreen) => void;
+  /** Shows the period given in place of whatever is over it. */
+  readonly onPeriod: (span: PeriodSpan) => void;
   /** Given while a device or a set of games narrows the page. */
   readonly onClear?: () => void;
 }
@@ -571,12 +588,30 @@ interface ScreenProps {
 function ScreenPage(props: ScreenProps) {
   const { page } = props;
   if (props.screen === "changes") return <ChangesOf {...props} />;
+  if (props.screen === "import") return <ImportOver page={page} onBack={props.onBack} />;
   return (
     <ShortSessionsPage
       changing={page.changing}
       art={page.props.art}
       notice={page.notice}
       onBack={props.onBack}
+    />
+  );
+}
+
+/** The import of a history; its way to the year leaves for the period under it. */
+function ImportOver({ page, onBack }: Pick<ScreenProps, "page" | "onBack">) {
+  const { props } = page;
+  return (
+    <ImportPage
+      engine={props.engine}
+      changing={page.changing}
+      files={props.files}
+      playFiles={props.playFiles}
+      art={props.art}
+      names={props.names}
+      onBack={onBack}
+      onYear={() => page.onPeriod({ unit: "year" })}
     />
   );
 }
@@ -719,6 +754,7 @@ interface Around {
   readonly screen: StatsScreen | null;
   readonly openGame: (appId: number) => void;
   readonly openScreen: (screen: StatsScreen) => void;
+  readonly toPeriod: () => void;
   readonly open: (dialog: Dialog) => void;
 }
 
@@ -787,6 +823,10 @@ function usePage(props: StatsPageProps, focus: LevelFocus, around: Around): Page
       around.open((close) => <EditSession {...changing} session={session} close={close} />),
     onGame: around.openGame,
     onScreen: around.openScreen,
+    onPeriod(span) {
+      around.toPeriod();
+      shown.goTo(span);
+    },
   };
 }
 
@@ -795,9 +835,23 @@ function usePage(props: StatsPageProps, focus: LevelFocus, around: Around): Page
 function Levels({ props, styles }: { props: StatsPageProps; styles: RefObject<Element | null> }) {
   const focus = useLevelFocus(styles, props.ui);
   const dialogs = useDialogs({ onCover: focus.cover, onUncover: focus.leave });
-  const { game, openGame, leaveGame } = useShownGame(props.game, props.goBack, focus);
-  const { screen, openScreen, leaveScreen } = useShownScreen(props.screen, props.goBack, focus);
-  const page = usePage(props, focus, { game, screen, openGame, openScreen, open: dialogs.open });
+  const { game, openGame, dropGame, leaveGame } = useShownGame(props.game, props.goBack, focus);
+  const { screen, openScreen, dropScreen, leaveScreen } = useShownScreen(
+    props.screen,
+    props.goBack,
+    focus,
+  );
+  const page = usePage(props, focus, {
+    game,
+    screen,
+    openGame,
+    openScreen,
+    toPeriod() {
+      dropGame();
+      dropScreen();
+    },
+    open: dialogs.open,
+  });
   const held = { dialog: dialogs.held, close: dialogs.close };
   const over = levelOver(page, held, { game, screen, leaveGame, leaveScreen });
   const back = over?.back ?? (page.shown.nested ? page.shown.back : undefined);
