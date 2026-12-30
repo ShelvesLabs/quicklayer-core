@@ -312,7 +312,7 @@ describe("a planned day that is wrong", () => {
 });
 
 describe("applying a plan", () => {
-  it("keeps where each entry came from, with no battery and no totals", async () => {
+  it("keeps where each entry came from, with no battery, and its totals apart", async () => {
     const { kv, store } = await historyOf();
     const brought = plan({
       sessions: [session("a", T0 - 10 * HOUR, { end: T0 + 10, activeMs: 13 * HOUR })].map((s) => ({
@@ -322,7 +322,12 @@ describe("applying a plan", () => {
       })),
       totals: [{ appId: 1, activeMs: 100 * HOUR }],
     });
-    expect(await store.mergePlan(brought, T0)).toEqual({ sessions: 1, daily: 0, malformed: 0 });
+    expect(await store.mergePlan(brought, T0)).toEqual({
+      sessions: 1,
+      daily: 0,
+      malformed: 0,
+      earlier: 1,
+    });
     const [kept] = store.view(T0).sessions;
     expect(kept).toMatchObject({
       origin: "notebook",
@@ -330,7 +335,7 @@ describe("applying a plan", () => {
       flags: { capped: true },
     });
     expect(kept).not.toHaveProperty("battery");
-    expect(JSON.stringify(kv.dump())).not.toContain(String(100 * HOUR));
+    expect(JSON.stringify(kv.dump().sessions)).not.toContain(String(100 * HOUR));
   });
 
   it("carries the source through the file, and is the same entry on another device", async () => {
@@ -540,4 +545,23 @@ describe("random plans", () => {
       }
     },
   );
+});
+
+describe("what an import would fold", () => {
+  it("is told of the sessions going in, never of the ones here already", async () => {
+    const old = [1, 2, 3].map((n) => recorded(`1@${n}`, T0 - (40 + n) * DAY));
+    const recent = [4, 5].map((n) => recorded(`1@${n}`, T0 - n * DAY));
+    const { store: roomy } = await historyOf([...old, ...recent], { retentionDays: 365 });
+    const text = exportHistory({ view: roomy.view(T0), now: T0, tzOffsetMin: 0 });
+    const file = readExport(text) as ExportFile;
+    const { store } = await historyOf(old);
+    await store.compact(T0);
+    const preview = store.previewFile(file, T0);
+    expect(preview.sessions).toMatchObject({ added: 2, existing: 3 });
+    expect(preview).not.toHaveProperty("folding");
+    const { store: empty } = await historyOf();
+    expect(empty.previewFile(file, T0)).toMatchObject({ sessions: { added: 5 }, folding: 3 });
+    const older = plan({ sessions: [session("a", T0 - 50 * DAY), session("b", T0 - DAY)] });
+    expect(previewed(empty, older)).toMatchObject({ sessions: { added: 2 }, folding: 1 });
+  });
 });

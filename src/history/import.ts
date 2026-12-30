@@ -9,7 +9,11 @@ import {
   type SessionFlags,
 } from "../sessions/sessions";
 import { DAY, SECOND } from "../shared/time";
+import { type EarlierTime, readEarlier } from "./earlier";
+import { type NoteRecord, readState } from "./notes";
 import { dailyKey, isObject, type DailyAggregate } from "./records";
+import { readRetired, readRevision } from "./revision-records";
+import type { Revision } from "./revisions";
 import { meanMs } from "./units";
 import { isOrigin } from "./plan";
 
@@ -34,6 +38,26 @@ export interface ExportFile {
   readonly daily: readonly DailyAggregate[];
   /** Entries skipped because a field did not check. */
   readonly malformed: number;
+  /**
+   * What the user did to the sessions; absent for nothing.
+   * @since 0.3.0
+   */
+  readonly revisions?: readonly Revision[];
+  /**
+   * Ids, as `<device>/<id>`, of sessions that are not to come back; absent for none.
+   * @since 0.3.0
+   */
+  readonly retired?: ReadonlySet<string>;
+  /**
+   * Totals of other sources with no date; absent for none.
+   * @since 0.3.0
+   */
+  readonly earlier?: readonly EarlierTime[];
+  /**
+   * The states given to games, and from a backup the notes too; absent for none.
+   * @since 0.3.0
+   */
+  readonly notes?: readonly NoteRecord[];
 }
 
 const MARKS = new Map<unknown, keyof SessionFlags>([
@@ -74,6 +98,7 @@ const SESSION_DETAILS: Checks = {
   interruptions: isCount,
   restarts: isCount,
   resumed: (v) => typeof v === "boolean",
+  play: isCount,
   endReason: (v) => END_REASONS.has(v),
   correctedAt: (v) => !Number.isNaN(instant(v)),
   origin: isOrigin,
@@ -167,6 +192,7 @@ function sessionOf(
     ...detailsOf(e),
     flags: marks,
     ...(reading ? { battery: reading } : {}),
+    ...(e.play !== undefined && { play: e.play as number }),
     firstSeq: 0,
     lastSeq: 0,
     originSeq: 0,
@@ -195,12 +221,13 @@ const dayOf = (v: unknown) =>
     ? Date.parse(`${v}T00:00:00Z`) / DAY
     : Number.NaN;
 
-const isDayTotal = ({ sessions, activeSeconds }: Entry) =>
+const isDayTotal = ({ sessions, activeSeconds, longestSeconds = 0 }: Entry) =>
   isCount(sessions) &&
   sessions > 0 &&
   sessions <= MAX_SESSIONS_A_DAY &&
   isCount(activeSeconds) &&
-  activeSeconds <= sessions * MAX_SECONDS;
+  activeSeconds <= sessions * MAX_SECONDS &&
+  (longestSeconds as number) <= activeSeconds;
 
 function validDaily(e: Entry, day: number, start: number, end: number): boolean {
   return (
@@ -267,7 +294,11 @@ function parsed(text: string): unknown {
   }
 }
 
-function isHistoryDoc(doc: unknown): doc is { readonly entries: readonly unknown[] } {
+interface HistoryDoc extends Entry {
+  readonly entries: readonly unknown[];
+}
+
+function isHistoryDoc(doc: unknown): doc is HistoryDoc {
   return (
     isObject(doc) &&
     doc.format === "quicklayer-history" &&
@@ -287,7 +318,38 @@ function readEntry(entry: unknown): ImportedSession | DailyAggregate | null {
 export function readExport(text: string): ExportFile | null {
   const doc = parsed(text);
   if (!isHistoryDoc(doc)) return null;
-  return entriesOf(doc.entries);
+  const isTotal = (entry: unknown): entry is Entry => isObject(entry) && entry.kind === "earlier";
+  const totals = doc.entries.filter(isTotal);
+  const file = entriesOf(doc.entries.filter((entry) => !isTotal(entry)));
+  const whole = totals.length > 0 ? { ...file, ...earlierOf(totals, file.malformed) } : file;
+  return withStates(doc, withRevisions(doc, whole));
+}
+
+function withRevisions(doc: HistoryDoc, file: ExportFile): ExportFile {
+  if (doc.revisions === undefined && doc.retired === undefined) return file;
+  return { ...file, ...revisionsOf(doc, file.malformed) };
+}
+
+function withStates(doc: HistoryDoc, file: ExportFile): ExportFile {
+  if (!Array.isArray(doc.states)) return file;
+  const notes = doc.states.map(readState).filter((read) => read !== null);
+  const malformed = file.malformed + doc.states.length - notes.length;
+  return { ...file, malformed, ...(notes.length > 0 && { notes }) };
+}
+
+function earlierOf(entries: readonly Entry[], malformed: number) {
+  const earlier = entries.map(readEarlier).filter((read) => read !== null);
+  return { malformed: malformed + entries.length - earlier.length, earlier };
+}
+
+function revisionsOf(doc: HistoryDoc, malformed: number) {
+  const entries = Array.isArray(doc.revisions) ? doc.revisions : [];
+  const revisions = entries.map(readRevision).filter((read) => read !== null);
+  return {
+    malformed: malformed + entries.length - revisions.length,
+    revisions,
+    retired: readRetired(doc.retired),
+  };
 }
 
 /** The entries that check, and how many do not. */

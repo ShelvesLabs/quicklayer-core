@@ -17,12 +17,32 @@ know where it runs.
   was played on, so the statistics show one account or every one. Exports to a
   `quicklayer-history` file and imports it back; importing a file twice adds nothing. Each change
   that spans several keys is one commit, so a cut one opens as before or after it.
-- **Other sources:** a reader of another file gives an `ImportPlan` (sessions, days, totals with no
-  date, what it left out). `previewPlan` tells what would go in, what is there already and what is
-  in doubt, writing nothing; `importPlan` adds it in one write, after a restore point. Play of the
-  same account and game at the same time as play already there is in doubt and stays out, a game
-  with no app id waits for `linkGames`, and each entry keeps where it came from. A plan holds up
-  to 50,000 items, and one that would not fit the storage quota is refused whole.
+- **Revisions:** what was observed is never rewritten. `revise` sets a session's hours, adds one,
+  excludes, splits, joins or moves sessions to another game or account, each as a revision beside
+  them that an `undo` takes back; `removeForGood` leaves only a mark with the session's number on
+  its device, which says nothing of the game, so no file brings the session back. The totals, the
+  cards and the daily totals count the sessions as revised, and the history file carries both.
+  `shortSessions` finds the accidental launches to exclude together. Versions before 0.3.0 record
+  as ever in a history with revisions and leave them as they are: what such a version folds into
+  daily totals counts as observed, and the revisions left with no session go at the next
+  compaction (`orphanedRevisions` in the engine's state). A purge takes the revisions and the
+  earlier time too; what a purge by one of those versions leaves of them goes when the history
+  next opens here.
+- **States and notes:** a game has one state or none (`playing`, `finished`, `paused`, `wanted`),
+  given by the user alone, and a game and a closed session may each have one note of up to 500
+  characters; a state and a game's note are of an account or of none. Each change is a record of
+  its own beside the sessions, and the newest of each subject holds. The history file carries the
+  states; the backup and the restore points carry the notes too. A session's note goes with a
+  session deleted for good or folded into its day, and stays with one only excluded. Deleting the
+  history deletes them all. A version before 0.3.0 leaves them as they are and keeps recording.
+- **Other sources:** a reader of another file gives an `ImportPlan` (sessions, days, totals with
+  no date, what it left out). `previewPlan` tells what would go in, what is there already and what
+  is in doubt, writing nothing; `importPlan` adds it in one write, after a restore point. A total
+  with no date is kept as `earlier` time, the newest of each source, account and game, beside the
+  sessions and in no sum of them. Play of the same account and game at the same time as play already
+  there is in doubt and stays out, a game with no app id waits for `linkGames`, and each entry keeps
+  where it came from. A plan holds up to 50,000 items, and one that would not fit the storage quota
+  is refused whole.
 - **CSV:** `exportCsv` writes the sessions, or the totals by game, by day or by device, with
   instants in UTC and times in seconds; a name never becomes a formula. The sessions' table reads
   back. `readCsvPlan` reads any other table of sessions into an `ImportPlan`, told which column is
@@ -154,11 +174,58 @@ if (read) {
 }
 ```
 
-A session counts whole on the day it started. What the history does not hold is null, never zero:
+A session counts whole on the day it started. Only a period cut to compare with one still going on,
+as `previousPeriod` gives it, counts a session that went on past the cut up to it. What the history
+does not hold is null, never zero:
 `totals` for a period it does not cover, and `whole` (the median, the hours, the longest session)
 where only daily totals are left. `scope` narrows the report to an account, a device or a set of
 games; `listGames` narrows only the list. `dayPlay` gives one day's sessions in order, cut at
 midnight.
+
+## Revisions
+
+```ts
+import { shortSessions } from "@shelveslabs/quicklayer-core";
+
+const read = engine.historyView();
+if (read) {
+  const { sessions } = shortSessions(read.view, { maxMs: 10 * 60_000, now: read.now });
+  const taken = await engine.revise({ kind: "exclude", sessions: sessions.map((s) => s.id) });
+  if (taken.ok) await engine.revise({ kind: "undo", revision: taken.revision });
+}
+```
+
+`previewRevision` answers what `revise` would, writing nothing: the reason of a refusal
+(`RevisionRefusal`), or the ids of the sessions of other games the change now crosses.
+`view.revised` holds every revision, the sessions excluded and the ones as observed, and each
+session names in `revised` the revisions that made it what it is. A session can be revised while the
+history keeps it whole; its daily total counts it as it was then. A device gives each revision
+number once: a restore point brings the history of its day back and the numbers go on from where
+they were. An import and its preview count apart the changes a file brings (`revised`) and the
+sessions here it deletes for good (`removed`).
+
+## States and notes
+
+```ts
+await engine.setGameState(620, "playing"); // of the account signed in
+await engine.setGameState(620, null, null); // none, of no account
+await engine.setNote({ appId: 620 }, "Left at the third chamber.");
+await engine.setNote({ session: session.id }, ""); // an empty text removes it
+
+const notes = engine.historyView()?.view.notes;
+notes?.states; // [{ appId: 620, account, state: "playing", at }]
+```
+
+Each answers `false` when refused: a history that is only read or not open yet, an edition in line
+for the capture, a game or an account that is not one, a text over `MAX_NOTE_LENGTH`, a session the
+history does not have, or states and notes past a quarter of the storage quota. `view.notes` lists
+what holds (`states`, `games`, `sessions`) and every record kept, the cleared ones among them
+(`records`); it is absent while none was given. An import and its preview count the states a file
+brings (`states`), and a restored backup the notes too (`notes`).
+
+A version before 0.3.0 that deletes the history leaves their key behind, as it leaves the
+revisions and the earlier time: all three go when the history next opens here. A history that had
+no session and no daily total when they were written cannot tell that delete, and keeps them.
 
 ## Ports
 
@@ -202,10 +269,16 @@ a write is kept and saved once `settingRefusal` takes the value.
 `PanelContent` is the whole panel: the running game's card, the capture, a newer version, the
 statistics with the account choice and the cards' reload at the top, then sections that fold (Cards
 open; Notifications, History, Additional features and Native integrations closed). Closed, a section
-counts its switches away from their default, and History says how long it keeps sessions. A section
-down to one row draws that row alone. With `version`, a last line gives the product's name and the
-installed version. `panelSections` keeps which are open on a key-value of the
-device, outside the history, its exports and its backups, as the UI library's section memory under
+counts its switches away from their default, and History says how long it keeps sessions. There, an
+import and a restore say what they brought, each with its own count: sessions and daily totals,
+changes to sessions, totals of earlier time, game states and notes, and apart the sessions kept
+here that the file deleted. A history file that deletes sessions kept here says how many and is
+imported only once the user says so. A line counts the changes to sessions that stopped applying
+because an earlier version folded their sessions (`orphanedRevisions`). "Delete history" deletes
+the changes to sessions, the earlier time, the states and the notes with the sessions, and its
+question says so. A section down to one row draws that row alone. With `version`, a last line gives
+the product's name and the installed version. `panelSections` keeps which are open on a key-value
+of the device, outside the history, its exports and its backups, as the UI library's section memory under
 `panel-sections`. `ReloadCards` draws the cards anew through the `createCardsReload` the edition
 also hands to `OverlayCardRoot`; the cards leave for a moment and come back. `PanelTitle` is the
 product's name for the place above the panel in a tab of QuickLayer's own. `followOwnTab` tells the
@@ -223,7 +296,9 @@ edge, call `onLeave`, and the other directions stay among the cards. In the pane
 beside the cards instead, with the game's play today, this week and on this device, its last
 sessions and the way to its detail; B, Right or the card itself closes it. The game's page and play
 are optional, and the menu leaves out the ones the edition does not bind. The edition calls
-`focusCards()` to bring the focus over. The game's name and the reason take one line each, and move
+`focusCards()` to bring the focus over. With the client's focus target in `ui`, the cards need its
+button codes (`focus.buttonCodes`) as well: without the code of B no press would give the focus
+back, so the cards then take none, as without `actions`. The game's name and the reason take one line each, and move
 to show the rest while the card has the focus; in a grid block a recent game's card has no heading,
 and its name and reason take up to two lines each. `StatsPage` opens on one game's detail with
 `game`, and back from it leaves the page. The hidden games are a declared setting (`hideGame`),
@@ -236,6 +311,79 @@ the row opens what the panel's card opens and is the section's one focus stop. I
 the section's title and rows line up with the client's own rows; in Quick Settings the next block starts a little after
 the section's last row.
 
+## The statistics page
+
+`StatsPage` shows today, a week from Monday to Sunday, a month, a year or a range: the last 7, 30 or
+90 days, or two dates. Each number has the one of the period before beside it, up to the same point
+while the period runs, and none where the history does not cover both. Below come one chart (the
+days, the hours or the weekdays), the games with the share of each, and the rest of the numbers. A
+column opens the day or month it stands for, and back returns from it. A day shows its sessions over its
+hours, in lanes where some ran at once, and in a list. A game's detail has three
+totals that never add up to one: its sessions, the time an import brought with no date and the
+client's own count.
+
+A on a closed session opens "Edit session": its day, its start, its end and its time played, beside
+what was observed. A field sets only what it names: the other end stays as it was, another day takes
+the session whole, and a session that ends on another day says which. The hours are the ones the
+clock showed, on the days it changes too. A change the history refuses shows its reason and leaves "Save" off; hours that
+cross another game's only warn. The dialog goes on the client's modal stack where the edition's port
+has one, and in place of the page otherwise. A notice over the sessions then says what changed and
+offers "Undo", until the page shows another period or game. A change, a state or a note the
+storage did not take says so where it was asked, and can be tried again.
+
+A closed session has a menu, behind Y or the button at the end of its row. Besides editing its
+hours, it splits the session in two at a time you choose, joins it with other sessions of the same
+game, account and device, gives it to another game or account, and deletes it. Every one of these
+can be undone from the notice that follows it or from the session's menu.
+
+Deleting asks first. A deleted session leaves every total and can be brought back while its detail
+is kept. "Delete for good" removes it from the history as well: nothing brings it back but a restore
+point, and the question says that one taken before still holds the session until it is removed in
+the panel. If one cannot be saved the page asks again before going on.
+
+"Add a session" at the head of a game's sessions, or of a day's, writes a session nobody captured:
+its game, day, hours and time played. It reads "Added by you" and has no battery reading. Hours that
+cross another session of the same game are refused with the reason; hours that cross another game
+only warn.
+
+A game's detail starts with its state, a choice beside the accounts: "Playing", "Finished",
+"Paused", "Want to play" or "No state". The games of a period show the state as a tag beside the
+name. Under the choices, "Note" shows what was written on the game and the day it was written, and
+opens the dialog that writes it: up to 500 characters, and an empty text removes the note. "Note" in
+a session's menu writes the session's note, shown under the session's row. The parts of a split
+session keep its note, and a joined one the notes of the sessions in it, until each is given its own. A text over the limit
+says so and leaves "Save" off, and one the history does not take keeps the dialog open. A state and
+a game's note are of the one account the page counts, of the signed-in one while it counts them
+all, and of no account without one.
+
+Once something was changed in a game, its detail has a "Changes" section: "Changes you made" opens
+the list of that game's changes, the newest first. Each row has the game, what was done
+("Corrected", "Deleted", "Added", "Split in two", "2 sessions joined", "Moved here from …"), the
+session it was made on, what a corrected time was before, and when the change was made. "Undo" on a
+row takes that change back; a change already taken back stays in the list as "Undone". A session
+deleted for good is not listed, as nothing of it is kept.
+
+"Clean up short sessions" finds the sessions shorter than a number of minutes, from 1 to 30, in one
+month or in all the detail kept, of one game or of every game. Each session found is marked and can
+be unmarked. The button asks first, then deletes the marked ones as one change after a restore point, and "Undo" on
+the notice brings them all back. When the restore point cannot be saved the page says so and goes on
+only after a confirmation.
+
+A period before the history starts reads "No data", never zero, and a day that keeps only its totals
+says so. A device or an account chosen in the filters has a history of its own: a period before its
+first play reads "No data" too, and the notice says where the history starts with those filters. A
+game's detail counts that game whole, so the sets of games are not offered there. On a day a session
+goes on past midnight, a note under the list says the totals count all of it on that day, as the
+day after says it counts there. The page reads the history once per change and per minute, and nothing while it is closed.
+It takes the focus on its first row as it opens, and asks a client that was still drawing its own
+screen again until it has it.
+
+These properties are the edition's: `groups` gives sets of games to narrow the page to, such as the user's
+collections, and `openRetention` opens the setting for how long sessions are kept whole. `screen`
+opens the page on one of the two, `"changes"` or `"short-sessions"`, and back from it leaves the
+page; with `game`, the changes are that game's. Given `openChanges` and `openShortSessions`, the
+panel's History section has a row for each, before the restore points.
+
 ## Theming
 
 The core's stylesheets, for the cards beside the Quick Access menu, the statistics page, the
@@ -245,7 +393,10 @@ are set under `:where(:root)`, with no specificity, so a theme that sets one on 
 first group follows the UI library's `--sh-*` tokens. The corners (`--ql-radius-*`,
 `--ql-card-radius`, `--ql-icon-radius`, `--ql-game-art-radius`) are set again on the plugin's
 root, where they follow the corner of the client's theme as the library's do, so a theme changes
-those on that root. The cards are the UI library's card layer
+those on that root. A day's lanes take their gap, stripe and picture size from the library
+(`--sh-gap-sm`, `--sh-gap-xs`, `--sh-icon`); `--ql-lane-gap` and `--ql-lane-session-art` change with
+the density, so they are set again on the plugin's root too, and a theme changes those on that root.
+The cards are the UI library's card layer
 (`@shelveslabs/ui/card-layer`), and `.ql-layer` sets the layer's `--sh-layer-*` tokens from its
 own, so the `--ql-*` ones below reach them. The rules are scoped to
 `:where([data-sh-plugin="io.github.shelveslabs.quicklayer"])` (`QUICKLAYER_ID`), the id
@@ -333,6 +484,16 @@ carry, so a theme can reach each part by its class.
 | `--ql-game-art-capsule-height` | that picture's height when it is the cover |
 | `--ql-game-art-radius` | that picture's corner |
 | `--ql-game-art-bg` | the box behind that picture |
+| `--ql-lane-height` | a lane of a day's sessions, with the gap under it |
+| `--ql-lane-gap` | that gap |
+| `--ql-lane-line` | the lines at every third hour |
+| `--ql-lane-half` | how far an hour's number goes back to sit under its line |
+| `--ql-lane-session-min` | the narrowest a session gets in its lane |
+| `--ql-lane-session-bg` | a session |
+| `--ql-lane-session-doubt` | the other stripe of a session with uncertain time |
+| `--ql-lane-session-stripe` | the width of a stripe |
+| `--ql-lane-session-open` | the side where a session goes past midnight |
+| `--ql-lane-session-art` | the game's picture in a session |
 | `--ql-playing-pad` | the running game's card padding in the panel |
 | `--ql-playing-fill` | the box behind that card's art |
 | `--ql-title-pad` | the panel title's padding |
@@ -367,6 +528,7 @@ from the number of cards and that space; a theme changes the block through `--ql
 | `.ql-icon--capsule` | the tall cover art |
 | `.ql-icon--header` | the wide header art |
 | `.ql-play-banner` | the game's banner in the column beside the panel, the layer's `.sh-layer-flyout` |
+| `.ql-play-head` | the game's name and reason at the top of that column, set in from the top by the panel's inset (`--sh-layer-panel-inset`) |
 | `.ql-play-totals` | that column's lines of play time and sessions |
 | `.ql-playing` | the running game's card in the panel |
 | `.ql-title-row` | the panel's title, from `PanelTitle` |
@@ -375,10 +537,23 @@ from the number of cards and that space; a theme changes the block through `--ql
 | `.ql-tab-performance` | the performance tab's section |
 | `.ql-tab-quick-settings` | the Quick Settings section |
 | `.ql-tab-icon` | the running game's icon in the performance tab |
-| `.ql-level` | a level of the statistics page below the first, a game's sessions or a correction |
+| `.ql-level` | a level of the statistics page below the first: a game's sessions, or a dialog drawn in place |
+| `.ql-dialog-level` | a dialog drawn in place of the page, where the client has no modal stack |
+| `.ql-dialog` | a dialog's content |
+| `.ql-fields` | a session's start, end and time played, side by side |
+| `.ql-name` | a name with a tag beside it |
+| `.ql-dim` | the quiet text at the end of a row that offers nothing |
+| `.ql-note` | a session's note under its row, two lines at most |
 | `.ql-game-art` | a game's picture beside its name in the statistics, or its empty box |
 | `.ql-game-art--icon` | that picture as the game's icon |
 | `.ql-game-art--capsule` | that picture as the game's cover |
+| `.ql-title-note` | the quiet text after a section's title: the session in focus, or how many games the list shows |
+| `.ql-lanes` | a day's sessions over its hours |
+| `.ql-lanes__plot` | the lanes |
+| `.ql-lanes__line` | the line at an hour |
+| `.ql-lanes__session` | a session in its lane |
+| `.ql-lanes__hours` | the hours under the lanes |
+| `.ql-lanes__hour` | one of them |
 
 ## Development
 

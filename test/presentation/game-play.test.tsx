@@ -11,8 +11,10 @@ import {
   DEFAULT_DISPLAY,
   exactDuration,
   type GamePlay,
+  OVERLAY_CSS,
   OverlayCardRoot,
   OverlayCards,
+  QUICKLAYER_ID,
   viewsInEnglish,
 } from "../../src/presentation/index";
 import { flush, manualTime } from "../helpers";
@@ -215,6 +217,21 @@ describe("a game's play beside the panel", () => {
     expect(column(c)?.querySelector(".sh-section__title")?.textContent).toBe("G3");
     await key(document.activeElement, "Escape");
     expect(document.activeElement).toBe(cardsOf(c)[0]);
+    await view.unmount();
+  });
+
+  it("sets its name in from the top by twice the panel's inset, whatever room a title has", async () => {
+    const view = await mount(cardsWith({ actions: recorded().actions }));
+    await click(cardsOf(view.container)[1]);
+    const title = column(view.container)?.querySelector(".sh-section__title");
+    expect(title?.closest(".sh-section")?.className).toBe("sh-section ql-play-head");
+    const head = `:where([data-sh-plugin="${QUICKLAYER_ID}"]) .sh-section.ql-play-head`;
+    expect(OVERLAY_CSS.split("\n")).toEqual(
+      expect.arrayContaining([
+        `${head}{padding-block-start:calc(2 * var(--sh-layer-panel-inset))}`,
+        `${head}>.sh-section__header{padding-block-start:0}`,
+      ]),
+    );
     await view.unmount();
   });
 

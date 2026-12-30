@@ -4,7 +4,6 @@
 import { ShButton, ShSection, ShValueRow } from "@shelveslabs/ui";
 import { useState } from "react";
 import {
-  type AccountScope,
   dayIndex,
   type Engine,
   type PlayHistory,
@@ -13,7 +12,7 @@ import {
   systemClock,
   type Translate,
 } from "../index";
-import { shownScope } from "./account-choice";
+import { accountIn, shownScope } from "./account-choice";
 import type { ArtMemory } from "./art";
 import { chainKey, useArtChain } from "./art-chain";
 import type { PresentationKey } from "./catalogs";
@@ -57,11 +56,6 @@ export interface LastSession extends Pick<Session, "id" | "start" | "activeMs"> 
 /** How many of a game's last sessions are shown. */
 const LAST_SESSIONS = 3;
 const WEEK_DAYS = 7;
-
-const accountIn = (scope: AccountScope, signedIn: string | null) => {
-  if (typeof scope !== "string") return scope.account;
-  return scope === "signed-in" ? signedIn : undefined;
-};
 
 const NO_HISTORY: PlayHistory = { device: "", sessions: [], open: [], daily: [] };
 
@@ -170,7 +164,7 @@ export function GamePlayView(props: GamePlayViewProps) {
   ];
   return (
     <>
-      <ShSection own title={props.name} note={props.reason} />
+      <ShSection own className="ql-play-head" title={props.name} note={props.reason} />
       <BannerImage key={chainKey(props.candidates)} {...props} />
       <ShSection own className="ql-play-totals">
         {totals.map(([label, value]) => (

@@ -4,54 +4,104 @@
 import type { BuildResult, Session } from "../sessions/sessions";
 import type { RawEvent } from "../sessions/events";
 import { DAY } from "../shared/time";
-import { type Correction, type DailyAggregate, foldIntoDaily } from "./records";
+import { applyCorrection, correctedIds } from "./corrections";
+import { addMark, exportId, fullId, markOf } from "./ids";
+import { type Correction, type DailyAggregate, foldIntoDaily, mergeSessions } from "./records";
+import { livingRevisions, type Revision, type Unit, unitsOf } from "./revisions";
 
 /** The records retention works on. */
 export interface Retained {
   readonly stored: Session[];
   readonly daily: DailyAggregate[];
   readonly corrections: Correction[];
+  readonly revisions: readonly Revision[];
+  /** Marks of sessions no file brings back: folded other than as observed, or removed. */
+  readonly retired: ReadonlySet<string>;
 }
 
 export interface FoldScope {
   /** Sessions still rebuilt from raw events: folding them would count them twice. */
-  readonly rebuilt: ReadonlySet<string>;
+  readonly live: readonly Session[];
   readonly device: string;
   readonly tzOffsetMin: number;
 }
 
-export const correctedIds = (sessions: readonly Session[]) =>
-  new Set(sessions.filter((s) => s.corrected).map((s) => s.id));
+/** The finished sessions as they read, those still rebuilt from raw events among them. */
+export const unitsIn = (retained: Retained, { live, device }: FoldScope): Unit[] => {
+  const sessions = live.length > 0 ? mergeSessions(retained.stored, live) : retained.stored;
+  return unitsOf({ ...retained, sessions }, device);
+};
 
-export function applyCorrection(s: Session, c: Correction | undefined): Session {
-  if (!c) return s;
+const ordered = (sessions: Session[]) =>
+  sessions.sort((x, y) => x.start - y.start || x.id.localeCompare(y.id));
+
+/** The sessions as they read, oldest first, and the ones taken out. */
+export function readSessions(retained: Retained, scope: FoldScope) {
+  if (retained.revisions.length === 0) return { sessions: observedIn(retained), excluded: [] };
+  const units = unitsIn(retained, scope);
   return {
-    ...s,
-    activeMs: c.activeMs,
-    uncertainMs: 0,
-    corrected: {
-      observedMs: s.activeMs,
-      at: c.at,
-      ...(s.uncertainMs > 0 && { uncertainMs: s.uncertainMs }),
-    },
+    sessions: ordered(units.flatMap((unit) => unit.sessions)),
+    excluded: ordered(units.flatMap((unit) => unit.excluded)),
   };
 }
 
-/** Folds up to `count` of the oldest foldable sessions (or all ending before `before`) into daily totals. */
+/** The sessions as observed, with only their time corrected. */
+export function observedIn({ stored, corrections }: Retained): Session[] {
+  const byId = new Map(corrections.map((c) => [c.sessionId, c]));
+  return stored.map((s) => applyCorrection(s, byId.get(s.id)));
+}
+
+const endOf = (r: Revision) => ("cut" in r ? r.cut : "end" in r ? r.end : undefined);
+
+/** Whether anything may have ended before an instant: most often nothing did. */
+const mayEndBefore = (at: number, { stored, revisions }: Retained) =>
+  stored.some((s) => s.end < at) || revisions.some((r) => (endOf(r) ?? at) < at);
+
+/** The records without the sessions of `gone`; the marks of the ones that read other than as
+ *  observed stay, so that a file with them as they were adds nothing. */
+export function without(
+  retained: Retained,
+  gone: readonly Unit[],
+  { live, device }: FoldScope,
+): Retained {
+  const ids = new Set(gone.flatMap((unit) => unit.roots));
+  const stays = (id: string) => !ids.has(fullId(id, device));
+  const stored = retained.stored.filter((s) => stays(exportId(s, device)));
+  const corrections = retained.corrections.filter((c) => stays(c.sessionId));
+  const changed = gone.filter((unit) => unit.changed).flatMap((unit) => unit.roots);
+  if (retained.revisions.length + changed.length === 0) return { ...retained, stored, corrections };
+  const byId = new Map([...retained.stored, ...live].map((s) => [exportId(s, device), s]));
+  const retired = new Set(retained.retired);
+  for (const id of changed) {
+    const s = byId.get(id);
+    if (s) addMark(retired, s, device);
+    else retired.add(markOf(id));
+  }
+  const left = [...stored, ...live].map((s) => exportId(s, device));
+  return {
+    ...retained,
+    stored,
+    corrections,
+    revisions: livingRevisions(retained.revisions, left, retired),
+    retired,
+  };
+}
+
+/** Folds up to `count` of the oldest foldable sessions (or all ending before `before`) into daily
+ *  totals, as they read now. */
 export function foldOldest(
   retained: Retained,
   count: number,
   scope: FoldScope,
   before = Number.POSITIVE_INFINITY,
 ): { readonly retained: Retained; readonly folded: number } {
-  const candidates =
-    count <= 0
-      ? []
-      : retained.stored.filter((s) => !scope.rebuilt.has(s.id) && s.end < before).slice(0, count);
-  if (candidates.length === 0) return { retained, folded: 0 };
-  const ids = new Set(candidates.map((s) => s.id));
-  const byId = new Map(retained.corrections.map((c) => [c.sessionId, c]));
-  const folded = candidates.map((s) => applyCorrection(s, byId.get(s.id)));
+  if (count <= 0 || !mayEndBefore(before, retained)) return { retained, folded: 0 };
+  const rebuilt = new Set(scope.live.map((s) => exportId(s, scope.device)));
+  const gone = unitsIn(retained, scope)
+    .filter((unit) => unit.end < before && !unit.roots.some((id) => rebuilt.has(id)))
+    .slice(0, count);
+  if (gone.length === 0) return { retained, folded: 0 };
+  const folded = gone.flatMap((unit) => unit.sessions);
   const daily = foldIntoDaily(
     retained.daily,
     folded,
@@ -59,14 +109,7 @@ export function foldOldest(
     scope.tzOffsetMin,
     correctedIds(folded),
   );
-  return {
-    retained: {
-      stored: retained.stored.filter((s) => !ids.has(s.id)),
-      daily,
-      corrections: retained.corrections.filter((c) => !ids.has(c.sessionId)),
-    },
-    folded: candidates.length,
-  };
+  return { retained: { ...without(retained, gone, scope), daily }, folded: folded.length };
 }
 
 /** Over the quota: fold sessions older than a week, then two days, then all; only then drop the oldest totals. */
@@ -81,7 +124,7 @@ export function fitQuota(
   let folded = 0;
   for (const age of [7 * DAY, 2 * DAY, 0]) {
     if (sizeOf(retained) <= quotaBytes) break;
-    const step = foldOldest(retained, retained.stored.length, scope, now - age);
+    const step = foldOldest(retained, Number.POSITIVE_INFINITY, scope, now - age);
     retained = step.retained;
     folded += step.folded;
   }

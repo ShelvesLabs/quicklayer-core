@@ -6,6 +6,7 @@ import {
   ShNavRow,
   ShSection,
   ShSliderRow,
+  ShTag,
   ShValueRow,
 } from "@shelveslabs/ui";
 import { type ReactNode, useEffect, useState } from "react";
@@ -21,6 +22,9 @@ import {
 } from "../index";
 import { batteryPercent, batteryUsedText } from "./battery";
 import type { PresentationKey } from "./catalogs";
+import { addSessionControl } from "./session-add-control";
+import { withNote } from "./note";
+import { type SessionOptions, SessionRow } from "./session-menu";
 
 type Translate = TranslateOf<PresentationKey>;
 
@@ -70,6 +74,16 @@ function accountText(account: string | undefined, current: string | null, t: Tra
   return t(account === current ? "stats.account.this" : "stats.account.other");
 }
 
+/** Device, account, marks and battery, in that order. */
+function placeFacts(session: Session, current: string | null, device: string, t: Translate) {
+  return [
+    t((session.device ?? device) === device ? "stats.device.this" : "stats.device.other"),
+    accountText(session.account, current, t),
+    ...marksText(session, t),
+    batteryText(session, t),
+  ];
+}
+
 /** Source, device, account, marks and battery, in that order. */
 export function sessionFacts(
   session: Session,
@@ -77,19 +91,37 @@ export function sessionFacts(
   device: string,
   t: Translate,
 ): string {
-  const facts = [
-    sourceText(session, t),
-    t((session.device ?? device) === device ? "stats.device.this" : "stats.device.other"),
-    accountText(session.account, current, t),
-    ...marksText(session, t),
-    batteryText(session, t),
-  ];
+  const facts = [sourceText(session, t), ...placeFacts(session, current, device, t)];
   return facts.join(t("explanation.separator"));
 }
 
+/** A session nobody captured, which the user wrote. */
+const isWritten = ({ corrected, revised }: Session) =>
+  corrected?.observedMs === 0 && revised !== undefined;
+
 function sourceText(session: Session, t: Translate): string {
+  if (session.origin && !session.corrected) return t("stats.source.imported");
   if (!session.corrected) return t("stats.source.observed");
+  if (isWritten(session)) return t("stats.session.added");
   return t("stats.source.corrected", { duration: exactDuration(session.corrected.observedMs, t) });
+}
+
+/** When a session started, with a tag on one the user wrote. */
+function startedLabel(session: Session, tag: string, t: Translate): ReactNode {
+  const when = startLabel(session.start, tag);
+  if (!isWritten(session)) return when;
+  return (
+    <span className="ql-name">
+      {when}
+      <ShTag label={t("stats.session.added")} tone="info" />
+    </span>
+  );
+}
+
+/** The facts under a session whose label is `startedLabel`: the tag says the source once. */
+function taggedFacts(session: Session, current: string | null, device: string, t: Translate) {
+  if (!isWritten(session)) return sessionFacts(session, current, device, t);
+  return placeFacts(session, current, device, t).join(t("explanation.separator"));
 }
 
 /** The parts of a session not seen cleanly: its start, its end, a sleep. */
@@ -102,6 +134,13 @@ function marksText(session: Session, t: Translate): string[] {
   ];
 }
 
+/** Whether some of the session's time is not sure; a time set by hand is. */
+export function isDoubtful({ corrected, uncertainMs, flags }: Session): boolean {
+  if (corrected) return false;
+  const marked = flags.startUncertain || flags.endUncertain || flags.suspendUncertain;
+  return uncertainMs > 0 || marked === true;
+}
+
 // What the game's sessions on this device's battery used in the period, when any did.
 function GameBattery(props: { sessions: readonly Session[]; t: Translate }) {
   const battery = batteryUse(props.sessions);
@@ -111,7 +150,7 @@ function GameBattery(props: { sessions: readonly Session[]; t: Translate }) {
       label={props.t("stats.totals.battery")}
       value={props.t("stats.totals.battery-used", {
         percent: batteryPercent(battery.percent),
-        duration: formatDuration(battery.playedMs, props.t),
+        duration: exactDuration(battery.playedMs, props.t),
       })}
     />
   );
@@ -134,15 +173,68 @@ export function useClientMinutes(appId: number, read?: ClientPlaytime): number |
   return minutes !== undefined && minutes > 0 ? minutes : undefined;
 }
 
-function ClientTotal(props: { appId: number; read?: ClientPlaytime; t: Translate }) {
-  const { t } = props;
-  const minutes = useClientMinutes(props.appId, props.read);
-  if (minutes === undefined) return null;
+/**
+ * All the time of a game, whatever the period.
+ * @since 0.3.0
+ */
+export interface GameTime {
+  /** The sum of its sessions, in ms. */
+  readonly keptMs: number;
+  /** When the history's first one was, in ms since the epoch; none without a session. */
+  readonly since?: number;
+  /** The totals an import brought with no date, in ms; negative when they took time back. */
+  readonly earlierMs?: number;
+}
+
+const signedDuration = (ms: number, t: Translate) =>
+  `${ms < 0 ? "−" : ""}${exactDuration(Math.abs(ms), t)}`;
+
+function KeptTime({ time, tag, t }: { time: GameTime; tag: string; t: Translate }) {
+  const since = (at: number) => new Intl.DateTimeFormat(tag, { dateStyle: "long" }).format(at);
   return (
     <ShValueRow
-      label={t("stats.detail.client", { duration: formatDuration(minutes * MINUTE, t) })}
-      value=""
+      focusable
+      label={t("stats.detail.sum")}
+      description={
+        time.since === undefined ? undefined : t("stats.detail.since", { date: since(time.since) })
+      }
+      value={exactDuration(time.keptMs, t)}
     />
+  );
+}
+
+// Three totals that never add up to one: what the sessions say, what came with no date and what the
+// client counted.
+function AllTime(props: {
+  appId: number;
+  time?: GameTime | null;
+  read?: ClientPlaytime;
+  tag: string;
+  t: Translate;
+}) {
+  const { time, t } = props;
+  const minutes = useClientMinutes(props.appId, props.read);
+  if (!time && minutes === undefined) return null;
+  return (
+    <ShSection variant="page" title={t("stats.detail.all-time")}>
+      {time ? <KeptTime time={time} tag={props.tag} t={t} /> : null}
+      {time?.earlierMs ? (
+        <ShValueRow
+          focusable
+          label={t("stats.detail.earlier")}
+          description={t("stats.detail.earlier-note")}
+          value={signedDuration(time.earlierMs, t)}
+        />
+      ) : null}
+      {minutes === undefined ? null : (
+        <ShValueRow
+          focusable
+          label={t("stats.detail.library")}
+          description={t("stats.detail.library-note")}
+          value={formatDuration(minutes * MINUTE, t)}
+        />
+      )}
+    </ShSection>
   );
 }
 
@@ -150,18 +242,68 @@ function ClientTotal(props: { appId: number; read?: ClientPlaytime; t: Translate
 export interface GameDetailViewProps {
   /** Drawn first: whose play the detail shows. */
   readonly accounts?: ReactNode;
+  /**
+   * Drawn under the choices: the game's note.
+   * @since 0.3.0
+   */
+  readonly note?: ReactNode;
+  /**
+   * What is written on a session, shown in its row.
+   * @since 0.3.0
+   */
+  readonly sessionNote?: (session: Session) => string | undefined;
   /** The game's sessions and days. */
   readonly detail: GameDetail;
   /** The signed-in account's id, to tell this account's sessions from others. */
   readonly account: string | null;
   /** The client's own total for the game, shown apart. */
   readonly clientPlaytime?: ClientPlaytime;
+  /**
+   * All the time the history has of the game, shown apart too.
+   * @since 0.3.0
+   */
+  readonly time?: GameTime | null;
   /** The language dates are written in. */
   readonly tag: string;
   /** Translates the views' keys. */
   readonly t: Translate;
   /** Called with the session the user chose to correct. */
   readonly onCorrect: (session: Session) => void;
+  /**
+   * Drawn over the sessions: what the last change to them did.
+   * @since 0.3.0
+   */
+  readonly notice?: ReactNode;
+  /**
+   * What else can be done to a closed session, behind Y and a button at its row's end.
+   * @since 0.3.0
+   */
+  readonly options?: SessionOptions;
+  /**
+   * Opens the changes the user made to the game's sessions, with how many they are; no section
+   * without it.
+   * @since 0.3.0
+   */
+  readonly changes?: { readonly count: number; readonly onOpen: () => void };
+  /**
+   * Adds a session of the game by hand, from a button at the head of its sessions.
+   * @since 0.3.0
+   */
+  readonly onAdd?: () => void;
+}
+
+function MadeChanges({ changes, t }: Pick<GameDetailViewProps, "changes" | "t">) {
+  if (!changes) return null;
+  return (
+    <ShSection variant="page" title={t("stats.changes.section")}>
+      <ShNavRow
+        label={t("stats.changes.title")}
+        description={t("stats.changes.open")}
+        meta={String(changes.count)}
+        onActivate={changes.onOpen}
+      />
+    </ShSection>
+  );
 }
 
 /** One game's totals, sessions and folded days. */
@@ -171,20 +313,18 @@ export function GameDetailView(props: GameDetailViewProps) {
   return (
     <>
       {props.accounts}
+      {props.note}
       <ShSection>
-        <ShValueRow
-          label={t("stats.totals.time")}
-          value={
-            game
-              ? formatDuration(game.activeMs, t)
-              : t("explanation.duration.minutes", { count: 0 })
-          }
-        />
+        <ShValueRow label={t("stats.totals.time")} value={exactDuration(game?.activeMs ?? 0, t)} />
         <ShValueRow label={t("stats.totals.sessions")} value={String(game?.sessions ?? 0)} />
         <GameBattery sessions={detail.sessions} t={t} />
-        <ClientTotal appId={detail.appId} read={props.clientPlaytime} t={t} />
       </ShSection>
-      <ShSection title={t("stats.detail.sessions")}>
+      <ShSection
+        variant="page"
+        title={t("stats.detail.sessions")}
+        headerControl={addSessionControl(props.onAdd, t)}
+      >
+        {props.notice}
         {detail.sessions.length === 0 ? (
           <ShEmptyState title={t("stats.detail.empty")} />
         ) : (
@@ -199,19 +339,25 @@ export function GameDetailView(props: GameDetailViewProps) {
                 })}
               />
             ) : (
-              <ShNavRow
+              <SessionRow
                 key={session.id}
-                label={startLabel(session.start, tag)}
-                description={sessionFacts(session, props.account, detail.device, t)}
+                label={startedLabel(session, tag, t)}
+                description={withNote(
+                  taggedFacts(session, props.account, detail.device, t),
+                  props.sessionNote?.(session),
+                )}
                 meta={exactDuration(session.activeMs, t)}
                 onActivate={() => props.onCorrect(session)}
+                actions={props.options?.(session)}
+                menuTitle={startLabel(session.start, tag)}
+                t={t}
               />
             ),
           )
         )}
       </ShSection>
       {detail.daily.length > 0 ? (
-        <ShSection title={t("stats.detail.daily")}>
+        <ShSection variant="page" title={t("stats.detail.daily")}>
           {detail.daily.map((day) => (
             <ShValueRow
               key={`${day.day}/${day.account ?? ""}/${day.device}`}
@@ -225,6 +371,8 @@ export function GameDetailView(props: GameDetailViewProps) {
           ))}
         </ShSection>
       ) : null}
+      <AllTime appId={detail.appId} time={props.time} read={props.clientPlaytime} tag={tag} t={t} />
+      <MadeChanges changes={props.changes} t={t} />
     </>
   );
 }

@@ -3,6 +3,7 @@
 import type { Session } from "../sessions/sessions";
 import { dayIndex, SECOND } from "../shared/time";
 import type { ExportFile, ImportedSession } from "./import";
+import { exportId, markedIn } from "./ids";
 import { type DailyAggregate, dailyKey } from "./records";
 
 /** The history a file is read against, its open sessions among the others. */
@@ -10,6 +11,8 @@ export interface HeldHistory {
   readonly sessions: readonly Session[];
   readonly daily: readonly DailyAggregate[];
   readonly device: string;
+  /** Full ids of what is not to be added, though no session here reads as it. */
+  readonly settled: ReadonlySet<string>;
 }
 
 export interface MissingScope {
@@ -39,9 +42,6 @@ interface Stretch {
   /** Whether the history has some of it whole. */
   mixed: boolean;
 }
-
-/** How an export names a session: an imported one by its own id, this device's under its id. */
-const exportId = (s: Session, own: string) => (s.device ? s.id : `${own}/${s.id}`);
 
 function group<T>(items: readonly T[], keyOf: (item: T) => string): Map<string, T[]> {
   const groups = new Map<string, T[]>();
@@ -289,7 +289,11 @@ export function missingFrom(
     held.sessions.filter((s) => !apart.has(exportId(s, own))),
     (s) => laneOf(s, own),
   );
-  const fresh = file.sessions.filter(({ session: s }) => s.end >= oldest && !known.has(s.id));
+  const isHere = (id: string) => known.has(id) || held.settled.has(id);
+  const told = file.sessions.map(({ session }) => session);
+  const gone = markedIn(told, held.settled, isHere);
+  const isFresh = (s: Session) => s.end >= oldest && !isHere(s.id) && !gone.has(s);
+  const fresh = file.sessions.filter(({ session }) => isFresh(session));
   const days = fullestDays(file.daily.filter((d) => d.end >= oldest));
   const stretches = new Stretches(held, dayOf);
   for (const { session: s } of fresh) stretches.meet(s, dayOf(s));

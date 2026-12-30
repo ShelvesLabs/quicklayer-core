@@ -81,3 +81,31 @@ describe("the corners of the cards and the statistics page's pictures", () => {
     expect(STATS_CSS).toContain(`${SCOPE}{--ql-game-art-radius:var(--ql-radius-sm)}`);
   });
 });
+
+describe("a day's lanes", () => {
+  const { tokens } = parts(STATS_CSS);
+  const lane = (name: string) =>
+    tokens.find((token) => token.startsWith(`--ql-lane-${name}:`))?.split(":")[1];
+
+  it("take their gap, stripe and picture size from the UI library", () => {
+    expect(["gap", "session-stripe", "session-art"].map(lane)).toEqual([
+      "var(--sh-gap-sm)",
+      "var(--sh-gap-xs)",
+      "var(--sh-icon)",
+    ]);
+  });
+
+  it("follow the density on QuickLayer's root in the two sizes that change with it", () => {
+    expect(STATS_CSS).toContain(
+      `${SCOPE}{--ql-lane-gap:var(--sh-gap-sm);--ql-lane-session-art:var(--sh-icon)}`,
+    );
+  });
+
+  it("keep their own height, narrowest width and open border", () => {
+    expect(["height", "session-min", "session-open"].map(lane)).toEqual([
+      "40px",
+      "10px",
+      "3px dotted var(--sh-text-strong)",
+    ]);
+  });
+});

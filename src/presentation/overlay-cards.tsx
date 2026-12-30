@@ -3,7 +3,7 @@
 // grid, a larger first line in the list. Without actions they are inert, as in a preview; with them
 // each card is a focus stop, and Right or B take the focus back. In the panel a card opens the
 // game's play in a column beside it, and closes it when pressed again.
-import { elementSpace, type ShColumnSpace } from "@shelveslabs/ui";
+import { type ButtonCodesPort, elementSpace, type ShColumnSpace, useSh } from "@shelveslabs/ui";
 import {
   ShCardArrangement,
   ShCardLayer,
@@ -267,10 +267,20 @@ function useOpenedCard(mode: CardMode, quiet: boolean): OpenedCard {
   return { card, set };
 }
 
+// The client's focus target tells a press by the client's button codes. Without B's code no press
+// would take the focus back from the cards, so they then take none, as with no actions.
+function useActions(actions?: CardActions): CardActions | undefined {
+  const { focus } = useSh().ui;
+  if (!focus?.FocusTarget) return actions;
+  const codes = (focus.buttonCodes ?? {}) as ButtonCodesPort;
+  return typeof codes.CANCEL === "number" ? actions : undefined;
+}
+
 // The focus comes in to a card, so the column closes as it does: it is never open without it.
-function useEntry(focus: CardsFocus | undefined, { set }: OpenedCard) {
+// Cards that are no stops hold no way in.
+function useEntry(focus: CardsFocus | undefined, { set }: OpenedCard, stops: boolean) {
   return useMemo(() => {
-    if (!focus) return undefined;
+    if (!focus || !stops) return undefined;
     const closing = (take: () => boolean) => () => {
       set(null);
       return take();
@@ -279,7 +289,7 @@ function useEntry(focus: CardsFocus | undefined, { set }: OpenedCard) {
       enter: focus.enter,
       hold: (take: (() => boolean) | null) => focus.hold(take && closing(take)),
     };
-  }, [focus, set]);
+  }, [focus, set, stops]);
 }
 
 // The arrangement places its children, so the cards are its children themselves.
@@ -405,13 +415,14 @@ const cardsIn = (mode: CardMode) => (mode === "panel" ? PanelCards : Arrangement
  * nothing to show.
  */
 export function OverlayCards(props: OverlayCardsProps) {
-  const { display = DEFAULT_DISPLAY, actions, t = viewsInEnglish } = props;
+  const { display = DEFAULT_DISPLAY, t = viewsInEnglish } = props;
+  const actions = useActions(props.actions);
   const quiet = isQuiet(props.result, props.degraded ?? null);
   const cards = quiet ? [] : shownCards(props.result, display);
   const { root, space } = useRootSpace();
   const Cards = cardsIn(display.mode);
   const column = useOpenedCard(display.mode, quiet);
-  const entry = useEntry(props.focus, column);
+  const entry = useEntry(props.focus, column, actions !== undefined);
   const leave = (to: CardActions) => () => {
     column.set(null);
     to.onLeave();
@@ -434,7 +445,7 @@ export function OverlayCards(props: OverlayCardsProps) {
           onBack={actions && leave(actions)}
           entry={entry}
         >
-          <Cards {...props} cards={cards} quiet={quiet} column={column} />
+          <Cards {...props} actions={actions} cards={cards} quiet={quiet} column={column} />
         </ShCardLayer>
       )}
     </div>

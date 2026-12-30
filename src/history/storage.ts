@@ -1,4 +1,4 @@
-// The history's keys kept through the data library. The six keys hold their values as they always
+// The history's keys kept through the data library. Its keys hold their values as they always
 // have, bare and unprefixed, so stored histories and their exports read the same; the library's
 // own keys sit beside them, and restore points where the edition keeps them.
 import {
@@ -11,7 +11,14 @@ import {
   type Section,
   type StoredRecord,
 } from "@shelveslabs/data";
-import { KEYS } from "./records";
+import { isObject, KEYS } from "./records";
+
+/** Where the revisions are kept: a key written with the first one, beside the six. */
+export const REVISIONS_KEY = "revisions";
+/** Where the totals with no date are kept, written with the first one. */
+export const EARLIER_KEY = "earlier";
+/** Where the states and the notes are kept, written with the first one. */
+export const NOTES_KEY = "notes";
 
 /** The slice of a key-value store the history needs; each edition's storage fits behind an adapter. */
 export interface KeyValue {
@@ -66,6 +73,18 @@ const kept = {
   replace: (_current: unknown, incoming: unknown) => incoming,
 };
 
+const nextIn = (meta: unknown) =>
+  isObject(meta) && Number.isSafeInteger(meta.nextSeq) ? (meta.nextSeq as number) : 0;
+
+/** A restore point brings back the history of its day, and the numbers given since stay given:
+ *  the meta it leaves has the higher next number of the two. */
+function aheadOf(current: unknown, incoming: unknown): unknown {
+  const given = nextIn(current);
+  return isObject(incoming) && given > nextIn(incoming)
+    ? { ...incoming, nextSeq: given }
+    : incoming;
+}
+
 function dataset(id: string, durability: Durability, section?: Section): Dataset<unknown> {
   return {
     id,
@@ -73,14 +92,24 @@ function dataset(id: string, durability: Durability, section?: Section): Dataset
     scope: "device",
     durability,
     validate: anything,
-    reconcile: kept,
+    reconcile: id === KEYS.meta ? { ...kept, replace: aheadOf } : kept,
     ...(section && { section }),
   };
 }
 
-const HISTORY_KEYS = [KEYS.meta, KEYS.raw, KEYS.sessions, KEYS.daily, KEYS.corrections] as const;
+const HISTORY_KEYS = [
+  KEYS.meta,
+  KEYS.raw,
+  KEYS.sessions,
+  KEYS.daily,
+  KEYS.corrections,
+  REVISIONS_KEY,
+  EARLIER_KEY,
+  NOTES_KEY,
+] as const;
 
-/** The history's datasets: the meta, the raw log, the records, the aggregates and the corrections. */
+/** The history's datasets: the meta, the raw log, the records, the aggregates, the corrections,
+ *  the revisions, the totals with no date, and the states and notes. */
 export const HISTORY_DATASETS: readonly Dataset<unknown>[] = HISTORY_KEYS.map((key) =>
   dataset(key, "essential", "history"),
 );
@@ -96,14 +125,23 @@ export const DATASETS: readonly Dataset<unknown>[] = [
   ...CACHE_DATASETS,
 ];
 
-const PLAIN: ReadonlySet<string> = new Set(Object.values(KEYS));
+const PLAIN: ReadonlySet<string> = new Set([
+  ...Object.values(KEYS),
+  REVISIONS_KEY,
+  EARLIER_KEY,
+  NOTES_KEY,
+]);
 
 const BY_KEY = new Map(DATASETS.map((each) => [each.id, each]));
 
-/** The dataset of one of the six keys. */
+/** The dataset of one of the history's keys. */
 export const datasetOf = (key: HistoryKey): Dataset<unknown> => BY_KEY.get(key) as Dataset<unknown>;
 
-export type HistoryKey = (typeof KEYS)[keyof typeof KEYS];
+export type HistoryKey =
+  | (typeof KEYS)[keyof typeof KEYS]
+  | typeof REVISIONS_KEY
+  | typeof EARLIER_KEY
+  | typeof NOTES_KEY;
 
 /** A document's header as the library wrote it; the bare value is what the edition stores. */
 type Header = Omit<StoredRecord, "value">;
@@ -154,8 +192,8 @@ function journalPlace(kv: KeyValue) {
 }
 
 /**
- * The library's key-value port over the history's own: the six keys bare, the settings through
- * the edition, the journal beside the history and the restore points in their own place. The
+ * The library's key-value port over the history's own: its keys bare, the settings through the
+ * edition, the journal beside the history and the restore points in their own place. The
  * port lists what it holds by reading it, so no list of keys is ever written; the restore points
  * are found through their own index.
  */
@@ -211,8 +249,24 @@ export function plainPort(kv: KeyValue, places: DataPlaces = {}): KeyValuePort {
 // The history's documents carry no time of their own; only restore points are dated.
 const STILL: RestorePointClock = { now: () => 0, offsetMinutes: () => 0 };
 
+// The keys a build that knows only the six takes for the library's own.
+const LATER_KEYS = [REVISIONS_KEY, EARLIER_KEY, NOTES_KEY];
+
+/** Such a build, finishing a write of several keys that was cut short, puts the value of one of
+ *  these where it keeps the restore points, under the library's name for it. It goes back under
+ *  its key, so the write ends whole, and nothing stays there. */
+async function putBack(key: string, kv: KeyValue, points: KeyValue): Promise<void> {
+  const record = await points.get(nameOf(key));
+  if (record === undefined) return;
+  if (isObject(record) && record.value !== undefined) await kv.set(key, record.value);
+  await points.remove(nameOf(key));
+}
+
 /** The history's data over its key-value store, every dataset registered. */
 export async function openHistoryData(kv: KeyValue, places: DataPlaces = {}): Promise<Data> {
+  const points = places.restorePoints ?? kv;
+  // What fails here is tried again the next time the history opens.
+  await Promise.all(LATER_KEYS.map((key) => putBack(key, kv, points).catch(() => undefined)));
   const store = keyValueStore(plainPort(kv, places), NAMESPACE);
   const { data } = await openData({ store, product: PRODUCT, clock: places.clock ?? STILL });
   for (const each of DATASETS) data.registerDataset(each);

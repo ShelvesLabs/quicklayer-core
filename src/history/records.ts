@@ -38,7 +38,7 @@ export const DEFAULT_RETENTION: RetentionPolicy = {
 
 /** The version of the stored records this build writes. */
 export const SCHEMA_VERSION = 2;
-/** The six keys the history stores its records under. */
+/** The six keys every history stores its records under. */
 export const KEYS = {
   meta: "meta",
   raw: "raw",

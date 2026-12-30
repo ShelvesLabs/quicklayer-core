@@ -81,6 +81,16 @@ export interface PanelContentProps {
   /** Whether the edition can give QuickLayer a tab of its own; none leaves its row out. */
   readonly ownTab?: OwnTabPort;
   readonly openStats?: () => void;
+  /**
+   * Opens the statistics page on the changes the user made to sessions; no row without it.
+   * @since 0.3.0
+   */
+  readonly openChanges?: () => void;
+  /**
+   * Opens the statistics page on the short sessions to delete together; no row without it.
+   * @since 0.3.0
+   */
+  readonly openShortSessions?: () => void;
   /** The edition's own lines, after the capture's. */
   readonly status?: ReactNode;
   /** The product's name. */

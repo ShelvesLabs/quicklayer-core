@@ -81,7 +81,7 @@ export interface PlannedDay extends PlannedGame {
 
 /**
  * A game's total with no date. It can be negative, where a source keeps corrections as totals.
- * Shown in the preview; never stored.
+ * It is kept apart from every session, as the game's earlier time.
  * @since 0.3.0
  */
 export interface PlannedTotal extends PlannedGame {
@@ -105,6 +105,9 @@ export interface ImportPlan {
   readonly totals: readonly PlannedTotal[];
   /** What the reader of the source could not take. */
   readonly leftOut: readonly LeftOut[];
+  /** When the source's data was taken, in ms since the epoch; the import's time when left out.
+   *  Of two totals of one source, account and game the later stays. */
+  readonly takenAt?: number;
 }
 
 /**
@@ -154,7 +157,8 @@ const MAX_NAME = 500;
 const MAX_SESSIONS_A_DAY = 1440;
 /** From a day's first start to the end of a session that went on past midnight. */
 const MAX_DAY_SPAN = 3 * DAY;
-const MAX_TOTAL_MS = 1_000_000 * HOUR;
+/** The most time a total holds, either way. */
+export const MAX_TOTAL_MS = 1_000_000 * HOUR;
 /** How far from UTC a clock can be. */
 const WEST = 12 * HOUR;
 const EAST = 14 * HOUR;

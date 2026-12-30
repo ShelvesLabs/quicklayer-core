@@ -1,26 +1,10 @@
 // A history's play as the reports count it: one entry per session, the running ones included, and
 // one per daily total, each on the local day it started.
+import { type EarlierTime, newestTotals } from "../history/earlier";
 import type { DailyAggregate } from "../history/records";
 import type { Session } from "../sessions/sessions";
 import { type Calendar, localDay } from "./periods";
 import { type TimePlayed, timePlayed } from "./time-played";
-
-/**
- * A total another source gave for a game without saying when it was played.
- * @since 0.3.0
- */
-export interface EarlierTime {
-  /** The game's app id. */
-  readonly appId: number;
-  /** The account it belongs to, when known. */
-  readonly account?: string;
-  /** The source it came from, as an opaque id. */
-  readonly origin: string;
-  /** The total, in ms; negative when the source took time back. */
-  readonly activeMs: number;
-  /** When the source gave it, in ms since the epoch. */
-  readonly at: number;
-}
 
 /**
  * What a report reads: a history's view, with the totals that have no date beside it.
@@ -39,19 +23,13 @@ export interface PlayHistory {
   readonly earlier?: readonly EarlierTime[];
 }
 
-const totalKey = (t: EarlierTime) => `${t.origin}/${t.account ?? "none"}/${t.appId}`;
-
 /**
  * Each game's earlier time, the newest total of each source and account. It belongs to no period
  * and is never part of a sum of sessions, so it is shown on a line of its own.
  * @since 0.3.0
  */
-export function earlierTime(history: Pick<PlayHistory, "earlier">): EarlierTime[] {
-  const newest = new Map<string, EarlierTime>();
-  for (const total of [...(history.earlier ?? [])].sort((a, b) => a.at - b.at))
-    newest.set(totalKey(total), total);
-  return [...newest.values()].sort((a, b) => a.appId - b.appId || b.at - a.at);
-}
+export const earlierTime = (history: Pick<PlayHistory, "earlier">): EarlierTime[] =>
+  newestTotals(history.earlier ?? []);
 
 export interface Play {
   readonly appId: number;

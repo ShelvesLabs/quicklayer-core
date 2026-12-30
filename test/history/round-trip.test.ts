@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { exportHistory } from "../../src/history/export";
 import { readExport, type ExportFile } from "../../src/history/import";
 import type { DailyAggregate } from "../../src/history/records";
+import { playOf } from "../../src/history/ids";
 import { HistoryStore } from "../../src/history/store";
 import { memoryKeyValue } from "../../src/platform";
 import type { Session } from "../../src/sessions/sessions";
@@ -78,9 +79,13 @@ const textOf = (store: HistoryStore, now = T0) =>
   exportHistory({ view: store.view(now), now, tzOffsetMin: 0 });
 const read = (text: string) => readExport(text) as ExportFile;
 
-/** The event numbers are the device's bookkeeping: a file never carries them. */
+/** The event numbers are the device's bookkeeping: a file carries only the play of a session a
+ *  sleep split. */
 const played = (sessions: readonly Session[]) =>
-  sessions.map(({ firstSeq: _first, lastSeq: _last, originSeq: _origin, ...rest }) => rest);
+  sessions.map((s) => {
+    const { firstSeq: _first, lastSeq: _last, originSeq: _origin, ...rest } = s;
+    return { ...rest, play: playOf(s) };
+  });
 
 async function afterDelete(store: HistoryStore): Promise<HistoryStore> {
   const text = textOf(store);
@@ -153,6 +158,7 @@ describe("a history through its file", () => {
       "interruptions",
       "restarts",
       "resumed",
+      "play",
       "endReason",
       "correctedAt",
       "battery",
@@ -218,6 +224,7 @@ describe("the details of an entry", () => {
     [1, { battery: { state: "charge", from: 60, to: 80, usedSeconds: -5 } }],
     [1, { battery: { state: "charge", from: 60, to: 80, unplugged: false } }],
     [0, { longestSeconds: null }],
+    [0, { longestSeconds: 1e12 }],
     [0, { activeSeconds: 3.6e15 }],
     [0, { sessions: 1e9 }],
     [0, { end: "9999-01-01T00:00:00.000Z" }],

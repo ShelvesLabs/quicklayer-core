@@ -168,7 +168,7 @@
     "panel.hidden.show": "Show",
     "panel.delete.button": "Delete history",
     "panel.delete.title": "Delete {name} history?",
-    "panel.delete.description": "Every remembered session on this device is deleted. This cannot be undone.",
+    "panel.delete.description": "Every remembered session on this device is deleted, with the changes you made to them, the earlier time, the games' states and the notes. This cannot be undone.",
     "panel.delete.confirm": "Delete",
     "panel.delete.cancel": "Cancel",
     "panel.stats.title": "Statistics",
@@ -266,7 +266,386 @@
     "overlay.play.device": "Device",
     "overlay.play.sessions": "Sessions",
     "overlay.play.last": "Last sessions",
-    "overlay.play.stats": "Open statistics"
+    "overlay.play.stats": "Open statistics",
+    "stats.range.picks": "Quick picks",
+    "stats.range.week": "Last 7 days",
+    "stats.range.month-before": "Previous month",
+    "stats.range.month-after": "Next month",
+    "stats.range.choose": "Choose",
+    "stats.totals.title": "Totals",
+    "stats.totals.days": "Days played",
+    "stats.note.same-stretch": "Compared up to the same point: {time}",
+    "stats.games.filtered": "Only the play the filters let through is counted",
+    "stats.games.recent": "Most recent",
+    "stats.games.name": "Name",
+    "stats.games.order": "Sort",
+    "stats.games.search": "Find in this list",
+    "stats.games.search-clear": "Clear",
+    "stats.games.open": "Open",
+    "stats.games.found": {
+      "cardinal": {
+        "one": "{shown} of {count} game · the totals don't change",
+        "other": "{shown} of {count} games · the totals don't change"
+      }
+    },
+    "stats.games.none-found": "No game with that name",
+    "stats.detail.all-time": "All the time you have",
+    "stats.detail.sum": "Sum of the sessions",
+    "stats.detail.since": "In the history since {date}",
+    "stats.detail.earlier": "Earlier time",
+    "stats.detail.earlier-note": "Imported · has no dates, so it is in no period, chart or streak",
+    "stats.source.imported": "Imported",
+    "stats.device.numbered": "{name} {number}",
+    "stats.tab.day": "Day",
+    "stats.tab.week": "Week",
+    "stats.tab.month": "Month",
+    "stats.tab.year": "Year",
+    "stats.step.before": "Period before",
+    "stats.step.after": "Period after",
+    "stats.before.yesterday": "Yesterday",
+    "stats.before.day": "The day before",
+    "stats.before.last-week": "Last week",
+    "stats.before.week": "The week before",
+    "stats.before.days": {
+      "cardinal": {
+        "one": "The day before",
+        "other": "The {count} days before"
+      }
+    },
+    "stats.before.value": "{period}: {value}",
+    "stats.change.up": "Up",
+    "stats.change.down": "Down",
+    "stats.change.same": "The same",
+    "stats.change.about": "about {change}",
+    "stats.unknown": "No data",
+    "stats.filter.device": "Device",
+    "stats.filter.all-devices": "All devices",
+    "stats.filter.all-games": "All games",
+    "stats.filter.clear": "Clear the filters",
+    "stats.chart.label": "Chart",
+    "stats.chart.open": "Open",
+    "stats.chart.by-day": "Time by day",
+    "stats.chart.by-week": "Time by week",
+    "stats.chart.by-month": "Time by month",
+    "stats.chart.by-hour": "Time by hour of day",
+    "stats.chart.by-weekday": "Average by weekday",
+    "stats.chart.days": "Days",
+    "stats.chart.weeks": "Weeks",
+    "stats.chart.months": "Months",
+    "stats.chart.hours": "Hours",
+    "stats.chart.weekdays": "Weekdays",
+    "stats.chart.hour": "{hour} · {duration}",
+    "stats.chart.no-hours": "These days keep only their totals, with no hours",
+    "stats.chart.folded": {
+      "cardinal": {
+        "one": "From {count} session with its hours; {folded} older keep only the day's total",
+        "other": "From {count} sessions with their hours; {folded} older keep only the day's total"
+      }
+    },
+    "stats.more.title": "In detail",
+    "stats.more.average": "Average session",
+    "stats.more.median": "Median session",
+    "stats.more.longest": "Longest session",
+    "stats.more.longest-day": "Longest day",
+    "stats.more.run": "Longest run of days",
+    "stats.more.days": {
+      "cardinal": {
+        "one": "{count} day",
+        "other": "{count} days"
+      }
+    },
+    "stats.more.idle": "Idle, apart from the play time",
+    "stats.more.uncertain": "Uncertain, inside the play time",
+    "stats.more.doubtful": {
+      "cardinal": {
+        "one": "{count} session with a doubt",
+        "other": "{count} sessions with a doubt"
+      }
+    },
+    "stats.more.whole": {
+      "cardinal": {
+        "one": "Median, longest session and marks come from the {count} session kept whole",
+        "other": "Median, longest session and marks come from the {count} sessions kept whole"
+      }
+    },
+    "stats.more.only-totals": "These days keep only their totals",
+    "stats.coverage.none": "Nothing recorded yet",
+    "stats.coverage.partial": "The numbers count from {date}, when the history starts",
+    "stats.coverage.partial-body": "There is nothing before it to compare with.",
+    "stats.coverage.before": "Your history starts on {date}",
+    "stats.coverage.before-body": "Nothing was recorded before that, so this period has no numbers. That is not the same as no play.",
+    "stats.coverage.go": "Go to {period}",
+    "stats.day.hours": "Hour by hour",
+    "stats.day.now": "now",
+    "stats.day.from-eve": "From the day before",
+    "stats.day.goes-on": "goes on past midnight",
+    "stats.day.eve-note": {
+      "cardinal": {
+        "one": "One comes from the day before: the totals above count it there",
+        "other": "{count} come from the day before: the totals above count them there"
+      }
+    },
+    "stats.day.only-totals": "This day keeps only totals",
+    "stats.day.only-totals-body": "Older sessions become a total per game, with no hours. The time still counts.",
+    "stats.day.keep-longer": "Keep the detail for longer",
+    "stats.detail.library": "In your library",
+    "stats.detail.library-note": "The client's own total, on every device",
+    "stats.session.hours": "{from} to {to}",
+    "stats.session.added": "Added by you",
+    "stats.edit.title": "Edit session",
+    "stats.edit.day": "Day",
+    "stats.edit.start": "Start",
+    "stats.edit.end": "End",
+    "stats.edit.observed": "observed {hours}, {duration}",
+    "stats.edit.kept": "What was observed is kept as long as the session's detail is. Until then you can go back to it.",
+    "stats.edit.crosses": {
+      "cardinal": {
+        "one": "{game} was running then",
+        "other": "{count} games were running then"
+      }
+    },
+    "stats.edit.crosses-body": "You can save it anyway: the shared time counts once in the total.",
+    "stats.changed.times": "Session corrected",
+    "stats.changed.undo": "Undo",
+    "stats.changed.undone": "Change undone",
+    "stats.refusal.unknown": "This session is gone",
+    "stats.refusal.unknown-body": "It is no longer in the history. Close this and look at the list again.",
+    "stats.refusal.open": "This session is still going on",
+    "stats.refusal.open-body": "It can be changed once it ends.",
+    "stats.refusal.too-old": "This day keeps only its totals",
+    "stats.refusal.too-old-body": "A session can be changed while its detail is kept, {count} days.",
+    "stats.refusal.bad-game": "This is not a game",
+    "stats.refusal.bad-game-body": "Choose a game from the list.",
+    "stats.refusal.bad-time": "These times don't fit",
+    "stats.refusal.bad-time-body": "The end has to come after the start, and the time played has to fit between the two.",
+    "stats.refusal.too-long": "This session is too long",
+    "stats.refusal.too-long-body": "A session lasts {duration} at most.",
+    "stats.refusal.future": "This time has not come yet",
+    "stats.refusal.future-body": "A session has to end before now.",
+    "stats.refusal.crosses": "This time is taken",
+    "stats.refusal.crosses-body": "{game} already has a session from {from} to {to} on this day. Change the times, or join the two.",
+    "stats.refusal.unlike": "These can't be joined",
+    "stats.refusal.unlike-body": "Only sessions of the same game, account and device can be joined.",
+    "stats.refusal.read-only": "The history can't be changed right now",
+    "stats.refusal.read-only-body": "It is only being read here. Nothing was changed.",
+    "stats.refusal.no-restore-point": "A restore point could not be saved",
+    "stats.refusal.no-restore-point-body": "Nothing was changed. Free some space and try again.",
+    "stats.session.options": "Options",
+    "stats.session.more": "Session options",
+    "stats.session.edit": "Edit",
+    "stats.session.undo": "Undo the last change",
+    "stats.changes.title": "Changes you made",
+    "stats.changes.section": "Changes",
+    "stats.changes.open": "See each one and undo it",
+    "stats.changes.note": "Undoing a change takes the session back to how it was before it. What was observed is never rewritten. A session deleted for good is not listed: nothing of it is kept.",
+    "stats.changes.empty": "No changes yet",
+    "stats.changes.undone": "Undone",
+    "stats.changes.corrected": "Corrected",
+    "stats.changes.added": "Added",
+    "stats.changes.deleted": {
+      "cardinal": {
+        "one": "Deleted",
+        "other": "{count} sessions deleted"
+      }
+    },
+    "stats.changes.included": {
+      "cardinal": {
+        "one": "Brought back",
+        "other": "{count} sessions brought back"
+      }
+    },
+    "stats.changes.split": "Split in two",
+    "stats.changes.joined": {
+      "cardinal": {
+        "one": "Joined",
+        "other": "{count} sessions joined"
+      }
+    },
+    "stats.changes.moved-from": "Moved here from {game}",
+    "stats.changes.moved-to": "Moved to {game}",
+    "stats.changes.moved-account": "Moved to another account",
+    "stats.changes.games": {
+      "cardinal": {
+        "one": "{count} game",
+        "other": "{count} games"
+      }
+    },
+    "stats.changes.became": "{before} → {now}",
+    "stats.changes.cut": "split at {time}",
+    "stats.changes.days": "{from} to {to}",
+    "stats.changes.today": "Today {time}",
+    "stats.changes.yesterday": "Yesterday {time}",
+    "stats.changed.deleted": "Session deleted",
+    "stats.changed.deleted-body": "{session}. The totals already count without it.",
+    "stats.changed.deleted-for-good": "Session deleted for good",
+    "stats.changed.added": "Session added",
+    "stats.changed.split": "Session split in two",
+    "stats.changed.joined": "Sessions joined",
+    "stats.changed.moved": "Session moved to {game}",
+    "stats.changed.account": "Session's account changed",
+    "stats.session.span": "{day}, {hours}",
+    "stats.delete.action": "Delete",
+    "stats.delete.title": "Delete this session?",
+    "stats.delete.body": "{session}. It leaves every total. You can undo this in “Changes you made” while the detail is kept, {count} days.",
+    "stats.delete.body-for-good": "{session}. It leaves every total and the history. Only a restore point brings it back: one taken before this still holds the session, until you remove that point in the panel's History section. Traces of it may stay on this device for a few hours, longer while a game is left open.",
+    "stats.delete.keep": "Keep it",
+    "stats.delete.for-good": "Delete for good",
+    "stats.delete.for-good-note": "Can't be undone",
+    "stats.delete.anyway": "Delete anyway",
+    "stats.delete.anyway-body": "{session}. Without a restore point, nothing brings it back. Delete it for good anyway?",
+    "stats.delete.failed": "The session was not deleted",
+    "stats.delete.failed-part": "It is a part of a session that was split, and a part can't go for good alone. Undo the split first, or delete it without “Delete for good”.",
+    "stats.add.button": "Add a session",
+    "stats.add.title": "Add a session of {game}",
+    "stats.add.game": "Game",
+    "stats.add.confirm": "Add",
+    "stats.add.crosses-body": "You can add it anyway: the shared time counts once in the total.",
+    "stats.add.note": "It will say “Added by you”, with no battery reading.",
+    "stats.split.title": "Split in two",
+    "stats.split.at": "Split at",
+    "stats.split.first": "First",
+    "stats.split.second": "Second",
+    "stats.split.confirm": "Split",
+    "stats.split.note": "The two add up to the {duration} played. Neither keeps the battery reading, which was for the whole.",
+    "stats.join.title": "Join with another",
+    "stats.join.confirm": "Join",
+    "stats.join.before": "ends {duration} before",
+    "stats.join.after": "starts {duration} after",
+    "stats.join.beside": "runs beside it",
+    "stats.join.result": "Result",
+    "stats.join.between": "The {duration} between them does not count as play.",
+    "stats.join.same": "Only sessions of the same game, account and device can be joined.",
+    "stats.join.none": "No other session to join",
+    "stats.join.none-body": "This game has no other session within a day of this one, on the same account and device.",
+    "stats.move.title": "Move to another game",
+    "stats.move.find": "Find a game",
+    "stats.move.clear": "Clear",
+    "stats.move.games": "Games",
+    "stats.move.that-day": "Played that day",
+    "stats.move.none": "No game with that name in the history.",
+    "stats.move.account": "Account",
+    "stats.move.confirm": "Move",
+    "panel.history.short": "Find the launches of a few minutes and delete them together",
+    "stats.short.title": "Clean up short sessions",
+    "stats.short.under": "Shorter than",
+    "stats.short.period": "Period",
+    "stats.short.all-time": "All the detail kept",
+    "stats.short.games": "Games",
+    "stats.short.found": "What would go",
+    "stats.short.marked": {
+      "cardinal": {
+        "one": "{marked} of {count} marked",
+        "other": "{marked} of {count} marked"
+      }
+    },
+    "stats.short.none": "No session this short",
+    "stats.short.delete": {
+      "cardinal": {
+        "one": "Delete {count} session",
+        "other": "Delete {count} sessions"
+      }
+    },
+    "stats.short.note": {
+      "cardinal": {
+        "one": "“Undo” brings it back.",
+        "other": "A restore point is saved first, and one “Undo” brings them all back."
+      }
+    },
+    "stats.short.deleted": {
+      "cardinal": {
+        "one": "{count} short session deleted",
+        "other": "{count} short sessions deleted"
+      }
+    },
+    "stats.short.deleted-body": "Under {duration}, {period}",
+    "stats.short.deleted-all": "Under {duration}",
+    "stats.short.unsaved": "Delete them anyway? “Undo” still brings them back.",
+    "stats.short.anyway": "Delete anyway",
+    "stats.short.keep": "Keep them",
+    "stats.state.label": "State",
+    "stats.state.playing": "Playing",
+    "stats.state.finished": "Finished",
+    "stats.state.paused": "Paused",
+    "stats.state.wanted": "Want to play",
+    "stats.state.none": "No state",
+    "stats.state.refused": "The state was not saved",
+    "stats.state.refused-body": "The history is only being read here, or has no room left for it.",
+    "stats.note.label": "Note",
+    "stats.note.empty": "Write where you stopped",
+    "stats.note.title": "Note on {name}",
+    "stats.note.about": "Where you stopped, what to do next. Up to {max} characters.",
+    "stats.note.session-about": "On the session of {session}. Up to {max} characters.",
+    "stats.note.backup": "Goes in the full backup, never in the history file.",
+    "stats.note.too-long": "The note is too long",
+    "stats.note.too-long-body": "A note holds up to {max} characters; this one has {length}.",
+    "stats.note.refused": "The note was not saved",
+    "stats.note.refused-body": "The history is only being read here, or has no room left for notes.",
+    "panel.import.revised": {
+      "cardinal": {
+        "one": "{count} change to sessions",
+        "other": "{count} changes to sessions"
+      }
+    },
+    "panel.import.earlier": {
+      "cardinal": {
+        "one": "{count} total of earlier time",
+        "other": "{count} totals of earlier time"
+      }
+    },
+    "panel.import.states": {
+      "cardinal": {
+        "one": "{count} game state",
+        "other": "{count} game states"
+      }
+    },
+    "panel.import.notes": {
+      "cardinal": {
+        "one": "{count} note",
+        "other": "{count} notes"
+      }
+    },
+    "stats.coverage.partial-filtered": "The numbers count from {date}, when the history starts with these filters",
+    "stats.coverage.before-filtered": "With these filters, the history starts on {date}",
+    "stats.day.on-note": {
+      "cardinal": {
+        "one": "One goes on past midnight: the totals above count all of it here",
+        "other": "{count} go on past midnight: the totals above count all of them here"
+      }
+    },
+    "panel.import.removed": {
+      "cardinal": {
+        "one": "{count} session deleted here, as the file asks",
+        "other": "{count} sessions deleted here, as the file asks"
+      }
+    },
+    "panel.import.removes": {
+      "cardinal": {
+        "one": "This file deletes {count} session kept here",
+        "other": "This file deletes {count} sessions kept here"
+      }
+    },
+    "panel.import.confirm": "Import",
+    "panel.import.cancel": "Cancel",
+    "panel.history.orphaned": {
+      "cardinal": {
+        "one": "{count} change you made to a session no longer applies: an earlier version of {name} folded it into daily totals",
+        "other": "{count} changes you made to sessions no longer apply: an earlier version of {name} folded them into daily totals"
+      }
+    },
+    "stats.refusal.crosses-open-body": "{game} has been running since {from}. Choose hours that end before it.",
+    "stats.delete.unsaved": "The deletion could not be saved",
+    "stats.delete.unsaved-body": "The session may still be here, or be gone the next time the history opens. Close and look at the list again.",
+    "stats.state.unsaved-body": "It could not be written. Try again; it may show the next time the history opens.",
+    "stats.note.unsaved-body": "It could not be written. Try again; it may show the next time the history opens.",
+    "stats.refusal.unsaved": "The change could not be saved",
+    "stats.refusal.unsaved-body": "What was saved before is still there. Try again; if it was written halfway, it may show the next time the history opens.",
+    "stats.short.ask": {
+      "cardinal": {
+        "one": "Delete {count} short session?",
+        "other": "Delete {count} short sessions?"
+      }
+    },
+    "stats.session.days": "{from} to {to}"
   },
   "pt": {
     "explanation.duration.under-minute": "menos de um minuto",
@@ -435,7 +814,7 @@
     "panel.hidden.show": "Mostrar",
     "panel.delete.button": "Apagar o histórico",
     "panel.delete.title": "Apagar o histórico do {name}?",
-    "panel.delete.description": "Todas as sessões lembradas neste dispositivo serão apagadas. Isso não pode ser desfeito.",
+    "panel.delete.description": "Todas as sessões lembradas neste dispositivo serão apagadas, com as mudanças que você fez nelas, o tempo anterior, os estados dos jogos e as anotações. Isso não pode ser desfeito.",
     "panel.delete.confirm": "Apagar",
     "panel.delete.cancel": "Cancelar",
     "panel.stats.title": "Estatísticas",
@@ -533,7 +912,386 @@
     "overlay.play.device": "Aparelho",
     "overlay.play.sessions": "Sessões",
     "overlay.play.last": "Últimas sessões",
-    "overlay.play.stats": "Abrir estatísticas"
+    "overlay.play.stats": "Abrir estatísticas",
+    "stats.range.picks": "Atalhos",
+    "stats.range.week": "Últimos 7 dias",
+    "stats.range.month-before": "Mês anterior",
+    "stats.range.month-after": "Próximo mês",
+    "stats.range.choose": "Escolher",
+    "stats.totals.title": "Totais",
+    "stats.totals.days": "Dias jogados",
+    "stats.note.same-stretch": "Comparado até o mesmo ponto: {time}",
+    "stats.games.filtered": "Só entra na conta o que os filtros deixam passar",
+    "stats.games.recent": "Mais recente",
+    "stats.games.name": "Nome",
+    "stats.games.order": "Ordem",
+    "stats.games.search": "Buscar nesta lista",
+    "stats.games.search-clear": "Limpar",
+    "stats.games.open": "Abrir",
+    "stats.games.found": {
+      "cardinal": {
+        "one": "{shown} de {count} jogo · os totais não mudam",
+        "other": "{shown} de {count} jogos · os totais não mudam"
+      }
+    },
+    "stats.games.none-found": "Nenhum jogo com esse nome",
+    "stats.detail.all-time": "Todo o tempo que você tem",
+    "stats.detail.sum": "Soma das sessões",
+    "stats.detail.since": "No histórico desde {date}",
+    "stats.detail.earlier": "Tempo anterior",
+    "stats.detail.earlier-note": "Importado · não tem datas, então fica fora de períodos, gráficos e sequências",
+    "stats.source.imported": "Importado",
+    "stats.device.numbered": "{name} {number}",
+    "stats.tab.day": "Dia",
+    "stats.tab.week": "Semana",
+    "stats.tab.month": "Mês",
+    "stats.tab.year": "Ano",
+    "stats.step.before": "Período anterior",
+    "stats.step.after": "Período seguinte",
+    "stats.before.yesterday": "Ontem",
+    "stats.before.day": "Na véspera",
+    "stats.before.last-week": "Semana passada",
+    "stats.before.week": "Semana anterior",
+    "stats.before.days": {
+      "cardinal": {
+        "one": "Na véspera",
+        "other": "Os {count} dias antes"
+      }
+    },
+    "stats.before.value": "{period}: {value}",
+    "stats.change.up": "Subiu",
+    "stats.change.down": "Desceu",
+    "stats.change.same": "Igual",
+    "stats.change.about": "cerca de {change}",
+    "stats.unknown": "Sem dados",
+    "stats.filter.device": "Dispositivo",
+    "stats.filter.all-devices": "Todos os dispositivos",
+    "stats.filter.all-games": "Todos os jogos",
+    "stats.filter.clear": "Limpar os filtros",
+    "stats.chart.label": "Gráfico",
+    "stats.chart.open": "Abrir",
+    "stats.chart.by-day": "Tempo por dia",
+    "stats.chart.by-week": "Tempo por semana",
+    "stats.chart.by-month": "Tempo por mês",
+    "stats.chart.by-hour": "Tempo por hora do dia",
+    "stats.chart.by-weekday": "Média por dia da semana",
+    "stats.chart.days": "Dias",
+    "stats.chart.weeks": "Semanas",
+    "stats.chart.months": "Meses",
+    "stats.chart.hours": "Horas",
+    "stats.chart.weekdays": "Dias da semana",
+    "stats.chart.hour": "{hour} · {duration}",
+    "stats.chart.no-hours": "Estes dias só guardam os totais, sem horário",
+    "stats.chart.folded": {
+      "cardinal": {
+        "one": "De {count} sessão com horário; {folded} mais antigas só têm o total do dia",
+        "other": "De {count} sessões com horário; {folded} mais antigas só têm o total do dia"
+      }
+    },
+    "stats.more.title": "Em detalhe",
+    "stats.more.average": "Sessão média",
+    "stats.more.median": "Sessão mediana",
+    "stats.more.longest": "Maior sessão",
+    "stats.more.longest-day": "Dia com mais tempo",
+    "stats.more.run": "Maior sequência",
+    "stats.more.days": {
+      "cardinal": {
+        "one": "{count} dia",
+        "other": "{count} dias"
+      }
+    },
+    "stats.more.idle": "Parado, fora do tempo de jogo",
+    "stats.more.uncertain": "Incerto, dentro do tempo de jogo",
+    "stats.more.doubtful": {
+      "cardinal": {
+        "one": "{count} sessão com dúvida",
+        "other": "{count} sessões com dúvida"
+      }
+    },
+    "stats.more.whole": {
+      "cardinal": {
+        "one": "Mediana, maior sessão e marcas vêm da {count} sessão guardada inteira",
+        "other": "Mediana, maior sessão e marcas vêm das {count} sessões guardadas inteiras"
+      }
+    },
+    "stats.more.only-totals": "Estes dias só guardam os totais",
+    "stats.coverage.none": "Nada gravado ainda",
+    "stats.coverage.partial": "Os números contam desde {date}, quando o histórico começa",
+    "stats.coverage.partial-body": "Não há nada antes para comparar.",
+    "stats.coverage.before": "O seu histórico começa em {date}",
+    "stats.coverage.before-body": "Nada foi gravado antes disso, então este período não tem números. Não é o mesmo que não ter jogado.",
+    "stats.coverage.go": "Ir para {period}",
+    "stats.day.hours": "Hora a hora",
+    "stats.day.now": "agora",
+    "stats.day.from-eve": "Vem da véspera",
+    "stats.day.goes-on": "segue depois da meia-noite",
+    "stats.day.eve-note": {
+      "cardinal": {
+        "one": "Uma vem da véspera: os totais acima a contam lá",
+        "other": "{count} vêm da véspera: os totais acima as contam lá"
+      }
+    },
+    "stats.day.only-totals": "Este dia só guarda os totais",
+    "stats.day.only-totals-body": "As sessões mais antigas viram um total por jogo, sem horário. O tempo continua contando.",
+    "stats.day.keep-longer": "Guardar o detalhe por mais tempo",
+    "stats.detail.library": "Na sua biblioteca",
+    "stats.detail.library-note": "O total do cliente, em todos os dispositivos",
+    "stats.session.hours": "das {from} às {to}",
+    "stats.session.added": "Criada por você",
+    "stats.edit.title": "Corrigir sessão",
+    "stats.edit.day": "Dia",
+    "stats.edit.start": "Início",
+    "stats.edit.end": "Fim",
+    "stats.edit.observed": "observado {hours}, {duration}",
+    "stats.edit.kept": "O que foi observado fica guardado enquanto o detalhe da sessão ficar. Até lá dá para voltar a ele.",
+    "stats.edit.crosses": {
+      "cardinal": {
+        "one": "{game} estava aberto nesse horário",
+        "other": "{count} jogos estavam abertos nesse horário"
+      }
+    },
+    "stats.edit.crosses-body": "Dá para salvar assim mesmo: o tempo dividido conta uma vez no total.",
+    "stats.changed.times": "Sessão corrigida",
+    "stats.changed.undo": "Desfazer",
+    "stats.changed.undone": "Mudança desfeita",
+    "stats.refusal.unknown": "Esta sessão não existe mais",
+    "stats.refusal.unknown-body": "Ela saiu do histórico. Feche e veja a lista de novo.",
+    "stats.refusal.open": "Esta sessão ainda está em andamento",
+    "stats.refusal.open-body": "Dá para mudá-la quando ela terminar.",
+    "stats.refusal.too-old": "Este dia só guarda os totais",
+    "stats.refusal.too-old-body": "Dá para mudar uma sessão enquanto o detalhe dela estiver guardado, {count} dias.",
+    "stats.refusal.bad-game": "Isto não é um jogo",
+    "stats.refusal.bad-game-body": "Escolha um jogo da lista.",
+    "stats.refusal.bad-time": "Estes horários não fecham",
+    "stats.refusal.bad-time-body": "O fim tem de vir depois do início, e o tempo jogado tem de caber entre os dois.",
+    "stats.refusal.too-long": "Esta sessão é longa demais",
+    "stats.refusal.too-long-body": "Uma sessão dura no máximo {duration}.",
+    "stats.refusal.future": "Este horário ainda não chegou",
+    "stats.refusal.future-body": "Uma sessão tem de terminar antes de agora.",
+    "stats.refusal.crosses": "Este horário já tem sessão",
+    "stats.refusal.crosses-body": "{game} já tem uma sessão das {from} às {to} neste dia. Mude os horários ou una as duas.",
+    "stats.refusal.unlike": "Estas não dá para unir",
+    "stats.refusal.unlike-body": "Só se unem sessões do mesmo jogo, da mesma conta e do mesmo dispositivo.",
+    "stats.refusal.read-only": "O histórico não pode ser mudado agora",
+    "stats.refusal.read-only-body": "Aqui ele está só para leitura. Nada foi mudado.",
+    "stats.refusal.no-restore-point": "Não deu para salvar um ponto de recuperação",
+    "stats.refusal.no-restore-point-body": "Nada foi mudado. Libere espaço e tente de novo.",
+    "stats.session.options": "Opções",
+    "stats.session.more": "Opções da sessão",
+    "stats.session.edit": "Corrigir",
+    "stats.session.undo": "Desfazer a última mudança",
+    "stats.changes.title": "Mudanças que você fez",
+    "stats.changes.section": "Mudanças",
+    "stats.changes.open": "Veja cada uma e desfaça",
+    "stats.changes.note": "Desfazer volta a sessão ao que era antes daquela mudança. O que foi observado nunca é reescrito. Uma sessão apagada de vez não aparece aqui: nada dela fica guardado.",
+    "stats.changes.empty": "Nenhuma mudança ainda",
+    "stats.changes.undone": "Desfeita",
+    "stats.changes.corrected": "Corrigida",
+    "stats.changes.added": "Criada",
+    "stats.changes.deleted": {
+      "cardinal": {
+        "one": "Excluída",
+        "other": "{count} sessões excluídas"
+      }
+    },
+    "stats.changes.included": {
+      "cardinal": {
+        "one": "Trazida de volta",
+        "other": "{count} sessões trazidas de volta"
+      }
+    },
+    "stats.changes.split": "Dividida em duas",
+    "stats.changes.joined": {
+      "cardinal": {
+        "one": "Unida",
+        "other": "{count} sessões unidas"
+      }
+    },
+    "stats.changes.moved-from": "Veio de {game}",
+    "stats.changes.moved-to": "Passou para {game}",
+    "stats.changes.moved-account": "Passou para outra conta",
+    "stats.changes.games": {
+      "cardinal": {
+        "one": "{count} jogo",
+        "other": "{count} jogos"
+      }
+    },
+    "stats.changes.became": "{before} → {now}",
+    "stats.changes.cut": "dividida às {time}",
+    "stats.changes.days": "{from} a {to}",
+    "stats.changes.today": "Hoje {time}",
+    "stats.changes.yesterday": "Ontem {time}",
+    "stats.changed.deleted": "Sessão excluída",
+    "stats.changed.deleted-body": "{session}. Os totais já contam sem ela.",
+    "stats.changed.deleted-for-good": "Sessão apagada de vez",
+    "stats.changed.added": "Sessão criada",
+    "stats.changed.split": "Sessão dividida em duas",
+    "stats.changed.joined": "Sessões unidas",
+    "stats.changed.moved": "Sessão passada para {game}",
+    "stats.changed.account": "Conta da sessão mudada",
+    "stats.session.span": "{day}, {hours}",
+    "stats.delete.action": "Excluir",
+    "stats.delete.title": "Excluir esta sessão?",
+    "stats.delete.body": "{session}. Ela sai de todos os totais. Dá para desfazer em “Mudanças que você fez” enquanto o detalhe estiver guardado, {count} dias.",
+    "stats.delete.body-for-good": "{session}. Ela sai de todos os totais e do histórico. Só um ponto de recuperação a traz de volta: um tirado antes disto ainda guarda a sessão, até você removê-lo na seção Histórico do painel. Rastros dela podem ficar neste dispositivo por algumas horas, mais enquanto um jogo ficar aberto.",
+    "stats.delete.keep": "Manter",
+    "stats.delete.for-good": "Apagar de vez",
+    "stats.delete.for-good-note": "Não dá para desfazer",
+    "stats.delete.anyway": "Apagar assim mesmo",
+    "stats.delete.anyway-body": "{session}. Sem um ponto de recuperação, nada a traz de volta. Apagar de vez assim mesmo?",
+    "stats.delete.failed": "A sessão não foi apagada",
+    "stats.delete.failed-part": "Ela é parte de uma sessão que foi dividida, e uma parte não sai de vez sozinha. Desfaça a divisão antes, ou exclua sem “Apagar de vez”.",
+    "stats.add.button": "Criar sessão",
+    "stats.add.title": "Criar sessão de {game}",
+    "stats.add.game": "Jogo",
+    "stats.add.confirm": "Criar",
+    "stats.add.crosses-body": "Dá para criar assim mesmo: o tempo dividido conta uma vez no total.",
+    "stats.add.note": "Ela aparece como “Criada por você”, sem leitura de bateria.",
+    "stats.split.title": "Dividir em duas",
+    "stats.split.at": "Dividir às",
+    "stats.split.first": "Primeira",
+    "stats.split.second": "Segunda",
+    "stats.split.confirm": "Dividir",
+    "stats.split.note": "As duas somam o tempo jogado, {duration}. Nenhuma fica com a leitura de bateria, que era da sessão inteira.",
+    "stats.join.title": "Unir com outra",
+    "stats.join.confirm": "Unir",
+    "stats.join.before": "termina {duration} antes",
+    "stats.join.after": "começa {duration} depois",
+    "stats.join.beside": "corre ao lado dela",
+    "stats.join.result": "Resultado",
+    "stats.join.between": "O tempo entre elas, {duration}, não conta como jogo.",
+    "stats.join.same": "Só se unem sessões do mesmo jogo, da mesma conta e do mesmo dispositivo.",
+    "stats.join.none": "Nenhuma outra sessão para unir",
+    "stats.join.none-body": "Este jogo não tem outra sessão a menos de um dia desta, na mesma conta e no mesmo dispositivo.",
+    "stats.move.title": "Passar para outro jogo",
+    "stats.move.find": "Buscar um jogo",
+    "stats.move.clear": "Limpar",
+    "stats.move.games": "Jogos",
+    "stats.move.that-day": "Jogado nesse dia",
+    "stats.move.none": "Nenhum jogo com esse nome no histórico.",
+    "stats.move.account": "Conta",
+    "stats.move.confirm": "Passar",
+    "panel.history.short": "Ache as aberturas de poucos minutos e exclua todas juntas",
+    "stats.short.title": "Limpar sessões curtas",
+    "stats.short.under": "Menores que",
+    "stats.short.period": "Período",
+    "stats.short.all-time": "Todo o detalhe guardado",
+    "stats.short.games": "Jogos",
+    "stats.short.found": "O que sairia",
+    "stats.short.marked": {
+      "cardinal": {
+        "one": "{marked} de {count} marcada",
+        "other": "{marked} de {count} marcadas"
+      }
+    },
+    "stats.short.none": "Nenhuma sessão tão curta",
+    "stats.short.delete": {
+      "cardinal": {
+        "one": "Excluir {count} sessão",
+        "other": "Excluir {count} sessões"
+      }
+    },
+    "stats.short.note": {
+      "cardinal": {
+        "one": "O “Desfazer” traz a sessão de volta.",
+        "other": "Antes, um ponto de recuperação é salvo, e um só “Desfazer” traz todas de volta."
+      }
+    },
+    "stats.short.deleted": {
+      "cardinal": {
+        "one": "{count} sessão curta excluída",
+        "other": "{count} sessões curtas excluídas"
+      }
+    },
+    "stats.short.deleted-body": "Menos de {duration}, {period}",
+    "stats.short.deleted-all": "Menos de {duration}",
+    "stats.short.unsaved": "Excluir assim mesmo? O “Desfazer” ainda traz todas de volta.",
+    "stats.short.anyway": "Excluir assim mesmo",
+    "stats.short.keep": "Manter",
+    "stats.state.label": "Estado",
+    "stats.state.playing": "Jogando",
+    "stats.state.finished": "Concluído",
+    "stats.state.paused": "Pausado",
+    "stats.state.wanted": "Quero jogar",
+    "stats.state.none": "Sem estado",
+    "stats.state.refused": "O estado não foi salvo",
+    "stats.state.refused-body": "Aqui o histórico está só para leitura, ou não tem mais espaço para ele.",
+    "stats.note.label": "Anotação",
+    "stats.note.empty": "Escreva onde você parou",
+    "stats.note.title": "Anotação de {name}",
+    "stats.note.about": "Onde parou, o que fazer depois. Até {max} caracteres.",
+    "stats.note.session-about": "Da sessão de {session}. Até {max} caracteres.",
+    "stats.note.backup": "Vai no backup completo, nunca no arquivo do histórico.",
+    "stats.note.too-long": "A anotação está longa demais",
+    "stats.note.too-long-body": "Uma anotação tem até {max} caracteres; esta tem {length}.",
+    "stats.note.refused": "A anotação não foi salva",
+    "stats.note.refused-body": "Aqui o histórico está só para leitura, ou não tem mais espaço para anotações.",
+    "panel.import.revised": {
+      "cardinal": {
+        "one": "{count} mudança em sessões",
+        "other": "{count} mudanças em sessões"
+      }
+    },
+    "panel.import.earlier": {
+      "cardinal": {
+        "one": "{count} total de tempo anterior",
+        "other": "{count} totais de tempo anterior"
+      }
+    },
+    "panel.import.states": {
+      "cardinal": {
+        "one": "{count} estado de jogo",
+        "other": "{count} estados de jogos"
+      }
+    },
+    "panel.import.notes": {
+      "cardinal": {
+        "one": "{count} anotação",
+        "other": "{count} anotações"
+      }
+    },
+    "stats.coverage.partial-filtered": "Os números contam desde {date}, quando o histórico começa com estes filtros",
+    "stats.coverage.before-filtered": "Com estes filtros, o histórico começa em {date}",
+    "stats.day.on-note": {
+      "cardinal": {
+        "one": "Uma segue depois da meia-noite: os totais acima a contam inteira aqui",
+        "other": "{count} seguem depois da meia-noite: os totais acima as contam inteiras aqui"
+      }
+    },
+    "panel.import.removed": {
+      "cardinal": {
+        "one": "{count} sessão apagada daqui, como o arquivo pede",
+        "other": "{count} sessões apagadas daqui, como o arquivo pede"
+      }
+    },
+    "panel.import.removes": {
+      "cardinal": {
+        "one": "Este arquivo apaga {count} sessão guardada aqui",
+        "other": "Este arquivo apaga {count} sessões guardadas aqui"
+      }
+    },
+    "panel.import.confirm": "Importar",
+    "panel.import.cancel": "Cancelar",
+    "panel.history.orphaned": {
+      "cardinal": {
+        "one": "{count} mudança que você fez numa sessão não vale mais: uma versão anterior do {name} juntou a sessão nos totais diários",
+        "other": "{count} mudanças que você fez em sessões não valem mais: uma versão anterior do {name} juntou as sessões nos totais diários"
+      }
+    },
+    "stats.refusal.crosses-open-body": "{game} está aberto desde as {from}. Escolha horários que terminem antes disso.",
+    "stats.delete.unsaved": "Não deu para salvar a exclusão",
+    "stats.delete.unsaved-body": "A sessão pode continuar aqui, ou ter saído quando o histórico abrir de novo. Feche e veja a lista de novo.",
+    "stats.state.unsaved-body": "Não deu para gravar. Tente de novo; ele pode aparecer quando o histórico abrir de novo.",
+    "stats.note.unsaved-body": "Não deu para gravar. Tente de novo; ela pode aparecer quando o histórico abrir de novo.",
+    "stats.refusal.unsaved": "Não deu para salvar a mudança",
+    "stats.refusal.unsaved-body": "O que já estava salvo continua lá. Tente de novo; se ela ficou pela metade, pode aparecer quando o histórico abrir de novo.",
+    "stats.short.ask": {
+      "cardinal": {
+        "one": "Excluir {count} sessão curta?",
+        "other": "Excluir {count} sessões curtas?"
+      }
+    },
+    "stats.session.days": "de {from} a {to}"
   },
   "settings": {
     "sections": [

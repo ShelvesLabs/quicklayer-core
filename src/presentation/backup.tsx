@@ -87,12 +87,32 @@ export function NoRestorePoint(props: { t: Translate; onContinue: () => void }) 
   );
 }
 
-/** What a merge added, and what it left in doubt. */
-export function mergedLines({ sessions, daily, doubtful }: MergeReport, t: Translate): string[] {
-  const added = sessions + daily > 0;
+/** What a merge brings beside sessions and daily totals, each with the sentence that counts it. */
+const ALSO = [
+  ["revised", "panel.import.revised"],
+  ["earlier", "panel.import.earlier"],
+  ["states", "panel.import.states"],
+  ["notes", "panel.import.notes"],
+] as const;
+
+function broughtLines(report: MergeReport, t: Translate): string[] {
+  const { sessions, daily } = report;
+  const also = ALSO.flatMap(([field, key]) => {
+    const count = report[field];
+    return count ? [t(key, { count })] : [];
+  });
+  return sessions + daily > 0 ? [t("panel.import.added", { sessions, daily }), ...also] : also;
+}
+
+/** What a merge added and brought, what it left in doubt and what it took out for good. */
+export function mergedLines(report: MergeReport, t: Translate): string[] {
+  const { doubtful, removed } = report;
+  const brought = broughtLines(report, t);
+  const nothing = brought.length === 0 && !removed;
   return [
-    added ? t("panel.import.added", { sessions, daily }) : t("panel.import.nothing"),
+    ...(nothing ? [t("panel.import.nothing")] : brought),
     ...(doubtful ? [t("panel.import.doubtful", { count: doubtful })] : []),
+    ...(removed ? [t("panel.import.removed", { count: removed })] : []),
   ];
 }
 
@@ -132,6 +152,12 @@ function RestoreChoice(props: {
         <ShStatusLine
           state="warning"
           label={t("panel.import.doubtful", { count: preview.doubtful })}
+        />
+      ) : null}
+      {preview.removed ? (
+        <ShStatusLine
+          state="warning"
+          label={t("panel.import.removes", { count: preview.removed })}
         />
       ) : null}
       {preview.settings ? (

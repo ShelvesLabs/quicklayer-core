@@ -52,7 +52,8 @@ export interface OverlayCardRootProps {
    * @since 0.3.0
    */
   readonly panel?: PanelLook;
-  /** The client's focus and menus, as the edition lends them. */
+  /** The client's focus and menus, as the edition lends them. Its focus target goes with its
+   *  button codes (`focus.buttonCodes`): without B's code the cards take no focus. */
   readonly ui?: HostUiPort;
 }
 

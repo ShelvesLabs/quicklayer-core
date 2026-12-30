@@ -2,14 +2,23 @@
 // doubt is never added: play counted twice cannot be told from play, and one left out can still
 // be brought in. Play recorded by QuickLayer is never the one left out for another source's.
 import type { Session } from "../sessions/sessions";
+import { exportId, givenIn, hasSession, heldAs, isMarked, sessionMark } from "./ids";
 import type { ExportFile, ImportedSession } from "./import";
 import { type HeldHistory, type Missing, type MissingScope, missingFrom, restOf } from "./missing";
-import { type DailyAggregate, dailyKey } from "./records";
+import { type Correction, type DailyAggregate, dailyKey } from "./records";
+import {
+  inForce,
+  isMade,
+  joinRevisions,
+  livingRevisions,
+  type Revision,
+  sessionsOf,
+} from "./revisions";
 import type { HistoryView } from "./store";
 import { otherPlay, type Span, Timelines } from "./timelines";
 
 type Entries = Pick<ExportFile, "sessions" | "daily">;
-type Held = Pick<HistoryView, "sessions" | "open" | "daily" | "device">;
+type Held = Pick<HistoryView, "sessions" | "open" | "daily" | "device" | "revised">;
 type Verdict = "added" | "existing" | "doubtful";
 
 export type MatchScope = MissingScope;
@@ -17,7 +26,20 @@ export type MatchScope = MissingScope;
 /** What an import does to the history, with the ids of the sessions that leave it. */
 export interface Change extends Omit<Missing, "unsure"> {
   readonly aside: ReadonlySet<string>;
+  /** What the user did to sessions, elsewhere. */
+  readonly brought: Brought;
 }
+
+/** What a file tells of sessions beyond their entries, and only what is new here. */
+interface Brought {
+  /** Later times set for sessions the history has. */
+  readonly corrections: readonly Correction[];
+  readonly revisions: readonly Revision[];
+  /** Marks of sessions that are not to come back; those the history has go out. */
+  readonly retired: ReadonlySet<string>;
+}
+
+const NOTHING: Brought = { corrections: [], revisions: [], retired: new Set() };
 
 /** The entries of an import by what becomes of them. */
 export interface Matched {
@@ -29,6 +51,12 @@ export interface Matched {
   readonly displaced: number;
   /** Entries of either side left out for a fuller part of the same day that does not cover them. */
   readonly unsure: number;
+  /** Sessions going in that are too old to stay whole. */
+  readonly folding: number;
+  /** Corrections and revisions new here. */
+  readonly revised: number;
+  /** Sessions here that go out for good because the file says they were deleted. */
+  readonly removed: number;
   /** Entries that ended before the oldest day the history keeps. */
   readonly tooOld: number;
 }
@@ -58,6 +86,9 @@ const kept = (entries: Entries, oldest: number): Entries => ({
 
 const size = (entries: Entries) => entries.sessions.length + entries.daily.length;
 
+const foldingIn = ({ sessions }: Entries, { whole }: MatchScope) =>
+  sessions.filter(({ session }) => session.end < whole).length;
+
 const twinOf = (s: Session) =>
   [s.device, s.account, s.appId, s.start, s.corrected?.observedMs ?? s.activeMs].join("/");
 
@@ -85,14 +116,15 @@ function matchSessions(
   sessions: readonly ImportedSession[],
   held: readonly Session[],
   spans: readonly Span[],
+  settled: ReadonlySet<string>,
 ): Piles<ImportedSession> {
   const out = piles<ImportedSession>();
-  const seen = new Set(held.flatMap((s) => [s.id, twinOf(s)]));
+  const seen = new Set([...settled, ...held.flatMap((s) => [s.id, twinOf(s)])]);
   const lines = new Timelines(spans);
   const isFolded = foldedDays();
   const verdictOf = (s: Session, span: Span): Verdict => {
     const crossing = lines.crossing(span);
-    if (seen.has(s.id) || seen.has(twinOf(s)) || isFolded(s, crossing)) return "existing";
+    if (hasSession(seen, s.id) || seen.has(twinOf(s)) || isFolded(s, crossing)) return "existing";
     return crossing.length > 0 ? "doubtful" : "added";
   };
   for (const each of [...sessions].sort(byStart)) {
@@ -141,40 +173,125 @@ function matchDays(
 /** The entries of any source but QuickLayer's own file. */
 export function matchPlan(entries: Entries, held: Held, scope: MatchScope): Matched {
   const recent = kept(entries, scope.oldest);
-  const all = [...held.sessions, ...held.open];
+  const { excluded = [], observed = [] } = held.revised ?? {};
+  // What the user took out is still that play under another name.
+  const all = [...held.sessions, ...held.open, ...excluded];
   const spans = spansOf(all, held.daily, held.device);
-  const plays = matchSessions(recent.sessions, all, spans);
+  const known = [...all, ...observed];
+  const plays = matchSessions(recent.sessions, known, spans, settledIn(held));
   const taken = plays.added.map((s) => sessionSpan(s.session, held.device));
   const days = matchDays(recent.daily, held.daily, [...spans, ...taken]);
   const both = (verdict: Verdict) => ({ sessions: plays[verdict], daily: days[verdict] });
   const added = both("added");
   return {
-    change: { ...added, dropped: new Set(), aside: new Set() },
+    change: { ...added, dropped: new Set(), aside: new Set(), brought: NOTHING },
     added,
     existing: both("existing"),
     doubtful: both("doubtful"),
     displaced: 0,
     unsure: 0,
+    folding: foldingIn(added, scope),
+    revised: 0,
+    removed: 0,
     tooOld: size(entries) - size(recent),
   };
 }
 
+/** The highest number a file says a device gave: in its revisions, the sessions they name, the
+ *  marks and the sessions it carries. */
+export function lastGiven(file: ExportFile, device: string): number {
+  const ids = [
+    ...(file.revisions ?? []).flatMap((r) => [r.id, ...sessionsOf(r), ...(r.over ?? [])]),
+    ...(file.retired ?? []),
+    ...file.sessions.map(({ session }) => session.id),
+  ];
+  const numbers = ids.map(givenIn).filter((given) => given?.[0] === device);
+  return numbers.reduce((last, given) => Math.max(last, given?.[1] ?? 0), 0);
+}
+
+/** Full ids of what the history settled, however it reads now, and the marks of what is not to
+ *  come back. */
+function settledIn({ revised, device }: Held): ReadonlySet<string> {
+  if (!revised) return new Set();
+  const ids = [...revised.observed, ...revised.excluded].map((s) => exportId(s, device));
+  return new Set([...ids, ...revised.retired]);
+}
+
+/** The marks of what a file wants gone, but for those the user did something else to here. */
+function goneFor(file: ExportFile, { revised, sessions, device }: Held): ReadonlySet<string> {
+  const ids = new Set(inForce(revised?.revisions ?? []).flatMap(sessionsOf));
+  const here = [...(revised?.observed ?? sessions), ...(revised?.excluded ?? [])];
+  const changed = here.filter((s) => ids.has(exportId(s, device)));
+  const touched = new Set([...ids, ...changed.map((s) => sessionMark(s, device))]);
+  const isOurs = (mark: string) => touched.has(mark) || revised?.retired.has(mark);
+  return new Set([...(file.retired ?? [])].filter((mark) => !isOurs(mark)));
+}
+
+type Corrected = Required<Omit<ImportedSession, "session">> & Pick<ImportedSession, "session">;
+
+const isCorrected = (s: ImportedSession): s is Corrected =>
+  s.correctedMs !== undefined && s.correctedAt !== undefined;
+
+/** The times set later than what the history has for the same sessions. */
+function laterCorrections(entries: Entries, held: Held): Correction[] {
+  const here = held.revised?.observed ?? held.sessions;
+  const setAt = new Map(here.map((s) => [exportId(s, held.device), s.corrected?.at ?? 0]));
+  return entries.sessions
+    .filter(isCorrected)
+    .filter((s) => s.correctedAt > (setAt.get(s.session.id) ?? Number.POSITIVE_INFINITY))
+    .map((s) => ({
+      sessionId: heldAs(s.session.id, held.device).id,
+      activeMs: s.correctedMs,
+      at: s.correctedAt,
+    }));
+}
+
+/** The file's revisions the history lacks and has the sessions for, with those it adds. */
+function newRevisions(
+  file: ExportFile,
+  held: Held,
+  added: readonly ImportedSession[],
+  retired: ReadonlySet<string>,
+): Revision[] {
+  if (!file.revisions?.length) return [];
+  const here = held.revised?.revisions ?? [];
+  const observed = held.revised?.observed ?? held.sessions;
+  const ids = [
+    ...observed.map((s) => exportId(s, held.device)),
+    ...added.map(({ session }) => session.id),
+  ];
+  const known = new Set(here.map((r) => r.id));
+  const out = new Set([...(held.revised?.retired ?? []), ...retired]);
+  return livingRevisions(joinRevisions(here, file.revisions), ids, out).filter(
+    (r) => !known.has(r.id),
+  );
+}
+
 const isImported = (item: { readonly origin?: string }) => item.origin !== undefined;
 
-/** The file's entries of another source that cross play the history has from elsewhere. */
+/** The file's entries of another source that cross play the history has from elsewhere, and the
+ *  sessions a revision made that come without it and cross any: they may be the same play. */
 function crossingOthers(entries: Entries, held: HeldHistory): ReadonlySet<unknown> {
   const spans = spansOf(held.sessions, held.daily, held.device);
-  const doubtful = (items: readonly (readonly [unknown, Span])[]) => {
+  type Item = readonly [item: unknown, span: Span, isSame?: boolean];
+  const doubtful = (items: readonly Item[]) => {
     const lines = new Timelines(spans);
     const sorted = [...items].sort(([, a], [, b]) => a.start - b.start);
-    return sorted.filter(([, span]) => lines.crossing(span).some((s) => otherPlay(s, span)));
+    return sorted.filter(([, span, isSame]) =>
+      lines.crossing(span).some((s) => isSame || otherPlay(s, span)),
+    );
   };
   const sessions = entries.sessions
-    .filter(({ session }) => isImported(session))
-    .map((s) => [s, sessionSpan(s.session, held.device)] as const);
+    .filter(({ session: s }) => isImported(s) || isUntold(s.id, held))
+    .map((s) => [s, sessionSpan(s.session, held.device), isMade(s.session.id)] as const);
   const days = entries.daily.filter(isImported).map((d) => [d, daySpan(d)] as const);
   return new Set([...doubtful(sessions), ...doubtful(days)].map(([item]) => item));
 }
+
+const isUntold = (id: string, held: HeldHistory) =>
+  isMade(id) &&
+  !hasSession(held.settled, id) &&
+  !held.sessions.some((s) => exportId(s, held.device) === id);
 
 /** What of another source leaves the history for the recorded play a file brings: its sessions
  *  at the same time, and as many of a folded day as came in within its hours. */
@@ -204,10 +321,14 @@ function displacedBy(arriving: Entries, held: HeldHistory): Pick<Change, "daily"
  * The entries of QuickLayer's own file. Its ids are the sessions' own, so an id or a folded day
  * settles a repeat, and only another source's play can be the same play under another id.
  */
-export function matchFile(entries: Entries, held: Held, scope: MatchScope): Matched {
+export function matchFile(entries: ExportFile, held: Held, scope: MatchScope): Matched {
   const recent = kept(entries, scope.oldest);
-  const all = { ...held, sessions: [...held.sessions, ...held.open] };
-  const doubted = crossingOthers(recent, all);
+  const gone = goneFor(entries, held);
+  const staying = held.sessions.filter((s) => !isMarked(s, gone, held.device));
+  const settled = new Set([...settledIn(held), ...gone]);
+  const all = { ...held, settled, sessions: [...staying, ...held.open] };
+  const excluded = held.revised?.excluded ?? [];
+  const doubted = crossingOthers(recent, { ...all, sessions: [...all.sessions, ...excluded] });
   const clear = {
     sessions: recent.sessions.filter((s) => !doubted.has(s)),
     daily: recent.daily.filter((d) => !doubted.has(d)),
@@ -221,12 +342,18 @@ export function matchFile(entries: Entries, held: Held, scope: MatchScope): Matc
   const added = split(true);
   const displaced = displacedBy(added, all);
   const emptied = displaced.daily.filter((d) => d.sessions === 0);
+  const brought: Brought = {
+    corrections: laterCorrections(recent, held),
+    revisions: newRevisions(entries, held, missing.sessions, gone),
+    retired: gone,
+  };
   return {
     change: {
       sessions: missing.sessions,
       daily: [...missing.daily, ...displaced.daily.filter((d) => d.sessions > 0)],
       dropped: new Set([...missing.dropped, ...emptied.map(dailyKey)]),
       aside: displaced.aside,
+      brought,
     },
     added,
     existing: split(false),
@@ -236,6 +363,9 @@ export function matchFile(entries: Entries, held: Held, scope: MatchScope): Matc
     },
     displaced: displaced.aside.size + displaced.daily.length,
     unsure: missing.unsure,
+    folding: foldingIn(added, scope),
+    revised: brought.corrections.length + brought.revisions.length,
+    removed: held.sessions.length - staying.length,
     tooOld: size(entries) - size(recent),
   };
 }

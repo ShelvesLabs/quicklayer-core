@@ -11,8 +11,11 @@ import type { CsvLimit } from "../history/csv";
 import { type CsvTableName, exportCsv, readSessionsCsv } from "../history/csv-export";
 import { exportHistory } from "../history/export";
 import { type ExportFile, readExport } from "../history/import";
+import type { GameState } from "../history/notes";
 import type { ImportPlan, PlanRefusal } from "../history/plan";
 import type { ImportPreview } from "../history/preview";
+import type { RevisionOutcome, RevisionPreview } from "../history/propose";
+import { type SessionChange, sessionsOf } from "../history/revisions";
 import { type HistoryView, HistoryStore, type MergeReport } from "../history/store";
 import {
   type DataPlaces,
@@ -97,6 +100,12 @@ export interface EngineState {
   readonly historyBytes: number;
   /** The last signal could not be stored; cleared when one is. */
   readonly saveFailed: boolean;
+  /**
+   * Revisions dropped since the start because their sessions were no longer in the history: a
+   * version that does not know them folded those as observed. Absent for none.
+   * @since 0.3.0
+   */
+  readonly orphanedRevisions?: number;
   /** Grows with every change of the history; a view re-reads when it moves. */
   readonly revision: number;
 }
@@ -164,6 +173,11 @@ export interface BackupPreview {
    * @since 0.3.0
    */
   readonly folding?: number;
+  /**
+   * Sessions here that would go out for good: the backup says they were deleted. Absent for none.
+   * @since 0.3.0
+   */
+  readonly removed?: number;
   /** True when the backup holds settings and this edition can set them. */
   readonly settings: boolean;
 }
@@ -216,6 +230,43 @@ export interface Engine {
   historyView(): { readonly now: number; readonly view: HistoryView } | null;
   /** Sets a closed session's active time; false when refused. */
   correct(sessionId: string, activeMs: number): Promise<boolean>;
+  /**
+   * Takes back what `correct` set for a session; false when there is nothing to.
+   * @since 0.3.0
+   */
+  uncorrect(sessionId: string): Promise<boolean>;
+  /**
+   * Changes closed sessions beside what was observed, or says why not. The `undo` change takes a
+   * revision back. A change of several sessions at once takes a restore point first.
+   * @since 0.3.0
+   */
+  revise(change: SessionChange, options?: ChangeOptions): Promise<RevisionOutcome>;
+  /**
+   * What `revise` would answer, changing nothing; null before the history opens.
+   * @since 0.3.0
+   */
+  previewRevision(change: SessionChange): RevisionPreview | null;
+  /**
+   * Deletes sessions for good, after a restore point: nothing brings them back but it. False when
+   * one is unknown, still going on or a part of a split one, or no restore point could be taken.
+   * @since 0.3.0
+   */
+  removeForGood(sessionIds: readonly string[], options?: ChangeOptions): Promise<boolean>;
+  /**
+   * Gives a game one of the states, or none with null; false when refused. The account is the one
+   * signed in when left out, and none for null.
+   * @since 0.3.0
+   */
+  setGameState(appId: number, state: GameState | null, account?: string | null): Promise<boolean>;
+  /**
+   * Writes the note of a game or of a closed session, an empty text removing it; false when
+   * refused. A game's account is the one signed in when left out, and none for null.
+   * @since 0.3.0
+   */
+  setNote(
+    of: { readonly appId: number; readonly account?: string | null } | { readonly session: string },
+    text: string,
+  ): Promise<boolean>;
   /** The history as a file to save, or null before the history opens. */
   exportFile(): { readonly name: string; readonly text: string } | null;
   /**
@@ -395,13 +446,6 @@ function localDate(now: number, tzOffsetMin: number): string {
   return new Date(now - tzOffsetMin * MINUTE).toISOString().slice(0, 10);
 }
 
-/** How many of a backup's sessions end before `whole` and would fold: not those here already,
- *  which were told of when they came. */
-function foldingIn(file: ExportFile | null, found: ImportPreview | undefined, whole: number) {
-  const older = file?.sessions.filter(({ session }) => session.end < whole).length ?? 0;
-  return Math.min(older, found?.sessions.added ?? older);
-}
-
 interface BackupSettings {
   readonly values: Readonly<Record<string, unknown>>;
   readonly place: SettingsValues;
@@ -419,21 +463,34 @@ function historySettings(values: Readonly<Record<string, unknown>>): Partial<Eng
 const inDoubt = (found: ImportPreview | undefined) =>
   found ? found.sessions.doubtful + found.days.doubtful + found.displaced + found.unsure : 0;
 
+const orNoPoint = (guarded: boolean): RevisionOutcome | null =>
+  guarded ? null : { ok: false, reason: "no-restore-point" };
+
+const goingIn = (found: ImportPreview | undefined) => ({
+  folding: found?.folding ?? 0,
+  removed: found?.removed ?? 0,
+});
+
 /** The entries of either file the history exports. */
 const readText = (text: string) => readExport(text) ?? readSessionsCsv(text) ?? "unreadable";
+
+type PreviewCounts = Readonly<Record<"doubtful" | "folding" | "removed", number>>;
+
+/** The counts above none, each under its name. */
+const counted = (counts: PreviewCounts): Partial<PreviewCounts> =>
+  Object.fromEntries(Object.entries(counts).filter(([, count]) => count > 0));
 
 function previewOf(
   contents: BackupContents,
   file: ExportFile | null,
-  { doubtful, folding }: { readonly doubtful: number; readonly folding: number },
+  counts: PreviewCounts,
   canSet: boolean,
 ): BackupPreview {
   return {
     createdAt: contents.createdAt,
     sessions: file?.sessions.length ?? 0,
     daily: file?.daily.length ?? 0,
-    ...(doubtful > 0 && { doubtful }),
-    ...(folding > 0 && { folding }),
+    ...counted(counts),
     settings: canSet && contents.settings !== undefined,
   };
 }
@@ -560,8 +617,11 @@ export function createEngine(options: EngineOptions): Engine {
   async function compactNow(store: HistoryStore): Promise<void> {
     const now = clock.now();
     const report = await store.compact(now, builderOptions(settings), clock.tzOffsetMin(now));
-    state.set({ historyBytes: report.bytes });
+    state.set({ historyBytes: report.bytes, ...orphanedWith(report.orphaned ?? 0) });
   }
+
+  const orphanedWith = (more: number) =>
+    more > 0 ? { orphanedRevisions: (state.get().orphanedRevisions ?? 0) + more } : {};
 
   const measure = (store: HistoryStore) => state.set({ historyBytes: store.bytes() });
 
@@ -728,8 +788,71 @@ export function createEngine(options: EngineOptions): Engine {
 
   function told(store: HistoryStore, merged: MergeReport): MergeReport {
     measure(store);
-    if (merged.sessions + merged.daily > 0) refresh();
+    const {
+      sessions,
+      daily,
+      revised = 0,
+      removed = 0,
+      earlier = 0,
+      states = 0,
+      notes = 0,
+    } = merged;
+    if (sessions + daily + revised + removed + earlier + states + notes > 0) refresh();
     return merged;
+  }
+
+  /** A change refused stops before the restore point. */
+  async function applyChange(
+    store: HistoryStore,
+    change: SessionChange,
+    choice: ChangeOptions | undefined,
+  ): Promise<RevisionOutcome> {
+    const refused = await refusedFirst(store, change, choice);
+    if (refused) return refused;
+    const outcome = await store.revise(change, ...asOfNow());
+    if (outcome.ok) changed(store);
+    return outcome;
+  }
+
+  /** A change of several sessions is checked before its restore point, so that a refused one
+   *  takes none; one of a single session takes none, and the revision alone checks it. */
+  async function refusedFirst(
+    store: HistoryStore,
+    change: SessionChange,
+    choice: ChangeOptions | undefined,
+  ): Promise<RevisionOutcome | null> {
+    const several = sessionsOf(change).length > 1;
+    const preview = several ? store.previewRevision(change, ...asOfNow()) : null;
+    if (preview?.ok !== true) return preview;
+    return orNoPoint(await guard(store, "pre-operation", choice));
+  }
+
+  async function removeNow(
+    store: HistoryStore,
+    ids: readonly string[],
+    choice: ChangeOptions | undefined,
+  ): Promise<boolean> {
+    if (!store.canRemove(ids, ...asOfNow())) return false;
+    if (!(await guard(store, "pre-operation", choice))) return false;
+    const removed = await store.removeForGood(ids, ...asOfNow());
+    changed(store);
+    return removed;
+  }
+
+  function changed(store: HistoryStore): void {
+    measure(store);
+    refresh();
+  }
+
+  /** The account a state or a note is of: the one signed in when it is not said, none for null. */
+  const whose = (account: string | null | undefined) =>
+    (account === undefined ? state.get().account : account) ?? undefined;
+
+  /** A state or a note kept is read by every view. */
+  async function noted(store: HistoryStore, kept: Promise<boolean>): Promise<boolean> {
+    const done = await kept;
+    if (done) changed(store);
+    return done;
   }
 
   async function pauseCapture(store: HistoryStore): Promise<void> {
@@ -795,7 +918,7 @@ export function createEngine(options: EngineOptions): Engine {
    *  the user chose to go on without one. */
   async function guard(
     store: HistoryStore,
-    kind: "pre-import" | "pre-reset",
+    kind: "pre-import" | "pre-reset" | "pre-operation",
     options: ChangeOptions = {},
   ): Promise<boolean> {
     if (!places.restorePoints || !data || options.withoutRestorePoint) return true;
@@ -991,6 +1114,37 @@ export function createEngine(options: EngineOptions): Engine {
       if (accepted) refresh();
       return accepted;
     },
+    async uncorrect(sessionId) {
+      const store = history;
+      if (!store) return false;
+      await pending;
+      const taken = await store.uncorrect(sessionId);
+      if (taken) refresh();
+      return taken;
+    },
+    async revise(change, choice) {
+      const store = history;
+      if (!store) return { ok: false, reason: "unknown" };
+      return serialized(() => applyChange(store, change, choice));
+    },
+    previewRevision(change) {
+      return history?.previewRevision(change, ...asOfNow()) ?? null;
+    },
+    async removeForGood(ids, choice) {
+      const store = history;
+      return store ? serialized(() => removeNow(store, ids, choice)) : false;
+    },
+    async setGameState(appId, to, account) {
+      const [store, of] = [history, whose(account)];
+      if (!store) return false;
+      return serialized(() => noted(store, store.setGameState(appId, to, of, clock.now())));
+    },
+    async setNote(of, text) {
+      const store = history;
+      if (!store) return false;
+      const subject = "session" in of ? of : { appId: of.appId, account: whose(of.account) };
+      return serialized(() => noted(store, store.setNote(subject, text, ...asOfNow())));
+    },
     exportFile() {
       if (!history) return null;
       const now = clock.now();
@@ -1043,9 +1197,8 @@ export function createEngine(options: EngineOptions): Engine {
       const now = clock.now();
       const file = await historyIn(contents, now);
       const found = file ? history?.previewFile(file, ...asOfNow()) : undefined;
-      const doubtful = inDoubt(found);
-      const folding = foldingIn(file, found, now - settings.retentionDays * DAY);
-      return previewOf(contents, file, { doubtful, folding }, places.settings !== undefined);
+      const counts = { doubtful: inDoubt(found), ...goingIn(found) };
+      return previewOf(contents, file, counts, places.settings !== undefined);
     },
     async restoreBackup(text, choice = {}) {
       const contents = await readBackup(text);

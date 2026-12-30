@@ -22,8 +22,20 @@ export {
 } from "./history/csv-plan";
 export type { CsvLimit } from "./history/csv";
 export { type CsvTableName, exportCsv, readSessionsCsv } from "./history/csv-export";
+export type { EarlierTime } from "./history/earlier";
 export { type ExportInput, exportHistory } from "./history/export";
 export { type ExportFile, type ImportedSession, readExport } from "./history/import";
+export {
+  GAME_STATES,
+  type GameNote,
+  type GameState,
+  type GameStateNote,
+  MAX_NOTE_LENGTH,
+  type NoteRecord,
+  type NoteSubject,
+  type NotesView,
+  type SessionNote,
+} from "./history/notes";
 export {
   type ImportPlan,
   type LeftOut,
@@ -44,7 +56,22 @@ export {
   previewPlan,
   type UnlinkedGame,
 } from "./history/preview";
+export type { RevisionOutcome, RevisionPreview, RevisionRefusal } from "./history/propose";
 export * from "./history/records";
+export type {
+  AddChange,
+  ExcludeChange,
+  IncludeChange,
+  JoinChange,
+  MoveChange,
+  Revision,
+  RevisionStamp,
+  SessionChange,
+  SplitChange,
+  TimesChange,
+  UndoChange,
+} from "./history/revisions";
+export { type ShortQuery, type ShortSessions, shortSessions } from "./history/short-sessions";
 export type { DataPlaces, KeyValue, RestorePointClock, SettingsValues } from "./history/storage";
 export * from "./history/store";
 export * from "./i18n/i18n";
@@ -61,7 +88,7 @@ export * from "./shared/store";
 export * from "./shared/time";
 export * from "./stats/day";
 export * from "./stats/habits";
-export { type EarlierTime, earlierTime, type PlayHistory } from "./stats/plays";
+export { earlierTime, type PlayHistory } from "./stats/plays";
 export * from "./stats/periods";
 export * from "./stats/report";
 export {

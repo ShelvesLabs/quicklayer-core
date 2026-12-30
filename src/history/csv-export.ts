@@ -4,7 +4,7 @@ import { type Cell, columnsOf, type CsvLimit, csvText, readCsv, type Row, unguar
 import { type ExportInput, sessionEntries } from "./export";
 import { entriesOf, type ExportFile } from "./import";
 import { type DailyAggregate, foldIntoDaily } from "./records";
-import { correctedIds } from "./retention";
+import { correctedIds } from "./corrections";
 import { seconds } from "./units";
 
 /**
@@ -80,6 +80,7 @@ const SESSION_COLUMNS: readonly Column[] = [
   ...MARKS.map(markColumn),
   ...BATTERY.map(([name, field]) => batteryColumn(name, field)),
   column("origin", "origin", text),
+  column("play", "play", number),
 ];
 
 const cellOf = (value: unknown): Cell => (value === null ? undefined : (value as Cell));

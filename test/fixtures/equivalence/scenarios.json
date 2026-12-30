@@ -27528,7 +27528,7 @@
             ]
           }
         ],
-        "exported": "{\n  \"format\": \"quicklayer-history\",\n  \"version\": 1,\n  \"exportedAt\": \"2026-10-15T12:00:00.000Z\",\n  \"timeZone\": \"America/Sao_Paulo\",\n  \"utcOffsetMinutes\": 0,\n  \"durationUnit\": \"seconds\",\n  \"device\": \"0123456789abcdef0123456789abcdef\",\n  \"entries\": [\n    {\n      \"id\": \"0123456789abcdef0123456789abcdef/910002@1\",\n      \"kind\": \"session\",\n      \"appId\": 910002,\n      \"name\": \"Moss Valley\",\n      \"start\": \"2026-10-13T20:00:00.000Z\",\n      \"end\": \"2026-10-13T21:30:00.000Z\",\n      \"activeSeconds\": 4800,\n      \"observedSeconds\": 4800,\n      \"source\": \"observed\",\n      \"account\": null,\n      \"marks\": [],\n      \"uncertainSeconds\": 4800,\n      \"interruptions\": 1,\n      \"endReason\": \"suspend\"\n    },\n    {\n      \"id\": \"0123456789abcdef0123456789abcdef/910002@5\",\n      \"kind\": \"session\",\n      \"appId\": 910002,\n      \"name\": \"Moss Valley\",\n      \"start\": \"2026-10-14T08:00:00.000Z\",\n      \"end\": \"2026-10-14T08:45:00.000Z\",\n      \"activeSeconds\": 2700,\n      \"observedSeconds\": 2700,\n      \"source\": \"observed\",\n      \"account\": null,\n      \"marks\": [],\n      \"uncertainSeconds\": 2700,\n      \"resumed\": true\n    }\n  ]\n}\n"
+        "exported": "{\n  \"format\": \"quicklayer-history\",\n  \"version\": 1,\n  \"exportedAt\": \"2026-10-15T12:00:00.000Z\",\n  \"timeZone\": \"America/Sao_Paulo\",\n  \"utcOffsetMinutes\": 0,\n  \"durationUnit\": \"seconds\",\n  \"device\": \"0123456789abcdef0123456789abcdef\",\n  \"entries\": [\n    {\n      \"id\": \"0123456789abcdef0123456789abcdef/910002@1\",\n      \"kind\": \"session\",\n      \"appId\": 910002,\n      \"name\": \"Moss Valley\",\n      \"start\": \"2026-10-13T20:00:00.000Z\",\n      \"end\": \"2026-10-13T21:30:00.000Z\",\n      \"activeSeconds\": 4800,\n      \"observedSeconds\": 4800,\n      \"source\": \"observed\",\n      \"account\": null,\n      \"marks\": [],\n      \"uncertainSeconds\": 4800,\n      \"interruptions\": 1,\n      \"endReason\": \"suspend\"\n    },\n    {\n      \"id\": \"0123456789abcdef0123456789abcdef/910002@5\",\n      \"kind\": \"session\",\n      \"appId\": 910002,\n      \"name\": \"Moss Valley\",\n      \"start\": \"2026-10-14T08:00:00.000Z\",\n      \"end\": \"2026-10-14T08:45:00.000Z\",\n      \"activeSeconds\": 2700,\n      \"observedSeconds\": 2700,\n      \"source\": \"observed\",\n      \"account\": null,\n      \"marks\": [],\n      \"uncertainSeconds\": 2700,\n      \"resumed\": true,\n      \"play\": 1\n    }\n  ]\n}\n"
       },
       {
         "tz": 180,
@@ -28304,7 +28304,7 @@
             ]
           }
         ],
-        "exported": "{\n  \"format\": \"quicklayer-history\",\n  \"version\": 1,\n  \"exportedAt\": \"2026-10-15T12:00:00.000Z\",\n  \"timeZone\": \"America/Sao_Paulo\",\n  \"utcOffsetMinutes\": -180,\n  \"durationUnit\": \"seconds\",\n  \"device\": \"0123456789abcdef0123456789abcdef\",\n  \"entries\": [\n    {\n      \"id\": \"0123456789abcdef0123456789abcdef/910002@1\",\n      \"kind\": \"session\",\n      \"appId\": 910002,\n      \"name\": \"Moss Valley\",\n      \"start\": \"2026-10-13T20:00:00.000Z\",\n      \"end\": \"2026-10-13T21:30:00.000Z\",\n      \"activeSeconds\": 4800,\n      \"observedSeconds\": 4800,\n      \"source\": \"observed\",\n      \"account\": null,\n      \"marks\": [],\n      \"uncertainSeconds\": 4800,\n      \"interruptions\": 1,\n      \"endReason\": \"suspend\"\n    },\n    {\n      \"id\": \"0123456789abcdef0123456789abcdef/910002@5\",\n      \"kind\": \"session\",\n      \"appId\": 910002,\n      \"name\": \"Moss Valley\",\n      \"start\": \"2026-10-14T08:00:00.000Z\",\n      \"end\": \"2026-10-14T08:45:00.000Z\",\n      \"activeSeconds\": 2700,\n      \"observedSeconds\": 2700,\n      \"source\": \"observed\",\n      \"account\": null,\n      \"marks\": [],\n      \"uncertainSeconds\": 2700,\n      \"resumed\": true\n    }\n  ]\n}\n"
+        "exported": "{\n  \"format\": \"quicklayer-history\",\n  \"version\": 1,\n  \"exportedAt\": \"2026-10-15T12:00:00.000Z\",\n  \"timeZone\": \"America/Sao_Paulo\",\n  \"utcOffsetMinutes\": -180,\n  \"durationUnit\": \"seconds\",\n  \"device\": \"0123456789abcdef0123456789abcdef\",\n  \"entries\": [\n    {\n      \"id\": \"0123456789abcdef0123456789abcdef/910002@1\",\n      \"kind\": \"session\",\n      \"appId\": 910002,\n      \"name\": \"Moss Valley\",\n      \"start\": \"2026-10-13T20:00:00.000Z\",\n      \"end\": \"2026-10-13T21:30:00.000Z\",\n      \"activeSeconds\": 4800,\n      \"observedSeconds\": 4800,\n      \"source\": \"observed\",\n      \"account\": null,\n      \"marks\": [],\n      \"uncertainSeconds\": 4800,\n      \"interruptions\": 1,\n      \"endReason\": \"suspend\"\n    },\n    {\n      \"id\": \"0123456789abcdef0123456789abcdef/910002@5\",\n      \"kind\": \"session\",\n      \"appId\": 910002,\n      \"name\": \"Moss Valley\",\n      \"start\": \"2026-10-14T08:00:00.000Z\",\n      \"end\": \"2026-10-14T08:45:00.000Z\",\n      \"activeSeconds\": 2700,\n      \"observedSeconds\": 2700,\n      \"source\": \"observed\",\n      \"account\": null,\n      \"marks\": [],\n      \"uncertainSeconds\": 2700,\n      \"resumed\": true,\n      \"play\": 1\n    }\n  ]\n}\n"
       },
       {
         "tz": -330,
@@ -29042,7 +29042,7 @@
             ]
           }
         ],
-        "exported": "{\n  \"format\": \"quicklayer-history\",\n  \"version\": 1,\n  \"exportedAt\": \"2026-10-15T12:00:00.000Z\",\n  \"timeZone\": \"America/Sao_Paulo\",\n  \"utcOffsetMinutes\": 330,\n  \"durationUnit\": \"seconds\",\n  \"device\": \"0123456789abcdef0123456789abcdef\",\n  \"entries\": [\n    {\n      \"id\": \"0123456789abcdef0123456789abcdef/910002@1\",\n      \"kind\": \"session\",\n      \"appId\": 910002,\n      \"name\": \"Moss Valley\",\n      \"start\": \"2026-10-13T20:00:00.000Z\",\n      \"end\": \"2026-10-13T21:30:00.000Z\",\n      \"activeSeconds\": 4800,\n      \"observedSeconds\": 4800,\n      \"source\": \"observed\",\n      \"account\": null,\n      \"marks\": [],\n      \"uncertainSeconds\": 4800,\n      \"interruptions\": 1,\n      \"endReason\": \"suspend\"\n    },\n    {\n      \"id\": \"0123456789abcdef0123456789abcdef/910002@5\",\n      \"kind\": \"session\",\n      \"appId\": 910002,\n      \"name\": \"Moss Valley\",\n      \"start\": \"2026-10-14T08:00:00.000Z\",\n      \"end\": \"2026-10-14T08:45:00.000Z\",\n      \"activeSeconds\": 2700,\n      \"observedSeconds\": 2700,\n      \"source\": \"observed\",\n      \"account\": null,\n      \"marks\": [],\n      \"uncertainSeconds\": 2700,\n      \"resumed\": true\n    }\n  ]\n}\n"
+        "exported": "{\n  \"format\": \"quicklayer-history\",\n  \"version\": 1,\n  \"exportedAt\": \"2026-10-15T12:00:00.000Z\",\n  \"timeZone\": \"America/Sao_Paulo\",\n  \"utcOffsetMinutes\": 330,\n  \"durationUnit\": \"seconds\",\n  \"device\": \"0123456789abcdef0123456789abcdef\",\n  \"entries\": [\n    {\n      \"id\": \"0123456789abcdef0123456789abcdef/910002@1\",\n      \"kind\": \"session\",\n      \"appId\": 910002,\n      \"name\": \"Moss Valley\",\n      \"start\": \"2026-10-13T20:00:00.000Z\",\n      \"end\": \"2026-10-13T21:30:00.000Z\",\n      \"activeSeconds\": 4800,\n      \"observedSeconds\": 4800,\n      \"source\": \"observed\",\n      \"account\": null,\n      \"marks\": [],\n      \"uncertainSeconds\": 4800,\n      \"interruptions\": 1,\n      \"endReason\": \"suspend\"\n    },\n    {\n      \"id\": \"0123456789abcdef0123456789abcdef/910002@5\",\n      \"kind\": \"session\",\n      \"appId\": 910002,\n      \"name\": \"Moss Valley\",\n      \"start\": \"2026-10-14T08:00:00.000Z\",\n      \"end\": \"2026-10-14T08:45:00.000Z\",\n      \"activeSeconds\": 2700,\n      \"observedSeconds\": 2700,\n      \"source\": \"observed\",\n      \"account\": null,\n      \"marks\": [],\n      \"uncertainSeconds\": 2700,\n      \"resumed\": true,\n      \"play\": 1\n    }\n  ]\n}\n"
       }
     ],
     "imported": {
@@ -29085,6 +29085,7 @@
               "resumed": true,
               "endReason": "stop",
               "flags": {},
+              "play": 1,
               "firstSeq": 0,
               "lastSeq": 0,
               "originSeq": 0
@@ -29140,6 +29141,7 @@
             "resumed": true,
             "endReason": "stop",
             "flags": {},
+            "play": 1,
             "firstSeq": 0,
             "lastSeq": 0,
             "originSeq": 0
@@ -29202,6 +29204,7 @@
             "resumed": true,
             "endReason": "stop",
             "flags": {},
+            "play": 1,
             "firstSeq": 0,
             "lastSeq": 0,
             "originSeq": 0
@@ -29254,6 +29257,7 @@
               "resumed": true,
               "endReason": "stop",
               "flags": {},
+              "play": 1,
               "firstSeq": 0,
               "lastSeq": 0,
               "originSeq": 0
@@ -29309,6 +29313,7 @@
             "resumed": true,
             "endReason": "stop",
             "flags": {},
+            "play": 1,
             "firstSeq": 0,
             "lastSeq": 0,
             "originSeq": 0
@@ -29371,6 +29376,7 @@
             "resumed": true,
             "endReason": "stop",
             "flags": {},
+            "play": 1,
             "firstSeq": 0,
             "lastSeq": 0,
             "originSeq": 0

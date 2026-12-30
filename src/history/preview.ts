@@ -2,6 +2,7 @@
 import { DAY } from "../shared/time";
 import type { ExportFile } from "./import";
 import { type Matched, matchFile, matchPlan } from "./match";
+import { countNotes, newerNotes, type NoteRecord } from "./notes";
 import {
   type ImportPlan,
   type LeftOut,
@@ -64,11 +65,22 @@ export interface ImportPreview {
   /** Entries of either side that would stay or go out for a folded day with more sessions but not
    *  all of the same hours: which holds which cannot be told. */
   readonly unsure: number;
+  /** Of the sessions that go in, those older than the history keeps whole: they become daily
+   *  totals. Absent for none. */
+  readonly folding?: number;
+  /** Changes of the user's to bring: corrections and revisions the history lacks. Absent for
+   *  none. */
+  readonly revised?: number;
+  /** States of games to bring: given, changed or cleared later than here. Absent for none. */
+  readonly states?: number;
+  /** Sessions here that would go out for good: the file says they were deleted elsewhere. Absent
+   *  for none. */
+  readonly removed?: number;
   /** What stays out, by reason. */
   readonly leftOut: readonly LeftOut[];
   /** The games still to link. */
   readonly unlinked: readonly UnlinkedGame[];
-  /** The totals with no date. They are not stored. */
+  /** The totals with no date, to be kept as earlier time; they never add to the sessions. */
   readonly totals: readonly PlannedTotal[];
 }
 
@@ -130,6 +142,9 @@ export function previewOf(matched: Matched, rest: Rest): ImportPreview {
     days: counts("daily"),
     displaced: matched.displaced,
     unsure: matched.unsure,
+    ...(matched.folding > 0 && { folding: matched.folding }),
+    ...(matched.revised > 0 && { revised: matched.revised }),
+    ...(matched.removed > 0 && { removed: matched.removed }),
     leftOut: counted([...rest.leftOut, { reason: "too-old", count: matched.tooOld }]),
     unlinked: gamesToLink(rest.unlinked),
     totals: rest.totals,
@@ -146,10 +161,19 @@ const scopeOf = (o: PreviewOptions) => ({
 export const malformedIn = (leftOut: readonly LeftOut[]) =>
   leftOut.reduce((sum, { reason, count }) => sum + (reason === "malformed" ? count : 0), 0);
 
+/** The states an own file would bring, when any: those given later than the ones held. */
+export function statesIn(
+  { notes = [] }: Pick<ExportFile, "notes">,
+  held: readonly NoteRecord[],
+): Pick<ImportPreview, "states"> {
+  const { states } = countNotes(newerNotes(notes, held));
+  return states === undefined ? {} : { states };
+}
+
 /** What of an own file is no entry to match. */
 export const restOfFile = (file: ExportFile): Rest => ({
   unlinked: [],
-  totals: [],
+  totals: file.earlier ?? [],
   leftOut: [{ reason: "malformed", count: file.malformed }],
 });
 
@@ -176,5 +200,6 @@ export function previewFile(
   view: HistoryView,
   options: PreviewOptions,
 ): ImportPreview {
-  return previewOf(matchFile(file, view, scopeOf(options)), restOfFile(file));
+  const preview = previewOf(matchFile(file, view, scopeOf(options)), restOfFile(file));
+  return { ...preview, ...statesIn(file, view.notes?.records ?? []) };
 }

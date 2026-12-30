@@ -137,6 +137,15 @@ export function sharedEngine(own: Engine, channel: object, owner: string): Share
     historyView: () => reading().historyView(),
     exportFile: () => reading().exportFile(),
     correct: async (id, ms) => writable() && own.correct(id, ms),
+    uncorrect: async (id) => writable() && own.uncorrect(id),
+    revise: async (change, options) =>
+      writable() ? own.revise(change, options) : { ok: false, reason: "read-only" },
+    previewRevision: (change) =>
+      writable() ? own.previewRevision(change) : { ok: false, reason: "read-only" },
+    removeForGood: async (ids, options) => writable() && own.removeForGood(ids, options),
+    setGameState: async (appId, state, account) =>
+      writable() && own.setGameState(appId, state, account),
+    setNote: async (of, text) => writable() && own.setNote(of, text),
     importText: async (text, options) => (writable() ? own.importText(text, options) : "read-only"),
     backupFile: async () => (writable() ? own.backupFile() : null),
     restoreBackup: async (text, options) =>

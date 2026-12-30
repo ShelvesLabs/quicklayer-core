@@ -2,13 +2,20 @@ import { ShProvider } from "@shelveslabs/ui";
 import { act, type ReactNode } from "react";
 import { describe, expect, it } from "vitest";
 import { type Engine, type KeyValue, memoryKeyValue, type RecoveryState } from "../../src/index";
+import { translator } from "../../src/i18n/translate";
 import {
   BackupActions,
   type BackupEngine,
+  mergedLines,
   RecoveryOffer,
   RestorePoints,
 } from "../../src/presentation/backup";
-import { backupSettings, type HistoryFiles, viewsInEnglish } from "../../src/presentation/index";
+import {
+  backupSettings,
+  CATALOGS,
+  type HistoryFiles,
+  viewsInEnglish,
+} from "../../src/presentation/index";
 import { createStore } from "../../src/shared/store";
 import { flush, T0 } from "../helpers";
 import { folderDisk, rowNamed } from "./disk";
@@ -76,6 +83,14 @@ async function openBackup(c: HTMLElement, name: string) {
   await click(await shown(() => rowNamed(c, name)));
 }
 
+/** An engine over a copy of what `first` keeps: the same history on the same device. */
+async function sameHistory(first: Awaited<ReturnType<typeof startedEngine>>) {
+  // The backup waits for the history to be written.
+  await first.engine.backupFile();
+  const copy = memoryKeyValue(structuredClone(first.kv.dump()));
+  return startedEngine("first-run", undefined, undefined, copy);
+}
+
 describe("the backup actions", () => {
   it("save the whole backup and show what one brings back before restoring it", async () => {
     const { engine } = await startedEngine("week-of-play");
@@ -115,6 +130,48 @@ describe("the backup actions", () => {
     await says(c, /Sessions imported: \d+/);
     expect(c.textContent).toContain(doubt);
     expect(engine.historyView()?.view.sessions.some((s) => s.origin)).toBe(false);
+    await view.unmount();
+    await engine.dispose();
+  });
+
+  it("name the state and the notes a backup brings alone, instead of no sessions", async () => {
+    const from = await startedEngine("week-of-play");
+    const { engine } = await sameHistory(from);
+    const played = from.engine.historyView()?.view.sessions.at(-1);
+    if (!played) throw new Error("nothing played");
+    await from.engine.setGameState(played.appId, "finished");
+    await from.engine.setNote({ appId: played.appId }, "Bring rope");
+    await from.engine.setNote({ session: played.id }, "Beat the warden");
+    const backup = await from.engine.backupFile();
+    const text = backup?.ok ? backup.text : "";
+    const view = await backupActions(engine, folderDisk({ "mine.slvault": text }).files);
+    const c = view.container;
+    await openBackup(c, "mine.slvault");
+    await press(c, "Restore");
+    await shown(() => byText(c, "1 game state · 2 notes"));
+    expect(engine.historyView()?.view.notes?.games.map(({ text }) => text)).toEqual(["Bring rope"]);
+    await view.unmount();
+    await engine.dispose();
+    await from.engine.dispose();
+  });
+
+  it("tell the sessions a restore deletes here, before and after it", async () => {
+    const { engine } = await startedEngine("week-of-play");
+    const whole = engine.exportFile()?.text ?? "";
+    const [first] = engine.historyView()?.view.sessions ?? [];
+    const without = { withoutRestorePoint: true };
+    expect(await engine.removeForGood([first.id], without)).toBe(true);
+    const backup = await engine.backupFile();
+    await engine.purge();
+    await engine.importText(whole, without);
+    const text = backup?.ok ? backup.text : "";
+    const view = await backupActions(engine, folderDisk({ "mine.slvault": text }).files);
+    const c = view.container;
+    await openBackup(c, "mine.slvault");
+    await shown(() => byText(c, "This file deletes 1 session kept here"));
+    await press(c, "Restore");
+    await says(c, /1 session deleted here, as the file asks/);
+    expect(engine.historyView()?.view.sessions.map((s) => s.id)).not.toContain(first.id);
     await view.unmount();
     await engine.dispose();
   });
@@ -274,5 +331,36 @@ describe("the settings a backup carries", () => {
     expect(values.get()).toEqual({ retentionDays: 30 });
     values.set({ retentionDays: 7, showCards: "yes", elsewhere: true });
     expect(written).toEqual([["retentionDays", 7]]);
+  });
+});
+
+describe("what a merge says it brought", () => {
+  const nothing = { sessions: 0, daily: 0, malformed: 0 };
+
+  it("counts corrections, earlier time, states and notes, each in its own words", () => {
+    expect(mergedLines({ ...nothing, revised: 1 }, t)).toEqual(["1 change to sessions"]);
+    expect(mergedLines({ ...nothing, revised: 2, earlier: 1, states: 3, notes: 1 }, t)).toEqual([
+      "2 changes to sessions",
+      "1 total of earlier time",
+      "3 game states",
+      "1 note",
+    ]);
+    expect(mergedLines({ ...nothing, sessions: 4, states: 1, doubtful: 2 }, t)).toEqual([
+      "Sessions imported: 4 · daily totals: 0",
+      "1 game state",
+      "2 entries in doubt, left out",
+    ]);
+    expect(mergedLines(nothing, t)).toEqual(["Nothing new in this file"]);
+  });
+
+  it("says them in Portuguese too", () => {
+    const [, portuguese] = CATALOGS;
+    const report = { ...nothing, revised: 2, earlier: 2, states: 1, notes: 2 };
+    expect(mergedLines(report, translator(portuguese))).toEqual([
+      "2 mudanças em sessões",
+      "2 totais de tempo anterior",
+      "1 estado de jogo",
+      "2 anotações",
+    ]);
   });
 });

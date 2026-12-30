@@ -62,7 +62,7 @@ export type { HostUiPort };
  *  restore points. */
 export type PanelEngine = Pick<
   Engine,
-  "state" | "setPaused" | "purge" | "exportFile" | "importText"
+  "state" | "setPaused" | "purge" | "exportFile" | "importText" | "previewText"
 > &
   BackupEngine;
 
@@ -245,7 +245,42 @@ function importText(outcome: Exclude<ImportOutcome, "no-restore-point">, t: Tran
   return lines.join(t("explanation.separator"));
 }
 
-/** Saves the history to a file and reads one back, each through the picker, from one row. */
+/** The sessions kept here that importing the file would delete for good. */
+function removedBy(engine: Pick<Engine, "previewText">, text: string): number {
+  const preview = engine.previewText(text);
+  return typeof preview === "string" ? 0 : (preview.removed ?? 0);
+}
+
+/** The import's open question: whether to bring a file that deletes sessions kept here, or to go
+ *  on without a restore point. */
+function ImportQuestion(props: {
+  talk: ReturnType<typeof useTalk>;
+  merge: (text: string, withoutRestorePoint?: boolean) => Promise<void>;
+  t: Translate;
+}) {
+  const { talk, merge, t } = props;
+  const { question } = talk;
+  if (question?.kind === "import-anyway")
+    return <NoRestorePoint t={t} onContinue={() => void merge(question.text, true)} />;
+  if (question?.kind !== "import-removing") return null;
+  return (
+    <>
+      <ShStatusLine
+        state="warning"
+        label={t("panel.import.removes", { count: question.removed })}
+      />
+      <ShButton shape="wide" variant="primary" onActivate={() => void merge(question.text)}>
+        {t("panel.import.confirm")}
+      </ShButton>
+      <ShButton shape="wide" onActivate={() => void talk.begin()}>
+        {t("panel.import.cancel")}
+      </ShButton>
+    </>
+  );
+}
+
+/** Saves the history to a file and reads one back, each through the picker, from one row. A file
+ *  that deletes sessions kept here is imported only after the user says so. */
 function HistoryFile(props: {
   engine: PanelEngine;
   files: HistoryFiles;
@@ -255,7 +290,7 @@ function HistoryFile(props: {
   const { engine, files, t } = props;
   const picker = useFileDialog(files, t);
   const talk = useTalk(engine);
-  const { question } = talk;
+  const asking = talk.question?.kind === "import-removing";
   const save = async () => {
     const turn = talk.begin();
     const file = engine.exportFile();
@@ -278,11 +313,16 @@ function HistoryFile(props: {
       merged(turn, text, result),
     );
   };
+  const read = (turn: Turn, text: string) => {
+    const removed = removedBy(engine, text);
+    if (removed === 0) return merge(text);
+    turn.ask({ kind: "import-removing", text, removed });
+  };
   const open = async () => {
     const turn = talk.begin();
     const answer = await picker.open(".json");
     if (!answer) return;
-    if (answer.ok) await merge(answer.text);
+    if (answer.ok) await read(turn, answer.text);
     else turn.tell({ ok: false, text: answer.message, row: "file" });
   };
   const outcome = talk.toldIn("file");
@@ -306,7 +346,7 @@ function HistoryFile(props: {
                 id: "open",
                 icon: <OpenFileIcon />,
                 label: t("panel.import.button"),
-                disabled: !props.ready,
+                disabled: !props.ready || asking,
                 onActivate: () => void open(),
               },
             ]}
@@ -314,9 +354,7 @@ function HistoryFile(props: {
         }
       />
       {picker.inline}
-      {question?.kind === "import-anyway" ? (
-        <NoRestorePoint t={t} onContinue={() => void merge(question.text, true)} />
-      ) : null}
+      <ImportQuestion talk={talk} merge={merge} t={t} />
       {outcome ? <ShStatusLine state={outcome.ok ? "ok" : "warning"} label={outcome.text} /> : null}
     </>
   );
@@ -412,11 +450,52 @@ export interface HistorySectionProps {
   readonly locale: string;
   /** Translates the views' keys. */
   readonly t: Translate;
+  /**
+   * Opens the list of the changes the user made to sessions; no row without it.
+   * @since 0.3.0
+   */
+  readonly openChanges?: () => void;
+  /**
+   * Opens the page that finds short sessions and deletes them together; no row without it.
+   * @since 0.3.0
+   */
+  readonly openShortSessions?: () => void;
+}
+
+type Opens = Pick<HistorySectionProps, "openChanges" | "openShortSessions" | "t">;
+
+/** The rows that open what changes sessions, each only where the edition opens it. */
+function ChangeRows({ openChanges, openShortSessions, t }: Opens) {
+  return (
+    <>
+      {openChanges ? (
+        <ShNavRow
+          label={t("stats.changes.title")}
+          description={t("stats.changes.open")}
+          onActivate={openChanges}
+        />
+      ) : null}
+      {openShortSessions ? (
+        <ShNavRow
+          label={t("stats.short.title")}
+          description={t("panel.history.short")}
+          onActivate={openShortSessions}
+        />
+      ) : null}
+    </>
+  );
+}
+
+/** The changes to sessions that stopped applying since the engine started, when there are any. */
+function LostChanges(props: { count?: number; name: string; t: Translate }) {
+  const { count, name, t } = props;
+  if (!count) return null;
+  return <ShStatusLine state="warning" label={t("panel.history.orphaned", { count, name })} />;
 }
 
 /** The history's rules first, then the capture's switch, where it is kept, its file, the full
- *  backup, the restore points and, last and apart, the deletion. Closed, the header says how long
- *  it is kept. */
+ *  backup, the pages that change sessions, the restore points and, last and apart, the deletion.
+ *  Closed, the header says how long it is kept. */
 export function HistorySection(props: HistorySectionProps) {
   const { t, locale, rules } = props;
   const engine = useStore(props.engine.state);
@@ -437,6 +516,12 @@ export function HistorySection(props: HistorySectionProps) {
           <BackupActions engine={props.engine} files={props.files} locale={locale} t={t} />
         </>
       ) : null}
+      <ChangeRows
+        openChanges={props.openChanges}
+        openShortSessions={props.openShortSessions}
+        t={t}
+      />
+      <LostChanges count={engine.orphanedRevisions} name={props.name} t={t} />
       <RestorePoints engine={props.engine} locale={locale} t={t} />
       <PurgeControl engine={props.engine} name={props.name} t={t} />
     </Section>

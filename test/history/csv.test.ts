@@ -101,11 +101,11 @@ describe("the sessions as csv", () => {
       "id,app_id,name,account,device,start,end,active_seconds,observed_seconds,idle_seconds," +
         "uncertain_seconds,source,corrected_at,interruptions,restarts,resumed,end_reason," +
         "start_uncertain,end_uncertain,sleep_uncertain,capped,clock_adjusted,battery_state," +
-        "battery_from,battery_to,battery_used,battery_used_seconds,battery_unplugged,origin",
+        "battery_from,battery_to,battery_used,battery_used_seconds,battery_unplugged,origin,play",
     );
     expect(other).toBe(
       `${THERE}/910002@4,910002,,,${THERE},2026-10-15T08:00:00.000Z,2026-10-15T09:00:00.000Z,` +
-        "3600,3600,,,observed,,,,,,,,,,,,,,,,,notebook",
+        "3600,3600,,,observed,,,,,,,,,,,,,,,,,notebook,",
     );
   });
 

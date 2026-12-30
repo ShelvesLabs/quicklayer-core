@@ -303,7 +303,7 @@ describe("overlay cards", () => {
       '[data-ql-appearance="clean"] .ql-card:not(.ql-card--current){--sh-layer-card-shadow:var(--ql-card-shadow-clean)}',
     );
     expect(clean).toContain("--ql-layer-bg:var(--ql-layer-bg-clean)");
-    expect(OVERLAY_CSS).not.toMatch(/inset/);
+    expect(OVERLAY_CSS).not.toMatch(/(?<![\w-])inset/);
   });
 
   it("draws a line at the panel's edge in the clean look alone", () => {
@@ -783,6 +783,23 @@ describe("the cards that take the focus", () => {
     expect(document.activeElement).toBe(view.container.querySelector(".ql-card[tabindex]"));
     await view.unmount();
     expect(focus.focusCards()).toBe(false);
+  });
+
+  it("take no focus from a client that lends its focus without its button codes", async () => {
+    const focus = createCardsFocus();
+    const { actions } = recordedActions();
+    const cards = <OverlayCards result={five} actions={actions} focus={focus} />;
+    for (const buttonCodes of [undefined, {}]) {
+      const view = await focusable(cards, { focus: { FocusTarget: Target, buttonCodes } });
+      expect(focus.focusCards()).toBe(false);
+      expect(view.container.querySelector(".ql-layer")?.hasAttribute("inert")).toBe(true);
+      expect(view.container.querySelector(".ql-card[tabindex]")).toBeNull();
+      await view.unmount();
+    }
+    const view = await focusable(cards, CLIENT);
+    expect(focus.focusCards()).toBe(true);
+    expect(view.container.querySelector(".ql-layer")?.hasAttribute("inert")).toBe(false);
+    await view.unmount();
   });
 
   it("offer the four things to do with the game from the options button", async () => {

@@ -54,6 +54,12 @@ export function useGamesArt(art: PageArt | undefined, appIds: readonly number[])
   return useKnownArt(art);
 }
 
+/** Draws the picture of each game listed. */
+export function useGamePictures(art: PageArt | undefined, appIds: readonly number[]) {
+  const known = useGamesArt(art, [...new Set(appIds)]);
+  return (appId: number) => <GamePicture appId={appId} art={known[appId]} memory={art} />;
+}
+
 // Without a reader the page draws empty boxes.
 const NO_ART = /* @__PURE__ */ createStore<ArtState>({ art: {} });
 

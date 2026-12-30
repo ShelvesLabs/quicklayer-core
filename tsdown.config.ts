@@ -17,6 +17,8 @@ export default defineConfig({
     "react/jsx-runtime",
     "@shelveslabs/ui",
     "@shelveslabs/ui/file-picker",
+    "@shelveslabs/ui/charts",
+    "@shelveslabs/ui/pickers",
     "@shelveslabs/ui/card-layer",
     "@deck-shelves/api",
     "@shelveslabs/data",

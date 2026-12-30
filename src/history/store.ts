@@ -3,26 +3,80 @@ import {
   buildSessions,
   type BuildReport,
   type BuilderOptions,
+  type BuildResult,
   type Session,
 } from "../sessions/sessions";
 import { isRawEvent, type CaptureSignal, type RawEvent } from "../sessions/events";
 import { DEFAULT_BUILDER_OPTIONS } from "../sessions/sessions";
 import { DAY, MINUTE } from "../shared/time";
+import { type EarlierTime, isEarlierTime, newerTotals, newestTotals, totalsOf } from "./earlier";
+import { exportId, isMarked, sessionMark } from "./ids";
 import type { ExportFile } from "./import";
-import { type Change, type Matched, type MatchScope, matchFile, matchPlan } from "./match";
-import { type ImportPlan, type PlanRefusal, type ReadPlan, readPlan } from "./plan";
-import { type ImportPreview, malformedIn, previewOf, restOfFile } from "./preview";
 import {
-  applyCorrection,
-  correctedIds,
+  type Change,
+  lastGiven,
+  type Matched,
+  type MatchScope,
+  matchFile,
+  matchPlan,
+} from "./match";
+import {
+  countNotes,
+  fitsShare,
+  type GameState,
+  heldNotes,
+  isNoteRecord,
+  newerNotes,
+  newestNotes,
+  type NoteChange,
+  type NoteRecord,
+  type NoteSubject,
+  type NotesView,
+  noteChange,
+  notesView,
+  readNotes,
+  recordOf,
+  saysAlready,
+} from "./notes";
+import { type ImportPlan, type PlanRefusal, type ReadPlan, readPlan } from "./plan";
+import { type ImportPreview, malformedIn, previewOf, restOfFile, statesIn } from "./preview";
+import {
   type FoldScope,
   fitQuota,
   foldOldest,
+  observedIn,
   type Retained,
   rawToKeep,
   unexpired,
+  readSessions,
+  without,
   withoutSpare,
 } from "./retention";
+import {
+  type Ground,
+  propose,
+  removable,
+  type RevisionOutcome,
+  type RevisionPreview,
+} from "./propose";
+import { withoutGone, withoutMasked } from "./gone";
+import { isPurgedSince, lastEnd } from "./leftover";
+import {
+  type Beside,
+  NO_REVISIONS,
+  readStored,
+  type Revisions,
+  storedRevisions,
+} from "./revision-records";
+import {
+  joinRevisions,
+  livingRevisions,
+  madeFrom,
+  madeSessions,
+  type Revision,
+  type SessionChange,
+  type Unit,
+} from "./revisions";
 import {
   dailyKey,
   DEFAULT_RETENTION,
@@ -38,7 +92,6 @@ import {
   readPrefs,
   SCHEMA_VERSION,
   withNumericAppId,
-  foldIntoDaily,
   isDailyAggregate,
   type Correction,
   type Meta,
@@ -48,7 +101,15 @@ import {
   type StoreStatus,
   type DailyAggregate,
 } from "./records";
-import { datasetOf, type HistoryKey, type KeyValue, openHistoryData } from "./storage";
+import {
+  datasetOf,
+  EARLIER_KEY,
+  type HistoryKey,
+  type KeyValue,
+  NOTES_KEY,
+  openHistoryData,
+  REVISIONS_KEY,
+} from "./storage";
 
 // Bounded local history: raw events kept only as long as recovery needs them, finished sessions
 // compacted into records and dropped after the retention.
@@ -77,6 +138,12 @@ export interface CompactReport extends BuildReport {
   readonly folded: number;
   /** Daily totals deleted to fit the quota. */
   readonly quotaDeleted: number;
+  /**
+   * Revisions dropped because their sessions are no longer in the history: a version that does
+   * not know them folded those as observed. Absent for none.
+   * @since 0.3.0
+   */
+  readonly orphaned?: number;
   /** The history's size after, in bytes. */
   readonly bytes: number;
 }
@@ -96,6 +163,33 @@ export interface MergeReport {
    * @since 0.3.0
    */
   readonly doubtful?: number;
+  /**
+   * Changes of the user's it brought: corrections and revisions the history lacked. Absent for
+   * none.
+   * @since 0.3.0
+   */
+  readonly revised?: number;
+  /**
+   * Sessions here that went out for good: the file said they were deleted elsewhere. Absent for
+   * none.
+   * @since 0.3.0
+   */
+  readonly removed?: number;
+  /**
+   * Totals with no date it added or renewed; absent for none.
+   * @since 0.3.0
+   */
+  readonly earlier?: number;
+  /**
+   * States of games it brought: given, changed or cleared later than here. Absent for none.
+   * @since 0.3.0
+   */
+  readonly states?: number;
+  /**
+   * Notes of games and of sessions it brought, which only a backup carries. Absent for none.
+   * @since 0.3.0
+   */
+  readonly notes?: number;
 }
 
 /** The history as it reads now. */
@@ -110,6 +204,42 @@ export interface HistoryView {
   readonly report: BuildReport;
   /** This device's id. */
   readonly device: string;
+  /**
+   * What the user did to the sessions; absent while nothing was. `sessions` and `daily` already
+   * count it.
+   * @since 0.3.0
+   */
+  readonly revised?: RevisedView;
+  /**
+   * Totals other sources gave with no date, the newest of each source, account and game; absent
+   * for none. Nothing else counts them.
+   * @since 0.3.0
+   */
+  readonly earlier?: readonly EarlierTime[];
+  /**
+   * The states the user gave to games and the notes written on games and sessions; absent while
+   * none was given.
+   * @since 0.3.0
+   */
+  readonly notes?: NotesView;
+}
+
+/**
+ * What the user did to the sessions, for a view to show and take back.
+ * @since 0.3.0
+ */
+export interface RevisedView {
+  /** Every revision kept, the ones taken back included, in the order they were made. */
+  readonly revisions: readonly Revision[];
+  /** The sessions the user took out, as they would read. */
+  readonly excluded: readonly Session[];
+  /** The sessions as observed, with only their time corrected. */
+  readonly observed: readonly Session[];
+  /**
+   * Marks, under `<device>/`, of sessions that are not to come back from a file: each knows its
+   * session again and says nothing of its game.
+   */
+  readonly retired: ReadonlySet<string>;
 }
 
 /** Signals a source may deliver twice; a second copy in the same run with the same wall time is
@@ -125,7 +255,14 @@ function sameEvent(a: RawEvent, signal: CaptureSignal, at: number, run: number):
 /** Corrections stay within a whole number of minutes, up to the builder's session cap. */
 export const MAX_CORRECTION_MS = DEFAULT_BUILDER_OPTIONS.maxSessionMs;
 
-const HISTORY_KEYS = Object.values(KEYS);
+const SIX_KEYS = Object.values(KEYS);
+/** The keys beside the six: a version that knows only the six leaves them as they are. */
+const BESIDE: readonly HistoryKey[] = [REVISIONS_KEY, EARLIER_KEY, NOTES_KEY];
+const HISTORY_KEYS: readonly HistoryKey[] = [...SIX_KEYS, ...BESIDE];
+
+/** A history with revisions may still say this version: it reads the same, and is written as the
+ *  current one. */
+const FORMER_REVISED_SCHEMA = 3;
 
 /** A failed call of the data library, thrown so the history's callers see it as before. */
 function settled<T>(outcome: Outcome<T>): T {
@@ -140,6 +277,11 @@ async function loadAll(data: Data): Promise<Record<string, unknown>> {
   return out;
 }
 
+/** What a reset takes of the keys beside the six. The states and the notes stay: they are of
+ *  games, and a session's note goes at the next compaction with no session to be of. */
+const droppedByReset = (data: Record<string, unknown>) =>
+  BESIDE.filter((key) => key !== NOTES_KEY && data[key] !== undefined);
+
 const hasHistory = (data: Record<string, unknown>) =>
   [KEYS.raw, KEYS.sessions, KEYS.daily].some((key) => data[key] !== undefined);
 
@@ -150,19 +292,25 @@ function statusOf(
   migrations: Migrations,
 ): StoreStatus {
   if (!meta) return hasHistory(data) ? "reset" : "ok";
-  if (meta.schema > SCHEMA_VERSION) return "read-only";
+  if (isNewer(data, meta)) return "read-only";
   return migrates(data, meta, migrations) ? "ok" : "reset";
 }
 
-const migrates = (data: Record<string, unknown>, meta: Meta, migrations: Migrations) =>
-  meta.schema === SCHEMA_VERSION || migrate(data, meta.schema, migrations) !== null;
+const isFormerRevised = (data: Record<string, unknown>, meta: Meta) =>
+  meta.schema === FORMER_REVISED_SCHEMA && readStored(data[REVISIONS_KEY]) !== null;
 
-const PURGED = [KEYS.raw, KEYS.sessions, KEYS.daily, KEYS.corrections];
+const isNewer = (data: Record<string, unknown>, meta: Meta) =>
+  meta.schema > SCHEMA_VERSION && !isFormerRevised(data, meta);
+
+const migrates = (data: Record<string, unknown>, meta: Meta, migrations: Migrations) =>
+  meta.schema >= SCHEMA_VERSION || migrate(data, meta.schema, migrations) !== null;
+
+const PURGED: readonly HistoryKey[] = [KEYS.raw, KEYS.sessions, KEYS.daily, KEYS.corrections];
 
 /** A purge's changes: the history's records go, the meta and the pause stay. */
 function purgeOf(values: Record<string, unknown>) {
   return (t: Transaction) => {
-    for (const key of PURGED) t.remove(datasetOf(key));
+    for (const key of [...PURGED, ...BESIDE]) t.remove(datasetOf(key));
     for (const key of [KEYS.meta, KEYS.prefs]) t.write(datasetOf(key), values[key]);
   };
 }
@@ -176,6 +324,21 @@ export class HistoryStore {
   private stored: Session[] = [];
   private daily: DailyAggregate[] = [];
   private corrections: Correction[] = [];
+  private revisions: Revisions = NO_REVISIONS;
+  /** Whether the revisions have their key: once written it follows them, even to none. */
+  private keyed = false;
+  /** When a mark was last given: none stands for a session that started later. */
+  private markedAt = Number.NEGATIVE_INFINITY;
+  /** The next number when a revision or a mark was last given, kept with them: a version that
+   *  goes back to a restore point of its own leaves it, and the numbers go on from there. */
+  private floor = 0;
+  private earlier: readonly EarlierTime[] = [];
+  private notes: readonly NoteRecord[] = [];
+  /** Whether the states and notes have their key, whatever it holds: once there, it follows them
+   *  even to none, and a purge takes it. */
+  private noted = false;
+  /** The keys a failed write may have reached; the next one takes them along. */
+  private owed: readonly HistoryKey[] = [];
   private prefs: Prefs = { paused: false };
   private writes: Promise<void> = Promise.resolve();
   /** Events stamped since the raw log was last written. */
@@ -208,8 +371,7 @@ export class HistoryStore {
     const data = await loadAll(place.data);
     const meta = readMeta(data[KEYS.meta], options.newDeviceId);
     if (!meta) return HistoryStore.fresh(place, policy, data, options.newDeviceId ?? newDeviceId);
-    if (meta.schema > SCHEMA_VERSION)
-      return HistoryStore.fromData(place, policy, "read-only", data, meta);
+    if (isNewer(data, meta)) return HistoryStore.fromData(place, policy, "read-only", data, meta);
     if (meta.schema < SCHEMA_VERSION)
       return HistoryStore.upgrade(place, policy, data, meta, {
         ...MIGRATIONS,
@@ -235,7 +397,9 @@ export class HistoryStore {
     const status = hasHistory(data) ? "reset" : "ok";
     const store = new HistoryStore(place.data, place.kv, policy, status, makeDevice());
     store.prefs = readPrefs(data[KEYS.prefs]);
+    store.carryNotes(data[NOTES_KEY]);
     await store.persistAll();
+    await store.dropBeside(droppedByReset(data));
     return store;
   }
 
@@ -246,8 +410,11 @@ export class HistoryStore {
     meta: Meta,
   ): Promise<HistoryStore> {
     const store = HistoryStore.fromData(place, policy, "ok", data, meta);
+    const former = meta.schema !== SCHEMA_VERSION;
+    store.meta.schema = SCHEMA_VERSION;
+    await store.dropBeside(store.leftBeside(data[REVISIONS_KEY]));
     // Ids stored as decimal text are read as numbers and written back as numbers.
-    if (store.upgradedAppIds > 0) await store.persistAll();
+    if (former || store.upgradedAppIds > 0) await store.persistAll();
     return store;
   }
 
@@ -266,8 +433,10 @@ export class HistoryStore {
       : new HistoryStore(place.data, place.kv, policy, "reset", meta.device);
     // A reset keeps the user's pause, as the reset without meta and the purge do.
     if (!migrated) store.prefs = readPrefs(data[KEYS.prefs]);
+    store.carryNotes(data[NOTES_KEY]);
     store.meta.schema = SCHEMA_VERSION;
     await store.persistAll();
+    if (!migrated) await store.dropBeside(droppedByReset(data));
     return store;
   }
 
@@ -298,9 +467,13 @@ export class HistoryStore {
       (d) => withDevice(d) as DailyAggregate,
     );
     store.corrections = read(KEYS.corrections, isCorrection);
+    store.earlier = read(EARLIER_KEY, isEarlierTime);
+    store.carryNotes(data[NOTES_KEY]);
     store.prefs = readPrefs(data[KEYS.prefs]);
-    const maxSeq = store.raw.reduce((m, e) => Math.max(m, e.seq), lastNumbered(store.stored));
-    store.meta.nextSeq = Math.max(store.meta.nextSeq, maxSeq + 1);
+    // A newer history may keep them another way.
+    if (status === "ok") store.readRevisions(data[REVISIONS_KEY]);
+    const maxSeq = store.raw.reduce((m, e) => Math.max(m, e.seq), store.lastNumber());
+    store.meta.nextSeq = Math.max(store.meta.nextSeq, maxSeq + 1, store.floor);
     return store;
   }
 
@@ -422,24 +595,143 @@ export class HistoryStore {
   /** The history at `now`. Records past the retention that no compaction has folded yet are
    *  folded here too, so a total never drops them in between. */
   view(now: number, options: Partial<BuilderOptions> = {}, tzOffsetMin = 0): HistoryView {
-    const built = buildSessions(this.raw, now, options, this.liveRun);
-    const horizon = now - this.policy.retentionDays * DAY;
-    const byId = new Map(this.corrections.map((c) => [c.sessionId, c]));
-    const all = mergeSessions(this.stored, built.sessions).map((s) =>
-      applyCorrection(s, byId.get(s.id)),
-    );
-    const past = all.filter((s) => s.end < horizon);
-    const daily =
-      past.length === 0
-        ? this.daily
-        : foldIntoDaily(this.daily, past, this.meta.device, tzOffsetMin, correctedIds(past));
+    const { retained, scope, open, report } = this.reading(now, options, tzOffsetMin);
+    const { sessions, excluded } = readSessions(retained, scope);
+    const { revisions, retired } = retained;
     return {
-      sessions: all.filter((s) => s.end >= horizon),
-      open: built.open,
-      daily: daily.filter((d) => d.end >= now - this.policy.aggregateDays * DAY),
-      report: built.report,
+      sessions,
+      open,
+      daily: retained.daily.filter((d) => d.end >= now - this.policy.aggregateDays * DAY),
+      report,
       device: this.meta.device,
+      ...(isEdited(retained) && {
+        revised: { revisions, excluded, observed: observedIn(retained), retired },
+      }),
+      ...(this.earlier.length > 0 && { earlier: this.earlier }),
+      ...(this.notes.length > 0 && { notes: this.notesOf([...sessions, ...excluded]) }),
     };
+  }
+
+  private notesOf(shown: readonly Session[]): NotesView {
+    const own = this.meta.device;
+    return notesView(
+      this.notes,
+      own,
+      new Set(shown.map((s) => exportId(s, own))),
+      madeFrom(this.revisions.revisions),
+    );
+  }
+
+  /** The records at `now`, the sessions still rebuilt from the log among them. */
+  private reading(now: number, options: Partial<BuilderOptions>, tzOffsetMin: number) {
+    const built = this.built(now, options);
+    const scope: FoldScope = { live: [], device: this.meta.device, tzOffsetMin };
+    const horizon = now - this.policy.retentionDays * DAY;
+    const all = {
+      ...this.retained(),
+      stored: this.unretired(mergeSessions(this.stored, built.sessions)),
+    };
+    const { retained } = foldOldest(all, Number.POSITIVE_INFINITY, scope, horizon);
+    return { retained, scope, open: this.unretired(built.open), report: built.report };
+  }
+
+  private readRevisions(stored: unknown): void {
+    const read = readStored(stored);
+    const { revisions, retired } = read ?? NO_REVISIONS;
+    this.revisions = { revisions, retired };
+    this.keyed = stored !== undefined;
+    this.markedAt = read?.asOf ?? unstamped(retired);
+    this.floor = read?.next ?? 0;
+  }
+
+  /** The keys beside the six that are not to stay: both when a version that knows only the six
+   *  purged the history since they were written, the revisions' when its value does not read. */
+  private leftBeside(stored: unknown): readonly HistoryKey[] {
+    const read = readStored(stored);
+    if (isPurgedSince(read?.seen, this.kept())) return BESIDE;
+    return stored !== undefined && !read ? [REVISIONS_KEY] : [];
+  }
+
+  private kept() {
+    return { raw: this.raw, stored: this.stored, daily: this.daily };
+  }
+
+  /** Takes keys beside the six out of the storage with what they hold; the next number stays. */
+  private async dropBeside(keys: readonly HistoryKey[]): Promise<void> {
+    if (keys.length === 0) return;
+    this.revisions = NO_REVISIONS;
+    this.keyed = false;
+    this.markedAt = Number.NEGATIVE_INFINITY;
+    if (keys.includes(EARLIER_KEY)) this.earlier = [];
+    if (keys.includes(NOTES_KEY)) [this.notes, this.noted] = [[], false];
+    const meta = { ...this.meta };
+    await this.enqueue(async () => {
+      for (const key of keys) this.committed.delete(key);
+      const gone = (t: Transaction) => {
+        for (const key of keys) t.remove(datasetOf(key));
+        t.write(datasetOf(KEYS.meta), meta);
+      };
+      settled(await this.data.transaction(gone));
+    });
+  }
+
+  /** The sessions without the ones that are not to come back. */
+  private unretired(sessions: Session[]): Session[] {
+    if (this.revisions.retired.size === 0) return sessions;
+    return sessions.filter((s) => !this.isRetired(s));
+  }
+
+  /** The sessions the log makes. */
+  private built(now: number, options: Partial<BuilderOptions>, raw = this.raw): BuildResult {
+    return withoutMasked(buildSessions(raw, now, options, this.liveRun));
+  }
+
+  /** Takes out of the log what tells of sessions that are not to come back. */
+  private letGo(now: number, options: Partial<BuilderOptions>): void {
+    if (this.revisions.retired.size === 0) return;
+    const build = (raw: readonly RawEvent[]) =>
+      buildSessions(raw, now, { ...options, minSessionMs: 1 }, this.liveRun);
+    const isGone = (s: Session) => this.isRetired(s);
+    const gone = new Set(
+      build(this.raw)
+        .sessions.filter(isGone)
+        .map((s) => s.id),
+    );
+    const recorded = new Set(this.stored.map((s) => s.id));
+    this.raw = [...withoutGone(this.raw, { gone, recorded, build })];
+  }
+
+  /** A mark stands for a session that started by the time marks were last given: a later one
+   *  under the same number is another session. */
+  private isRetired(s: Session): boolean {
+    return s.start <= this.markedAt && isMarked(s, this.revisions.retired, this.meta.device);
+  }
+
+  /** Takes out the marks whose number a later session has. A version that went back to a restore
+   *  point gave the number again, and it names that session now. */
+  private freeMarks(sessions: readonly Session[]): void {
+    const { revisions, retired } = this.revisions;
+    const later = sessions.filter((s) => s.start > this.markedAt);
+    const again = new Set(later.map((s) => sessionMark(s, this.meta.device)));
+    const left = [...retired].filter((mark) => !again.has(mark));
+    if (left.length < retired.size) this.revisions = { revisions, retired: new Set(left) };
+  }
+
+  /** Says when marks were given, when there are more than `before`. */
+  private dateMarks(before: number, now: number): void {
+    if (this.revisions.retired.size === before) return;
+    this.markedAt = Math.max(this.markedAt, now);
+    this.floor = this.meta.nextSeq;
+  }
+
+  /** The highest number in the ids this device gave. */
+  private lastNumber(): number {
+    const own = `${this.meta.device}/r`;
+    const made = [...this.revisions.revisions, ...this.notes].filter((r) => r.id.startsWith(own));
+    return made.reduce(
+      (last, r) => Math.max(last, Number(r.id.slice(own.length))),
+      lastNumbered(this.stored),
+    );
   }
 
   /** Sets a closed session's active time; false for an open or unknown session or a bad time. */
@@ -452,13 +744,233 @@ export class HistoryStore {
     const valid =
       Number.isInteger(activeMs / MINUTE) && activeMs >= MINUTE && activeMs <= MAX_CORRECTION_MS;
     if (!valid || !this.writable) return false;
-    if (!this.view(now, options).sessions.some((s) => s.id === sessionId)) return false;
+    const session = this.view(now, options).sessions.find((s) => s.id === sessionId);
+    if (!session) return false;
+    if (session.revised) return this.correctRevised(sessionId, activeMs, now, options);
     this.corrections = [
       ...this.corrections.filter((c) => c.sessionId !== sessionId),
       { sessionId, activeMs, at: now },
     ];
     await this.persist([KEYS.corrections]);
     return true;
+  }
+
+  /** A session with revisions gets one more: corrections are for sessions as observed. */
+  private async correctRevised(
+    session: string,
+    activeMs: number,
+    now: number,
+    options: Partial<BuilderOptions>,
+  ): Promise<boolean> {
+    return (await this.revise({ kind: "times", session, activeMs }, now, options)).ok;
+  }
+
+  /** Takes a session's correction back; false when it has none. */
+  async uncorrect(sessionId: string): Promise<boolean> {
+    const corrections = this.corrections.filter((c) => c.sessionId !== sessionId);
+    if (!this.writable || corrections.length === this.corrections.length) return false;
+    this.corrections = corrections;
+    await this.persist([KEYS.corrections]);
+    return true;
+  }
+
+  /**
+   * Makes a revision of closed sessions, or says why not. What was observed stays as it was, and
+   * the write is whole or nothing.
+   */
+  async revise(
+    change: SessionChange,
+    now: number,
+    options: Partial<BuilderOptions> = {},
+    tzOffsetMin = 0,
+  ): Promise<RevisionOutcome> {
+    const proposal = this.proposed(change, now, options, tzOffsetMin);
+    if (typeof proposal === "string") return { ok: false, reason: proposal };
+    const { revision, crosses } = proposal;
+    await this.orAsBefore(() => {
+      this.meta.nextSeq += 1;
+      this.floor = this.meta.nextSeq;
+      const revisions = joinRevisions(this.revisions.revisions, [revision]);
+      this.revisions = { ...this.revisions, revisions };
+      return this.persist([REVISIONS_KEY, KEYS.meta]);
+    });
+    return { ok: true, revision: revision.id, crosses };
+  }
+
+  /** What `revise` would answer, changing nothing. */
+  previewRevision(
+    change: SessionChange,
+    now: number,
+    options: Partial<BuilderOptions> = {},
+    tzOffsetMin = 0,
+  ): RevisionPreview {
+    const proposal = this.proposed(change, now, options, tzOffsetMin);
+    if (typeof proposal === "string") return { ok: false, reason: proposal };
+    return { ok: true, crosses: proposal.crosses };
+  }
+
+  private proposed(
+    change: SessionChange,
+    now: number,
+    options: Partial<BuilderOptions>,
+    tzOffsetMin: number,
+  ) {
+    if (!this.writable) return "read-only";
+    return propose(change, this.ground(now, options, tzOffsetMin));
+  }
+
+  /**
+   * Deletes sessions for good, excluded or not: only their marks stay, which name no game, so
+   * that no file brings them back. False when one is unknown, still going on or only a part of what
+   * was observed.
+   */
+  async removeForGood(
+    sessionIds: readonly string[],
+    now: number,
+    options: Partial<BuilderOptions> = {},
+    tzOffsetMin = 0,
+  ): Promise<boolean> {
+    const units = this.removable(sessionIds, now, options, tzOffsetMin);
+    if (!units) return false;
+    await this.orAsBefore(() => {
+      this.settle(now, options, tzOffsetMin);
+      const built = this.built(now, options);
+      const scope = { live: built.sessions, device: this.meta.device, tzOffsetMin };
+      const marks = this.revisions.retired.size;
+      this.keep(without(this.retained(), units, scope));
+      this.dateMarks(marks, now);
+      this.letGo(now, options);
+      this.dropLostNotes(built);
+      return this.persistRecords();
+    });
+    return true;
+  }
+
+  /** Whether `removeForGood` would delete them. */
+  canRemove(
+    sessionIds: readonly string[],
+    now: number,
+    options: Partial<BuilderOptions> = {},
+    tzOffsetMin = 0,
+  ): boolean {
+    return this.removable(sessionIds, now, options, tzOffsetMin) !== null;
+  }
+
+  private removable(
+    sessionIds: readonly string[],
+    now: number,
+    options: Partial<BuilderOptions>,
+    tzOffsetMin: number,
+  ): Unit[] | null {
+    return this.writable ? removable(sessionIds, this.ground(now, options, tzOffsetMin)) : null;
+  }
+
+  /** What a change is read against: the sessions still rebuilt from the log among the others. */
+  private ground(now: number, options: Partial<BuilderOptions>, tzOffsetMin: number): Ground {
+    const { retained, scope, open } = this.reading(now, options, tzOffsetMin);
+    return {
+      retained,
+      scope,
+      open,
+      now,
+      horizon: now - this.policy.retentionDays * DAY,
+      options: { ...DEFAULT_BUILDER_OPTIONS, ...options },
+      number: this.meta.nextSeq,
+    };
+  }
+
+  /**
+   * Gives a game one of the states, or none with null, for an account or for none. False when the
+   * history is read-only, the game or the account is not one, or there is no room for it.
+   * @since 0.3.0
+   */
+  setGameState(
+    appId: number,
+    state: GameState | null,
+    account: string | undefined,
+    now: number,
+  ): Promise<boolean> {
+    return this.keepNote(
+      { kind: "state", appId, ...(account !== undefined && { account }), state },
+      now,
+    );
+  }
+
+  /**
+   * Writes the note of a game or of a closed session, an empty text removing it. False when the
+   * history is read-only, the text is longer than `MAX_NOTE_LENGTH`, the game or the account is
+   * not one, the history has no such session, or there is no room for it.
+   * @since 0.3.0
+   */
+  async setNote(
+    of: NoteSubject,
+    text: string,
+    now: number,
+    options: Partial<BuilderOptions> = {},
+    tzOffsetMin = 0,
+  ): Promise<boolean> {
+    const change = noteChange(of, text.trim(), this.meta.device);
+    if (change.kind === "session-note" && !this.shows(change.session, now, options, tzOffsetMin))
+      return false;
+    return this.keepNote(change, now);
+  }
+
+  /** Whether a closed session is in the history, among the ones that read or the ones taken out. */
+  private shows(
+    id: string,
+    now: number,
+    options: Partial<BuilderOptions>,
+    tzOffsetMin: number,
+  ): boolean {
+    const { sessions, revised } = this.view(now, options, tzOffsetMin);
+    const own = this.meta.device;
+    return [...sessions, ...(revised?.excluded ?? [])].some((s) => exportId(s, own) === id);
+  }
+
+  /** Keeps a state or a note as a record of its own; what already holds is not written again. */
+  private async keepNote(change: NoteChange, now: number): Promise<boolean> {
+    const record = recordOf(change, this.notes, `${this.meta.device}/r${this.meta.nextSeq}`, now);
+    if (!this.writable || !isNoteRecord(record)) return false;
+    if (saysAlready(this.notes, change, madeFrom(this.revisions.revisions))) return true;
+    const next = newestNotes([...this.notes, record]);
+    if (!fitsShare(next, this.notes, this.policy.quotaBytes)) return false;
+    await this.orAsBefore(() => {
+      this.meta.nextSeq += 1;
+      this.hold(next);
+      // The revisions' key goes along: it says what the history held when this was written.
+      return this.persist([NOTES_KEY, REVISIONS_KEY, KEYS.meta]);
+    });
+    return true;
+  }
+
+  /** The states and notes held from now on; their key is written from the first one on. */
+  private hold(records: readonly NoteRecord[]): void {
+    this.notes = records;
+    this.noted ||= records.length > 0;
+  }
+
+  /** The states and notes as stored. A history that starts over keeps them: they follow no
+   *  schema, and the next number stays past theirs. */
+  private carryNotes(stored: unknown): void {
+    this.notes = readNotes(stored);
+    this.noted = stored !== undefined;
+    this.meta.nextSeq = Math.max(this.meta.nextSeq, this.lastNumber() + 1);
+  }
+
+  /** The full ids the history names sessions by: the ones kept, the ones the log still builds
+   *  and the ones its revisions made. */
+  private namedSessions({ sessions, open }: BuildResult): Set<string> {
+    const own = this.meta.device;
+    const held = this.unretired([...this.stored, ...sessions, ...open]);
+    return new Set([
+      ...held.map((s) => exportId(s, own)),
+      ...madeSessions(this.revisions.revisions),
+    ]);
+  }
+
+  /** A session's note goes with it: folded into a day or deleted, it has no name left. */
+  private dropLostNotes(built: BuildResult): void {
+    if (this.notes.length > 0) this.notes = heldNotes(this.notes, this.namedSessions(built));
   }
 
   /**
@@ -474,9 +986,12 @@ export class HistoryStore {
   ): Promise<MergeReport | null> {
     if (!this.writable) return null;
     return this.orAsBefore(() => {
+      // A file may know of numbers this device gave and no longer has.
+      this.meta.nextSeq = Math.max(this.meta.nextSeq, lastGiven(file, this.meta.device) + 1);
       this.settle(now, options, tzOffsetMin);
       const matched = this.matchedFile(file, now, options, tzOffsetMin);
-      return this.take(matched, file.malformed, now, options, tzOffsetMin);
+      const beside = { malformed: file.malformed, earlier: file.earlier, notes: file.notes };
+      return this.take(matched, beside, now, options, tzOffsetMin);
     });
   }
 
@@ -487,7 +1002,8 @@ export class HistoryStore {
     options: Partial<BuilderOptions> = {},
     tzOffsetMin = 0,
   ): ImportPreview {
-    return previewOf(this.matchedFile(file, now, options, tzOffsetMin), restOfFile(file));
+    const preview = previewOf(this.matchedFile(file, now, options, tzOffsetMin), restOfFile(file));
+    return { ...preview, ...statesIn(file, this.notes) };
   }
 
   /** What `mergePlan` would do, changing nothing; or why the plan is not used. */
@@ -514,8 +1030,11 @@ export class HistoryStore {
     if (!this.writable) return null;
     const found = this.matchedPlan(plan, now, options, tzOffsetMin);
     if (typeof found === "string") return found;
-    const malformed = malformedIn(found.read.leftOut);
-    return this.orAsBefore(() => this.take(found.matched, malformed, now, options, tzOffsetMin));
+    const beside = {
+      malformed: malformedIn(found.read.leftOut),
+      earlier: totalsOf(found.read.totals, plan, now, this.earlier),
+    };
+    return this.orAsBefore(() => this.take(found.matched, beside, now, options, tzOffsetMin));
   }
 
   private matchedFile(
@@ -552,16 +1071,21 @@ export class HistoryStore {
    *  recorded meanwhile. */
   private async orAsBefore<T>(run: () => Promise<T>): Promise<T> {
     const [raw, retained, status] = [this.raw, this.retained(), this.statusValue];
-    const { nextSeq: next, schema, overflow } = this.meta;
+    const [earlier, notes, noted] = [this.earlier, this.notes, this.noted];
+    const { nextSeq: next, overflow } = this.meta;
     try {
       return await run();
     } catch (error) {
+      const tried = this.moreKeys();
       this.raw = [...raw, ...this.raw.filter((e) => e.seq >= next && !raw.includes(e))];
       this.keep(retained);
+      this.earlier = earlier;
+      [this.notes, this.noted] = [notes, noted];
       this.statusValue = status;
-      Object.assign(this.meta, { schema, overflow });
+      this.meta.overflow = overflow;
       // The write may have reached the storage in part: the next one leaves nothing out.
       this.committed.clear();
+      this.owed = [...SIX_KEYS, ...tried, ...this.moreKeys()];
       void this.persistAll().catch(() => undefined);
       throw error;
     }
@@ -569,14 +1093,20 @@ export class HistoryStore {
 
   /** Makes a matched import's change and writes it, with the compaction that follows, at once. */
   private async take(
-    { change, added, doubtful, displaced, unsure }: Matched,
-    malformed: number,
+    { change, added, doubtful, displaced, unsure, revised, removed }: Matched,
+    { malformed, earlier = [], notes = [] }: Pick<ExportFile, "malformed" | "earlier" | "notes">,
     now: number,
     options: Partial<BuilderOptions>,
     tzOffsetMin: number,
   ): Promise<MergeReport> {
+    const marks = this.revisions.retired.size;
     this.keep(this.changed(change, now));
-    this.meta.nextSeq = Math.max(this.meta.nextSeq, lastNumbered(this.stored) + 1);
+    this.dateMarks(marks, now);
+    const totals = newerTotals(earlier, this.earlier);
+    this.earlier = newestTotals([...this.earlier, ...totals]);
+    const came = this.takeNotes(notes, now, options);
+    this.meta.nextSeq = Math.max(this.meta.nextSeq, this.lastNumber() + 1);
+    if (isEdited(change.brought)) this.floor = this.meta.nextSeq;
     await this.compact(now, options, tzOffsetMin);
     const inDoubt = doubtful.sessions.length + doubtful.daily.length + displaced + unsure;
     return {
@@ -584,7 +1114,28 @@ export class HistoryStore {
       daily: added.daily.length,
       malformed,
       ...(inDoubt > 0 && { doubtful: inDoubt }),
+      ...(revised > 0 && { revised }),
+      ...(removed > 0 && { removed }),
+      ...(totals.length > 0 && { earlier: totals.length }),
+      ...countNotes(came),
     };
+  }
+
+  /** Joins the states and notes a file or a backup brings, the newest of each subject holding,
+   *  and gives the ones that came. Those of sessions the history does not have stay out, and
+   *  all of them when together they pass their room. */
+  private takeNotes(
+    brought: readonly NoteRecord[],
+    now: number,
+    options: Partial<BuilderOptions>,
+  ): NoteRecord[] {
+    if (brought.length === 0) return [];
+    const named = this.namedSessions(this.built(now, options));
+    const newer = newerNotes(heldNotes(brought, named), this.notes);
+    const joined = newestNotes([...this.notes, ...newer]);
+    if (!fitsShare(joined, this.notes, this.policy.quotaBytes)) return [];
+    this.hold(joined);
+    return newer;
   }
 
   /** Whether the history holds this change too, folded as the retention asks: an import never
@@ -592,9 +1143,9 @@ export class HistoryStore {
   private fits(change: Change, now: number, tzOffsetMin: number): boolean {
     if (change.sessions.length + change.daily.length === 0) return true;
     const joined = this.changed(change, now);
-    const scope = { rebuilt: new Set<string>(), device: this.meta.device, tzOffsetMin };
+    const scope = { live: [], device: this.meta.device, tzOffsetMin };
     const horizon = now - this.policy.retentionDays * DAY;
-    const { retained } = foldOldest(joined, joined.stored.length, scope, horizon);
+    const { retained } = foldOldest(joined, Number.POSITIVE_INFINITY, scope, horizon);
     return (
       retained.stored.length <= this.policy.maxSessions &&
       this.bytesOf(retained) <= this.policy.quotaBytes
@@ -602,7 +1153,7 @@ export class HistoryStore {
   }
 
   /** The records after an import's change, the time the user set on its sessions included. */
-  private changed({ sessions, daily, dropped, aside }: Change, now: number): Retained {
+  private changed({ sessions, daily, dropped, aside, brought }: Change, now: number): Retained {
     const own = this.meta.device;
     const taken = sessions.map((s) => ({ ...s, session: backHome(s.session, own) }));
     const corrections = taken.flatMap(({ session, correctedMs, correctedAt = now }) =>
@@ -612,15 +1163,18 @@ export class HistoryStore {
     );
     const staying = this.daily.filter((d) => !dropped.has(dailyKey(d)));
     const days = new Map([...staying, ...daily].map((d) => [dailyKey(d), d]));
+    const goes = (s: Session) => aside.has(s.id) || isMarked(s, brought.retired, own);
     return {
+      revisions: joinRevisions(this.revisions.revisions, brought.revisions),
+      retired: new Set([...this.revisions.retired, ...brought.retired]),
       stored: mergeSessions(
-        this.stored.filter((s) => !aside.has(s.id)),
+        this.stored.filter((s) => !goes(s)),
         taken.map((s) => s.session),
       ),
       daily: [...days.values()].sort(
         (a, b) => a.start - b.start || dailyKey(a).localeCompare(dailyKey(b)),
       ),
-      corrections: latest([...this.corrections, ...corrections]),
+      corrections: latest([...this.corrections, ...corrections, ...brought.corrections]),
     };
   }
 
@@ -631,7 +1185,7 @@ export class HistoryStore {
     tzOffsetMin = 0,
   ): Promise<CompactReport> {
     const report = this.settle(now, options, tzOffsetMin);
-    if (this.writable) await this.persist([KEYS.raw, KEYS.sessions, KEYS.daily, KEYS.corrections]);
+    if (this.writable) await this.persistRecords();
     return report;
   }
 
@@ -641,25 +1195,33 @@ export class HistoryStore {
     options: Partial<BuilderOptions>,
     tzOffsetMin: number,
   ): CompactReport {
-    const built = buildSessions(this.raw, now, options, this.liveRun);
+    const built = this.built(now, options);
+    this.freeMarks([...this.stored, ...built.sessions, ...built.open]);
+    const marks = this.revisions.retired.size;
     const cutoff = now - this.policy.rawKeepMs;
-    const final = built.sessions.filter((s) => s.end < cutoff);
+    const ended = built.sessions.filter((s) => s.end < cutoff);
+    const final = this.unretired(ended);
     const rawBefore = this.raw.length;
     this.raw = rawToKeep(this.raw, {
       built,
       cutoff,
-      finalIds: new Set(final.map((s) => s.id)),
+      // One that is not to come back needs its events no longer either.
+      finalIds: new Set(ended.map((s) => s.id)),
       nextSeq: this.meta.nextSeq,
     });
-    this.stored = mergeSessions(this.stored, final);
-    const live = buildSessions(this.raw, now, options, this.liveRun);
+    // One that is not to come back is here again only through a version that does not know it.
+    this.stored = this.unretired(mergeSessions(this.stored, final));
+    this.letGo(now, options);
+    const live = this.built(now, options);
+    const orphaned = this.dropOrphans(live.sessions);
     const scope: FoldScope = {
-      rebuilt: new Set(live.sessions.map((s) => s.id)),
+      live: this.unretired(live.sessions),
       device: this.meta.device,
       tzOffsetMin,
     };
     // Past the retention the detail goes and the daily totals stay.
-    const retired = this.fold(this.stored.length, scope, now - this.policy.retentionDays * DAY);
+    const horizon = now - this.policy.retentionDays * DAY;
+    const retired = this.fold(Number.POSITIVE_INFINITY, scope, horizon);
     const capped = this.fold(this.stored.length - this.policy.maxSessions, scope);
     const dailyBefore = this.daily.length;
     this.daily = unexpired(this.daily, now, this.policy.aggregateDays);
@@ -672,8 +1234,10 @@ export class HistoryStore {
       scope,
     );
     this.keep(quota.retained);
+    this.dateMarks(marks, now);
     const known = new Set([...this.stored, ...live.sessions].map((s) => s.id));
     this.corrections = this.corrections.filter((c) => known.has(c.sessionId));
+    this.dropLostNotes(live);
     return {
       ...built.report,
       finalized: final.length,
@@ -681,8 +1245,21 @@ export class HistoryStore {
       rawDropped: rawBefore - this.raw.length,
       folded: retired + capped + quota.folded,
       quotaDeleted: quota.deleted,
+      ...(orphaned > 0 && { orphaned }),
       bytes: this.bytes(),
     };
+  }
+
+  /** Drops the revisions with no session left to act on, and counts them. Folding takes its own
+   *  along, so these are of sessions a version that does not know them folded or deleted. */
+  private dropOrphans(live: readonly Session[]): number {
+    const { revisions, retired } = this.revisions;
+    if (revisions.length === 0) return 0;
+    const own = this.meta.device;
+    const here = [...this.stored, ...live].map((s) => exportId(s, own));
+    const living = livingRevisions(revisions, here, retired);
+    this.revisions = { revisions: living, retired };
+    return revisions.length - living.length;
   }
 
   private fold(count: number, scope: FoldScope, before?: number): number {
@@ -692,13 +1269,15 @@ export class HistoryStore {
   }
 
   private retained(): Retained {
-    return { stored: this.stored, daily: this.daily, corrections: this.corrections };
+    const { stored, daily, corrections, revisions } = this;
+    return { stored, daily, corrections, ...revisions };
   }
 
   private keep(retained: Retained): void {
     this.stored = retained.stored;
     this.daily = retained.daily;
     this.corrections = retained.corrections;
+    this.revisions = { revisions: retained.revisions, retired: retained.retired };
   }
 
   /** The size of what the history keeps, in bytes. */
@@ -714,6 +1293,9 @@ export class HistoryStore {
       retained.daily,
       retained.corrections,
       this.prefs,
+      ...(isEdited(retained) ? [storedRevisions(retained)] : []),
+      ...(this.earlier.length > 0 ? [this.earlier] : []),
+      ...(this.notes.length > 0 ? [this.notes] : []),
     ]);
     return typeof TextEncoder === "function" ? new TextEncoder().encode(text).length : text.length;
   }
@@ -730,7 +1312,10 @@ export class HistoryStore {
     await this.persist([KEYS.prefs]);
   }
 
-  /** Deletes every event, session and correction. Keeps the pause choice, the run counter and the device id. */
+  /**
+   * Deletes every event, session, correction and revision, the earlier time, the states and the
+   * notes, read or not. Keeps the pause choice, the run counter, the next number and the device id.
+   */
   purge(): Promise<void> {
     return this.orAsBefore(async () => {
       this.raw = [];
@@ -738,6 +1323,12 @@ export class HistoryStore {
       this.stored = [];
       this.daily = [];
       this.corrections = [];
+      this.revisions = NO_REVISIONS;
+      this.keyed = false;
+      this.markedAt = Number.NEGATIVE_INFINITY;
+      this.earlier = [];
+      [this.notes, this.noted] = [[], false];
+      this.owed = [];
       this.meta.overflow = 0;
       this.statusValue = "ok";
       this.meta.schema = SCHEMA_VERSION;
@@ -757,7 +1348,37 @@ export class HistoryStore {
   }
 
   private persistAll(): Promise<void> {
-    return this.persist(Object.values(KEYS));
+    return this.persist([...SIX_KEYS, ...this.moreKeys()]);
+  }
+
+  /** The keys only some histories have. The revisions' key goes with the earlier time, the states
+   *  and the notes too: it says what the history held when they were written. */
+  private moreKeys(): HistoryKey[] {
+    const totals = this.earlier.length > 0;
+    const beside = totals || this.noted;
+    return [
+      ...(beside || this.hasRevisions() ? [REVISIONS_KEY] : []),
+      ...(totals ? [EARLIER_KEY] : []),
+      ...(this.noted ? [NOTES_KEY] : []),
+    ] as HistoryKey[];
+  }
+
+  private hasRevisions(): boolean {
+    return this.keyed || isEdited(this.revisions);
+  }
+
+  /** The records after a compaction, in one commit; with revisions, the next number too. */
+  private persistRecords(): Promise<void> {
+    const keys: HistoryKey[] = [KEYS.raw, KEYS.sessions, KEYS.daily, KEYS.corrections];
+    const more = this.moreKeys();
+    return this.persist(
+      more.includes(REVISIONS_KEY) ? [...keys, ...more, KEYS.meta] : [...keys, ...more],
+    );
+  }
+
+  private beside(): Beside {
+    const asOf = Number.isFinite(this.markedAt) ? this.markedAt : undefined;
+    return { seen: lastEnd(this.kept()), asOf, next: this.floor > 0 ? this.floor : undefined };
   }
 
   private snapshot(): Record<string, unknown> {
@@ -768,13 +1389,18 @@ export class HistoryStore {
       daily: [...this.daily],
       corrections: [...this.corrections],
       prefs: { ...this.prefs },
+      [REVISIONS_KEY]: storedRevisions(this.revisions, this.beside()),
+      [EARLIER_KEY]: this.earlier,
+      [NOTES_KEY]: this.notes,
     };
   }
 
   /** Two keys or fewer are written one by one; more, as one commit, whole or not at all. */
-  private persist(keys: readonly HistoryKey[]): Promise<void> {
+  private persist(asked: readonly HistoryKey[]): Promise<void> {
     if (!this.writable) return this.writes;
+    const keys = [...new Set([...asked, ...this.owed])];
     if (keys.includes(KEYS.raw)) this.unsaved = false;
+    if (keys.includes(REVISIONS_KEY)) this.keyed = true;
     const values = this.snapshot();
     if (keys.length > 2) return this.enqueue(() => this.commit(keys, values));
     return this.enqueue(async () => {
@@ -797,6 +1423,7 @@ export class HistoryStore {
     });
     settled(outcome);
     for (const [key, text] of changed) this.committed.set(key, text);
+    if (this.owed.every((key) => keys.includes(key))) this.owed = [];
   }
 
   /** Writes run one after another, in call order; a failed write never blocks the next one. */
@@ -831,6 +1458,12 @@ function latest(corrections: readonly Correction[]): Correction[] {
       byId.set(each.sessionId, each);
   return [...byId.values()];
 }
+
+const isEdited = ({ revisions, retired }: Revisions) => revisions.length + retired.size > 0;
+
+/** Marks kept with no word of when they were given stand for whatever session has their number. */
+const unstamped = (retired: ReadonlySet<string>) =>
+  retired.size > 0 ? Number.POSITIVE_INFINITY : Number.NEGATIVE_INFINITY;
 
 interface Place {
   readonly data: Data;

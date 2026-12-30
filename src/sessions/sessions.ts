@@ -125,12 +125,20 @@ export interface Session {
     readonly at: number;
     readonly uncertainMs?: number;
   };
+  /**
+   * The revisions that made it what it is, oldest first; absent for a session as observed.
+   * @since 0.3.0
+   */
+  readonly revised?: readonly string[];
   /** The number of its first event. */
   readonly firstSeq: number;
   /** The number of its last event. */
   readonly lastSeq: number;
   /** First event this session depends on (earlier than `firstSeq` when it continues a session split by a sleep). */
   readonly originSeq: number;
+  /** The number of the start of the play it is a part of, where `originSeq` does not tell it.
+   *  Two games a sleep split wake with sessions of one number, and this tells them apart. */
+  readonly play?: number;
 }
 
 /** What building the sessions found. */
@@ -230,7 +238,9 @@ class Builder {
     this.expireOrphans(Number.POSITIVE_INFINITY);
     const end = Math.max(now, this.lastAlive);
     this.accrueAll(end);
-    const open = [...this.open.values()].map((d) => ({ ...d, end, endReason: "open" as const }));
+    const open = [...this.open.values()]
+      .sort((a, b) => numberOf(a) - numberOf(b))
+      .map((d) => ({ ...d, end, endReason: "open" as const }));
     return { closed: this.closed, open };
   }
 
@@ -360,6 +370,7 @@ class Builder {
       return;
     }
     const draft = newDraft(appId, name, seq, t, e.snapshot === true, this.account);
+    draft.play = e.play;
     this.open.set(appId, this.dated(draft, t));
   }
 
@@ -438,6 +449,7 @@ class Builder {
     const next = newDraft(appId, d.name, seq, t, false, d.account);
     next.resumed = true;
     next.originSeq = d.originSeq;
+    next.play = d.play;
     this.open.set(appId, this.dated(next, t));
   }
 
@@ -545,6 +557,9 @@ function offPower(
   return { used: samples.used, usedMs: samples.usedMs, ...unplugged };
 }
 
+/** The number of the start of a play, wherever the log has it now: open games keep that order. */
+const numberOf = (d: Draft) => d.play ?? d.originSeq;
+
 function newDraft(
   appId: number,
   name: string | undefined,
@@ -597,6 +612,7 @@ function freeze(d: Draft, maxSessionMs: number): Session {
     ...(battery ? { battery } : {}),
   };
   if (session.name === undefined) delete session.name;
+  if (session.play === undefined) delete session.play;
   if (session.account === undefined) delete session.account;
   return session;
 }

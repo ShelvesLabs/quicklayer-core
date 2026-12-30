@@ -22,6 +22,8 @@ export type CaptureSignal =
       readonly appId: number;
       readonly name?: string;
       readonly snapshot?: boolean;
+      /** The number of the play it goes on with, for one written again later than it was told. */
+      readonly play?: number;
     }
   /** `uncertain`: the source could not tell for sure when the app stopped. */
   | { readonly kind: "app.stop"; readonly appId: number; readonly uncertain?: boolean }
@@ -92,7 +94,7 @@ const validBattery = (o: Payload) =>
 
 /** The payload check of each kind that carries one. */
 const PAYLOADS: Readonly<Partial<Record<SignalKind, (o: Payload) => boolean>>> = {
-  "app.start": validApp,
+  "app.start": (o) => validApp(o) && (o.play === undefined || isNum(o.play)),
   "app.stop": validStop,
   focus: (o) => FOCUS.has(o.state as string),
   idle: (o) => IDLE.has(o.state as string),

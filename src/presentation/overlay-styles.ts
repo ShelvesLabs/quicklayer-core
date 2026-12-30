@@ -94,6 +94,8 @@ ${IN} .sh-layer-card__media>.ql-icon--header{width:calc(var(--sh-layer-media) * 
 ${IN} .ql-slot[data-sh-arrange="list"]{--sh-layer-featured-bg:var(--ql-lead-bg-list)}
 ${IN} .ql-slot[data-sh-arrange="grid"] .sh-layer-card__text{align-self:stretch}
 ${IN} .ql-slot[data-sh-arrange="grid"] :is(.sh-layer-card__name,.sh-layer-card__detail){display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal;overflow-wrap:anywhere}
+${IN} .sh-section.ql-play-head{padding-block-start:calc(2 * var(--sh-layer-panel-inset))}
+${IN} .sh-section.ql-play-head>.sh-section__header{padding-block-start:0}
 ${IN} .ql-play-banner{display:block;width:calc(100% - 2 * var(--ql-pad-x));margin:0 var(--ql-pad-x);aspect-ratio:var(--ql-play-banner-ratio);border-radius:var(--ql-icon-radius);object-fit:cover}
 ${IN} .ql-play-banner[hidden]{display:none}
 ${IN} .ql-play-totals>.sh-row:first-child{scroll-margin-top:var(--ql-play-head)}
