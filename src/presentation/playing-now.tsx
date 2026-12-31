@@ -1,7 +1,7 @@
 // The running game at a glance, a wide card at the panel's top: its art, how long it has run, its
 // time this week and in the client's library, its place among the week's sessions, its usual
 // length and the battery it used, each only when the history and the readings can tell it.
-import { ShMediaCard } from "@shelveslabs/ui";
+import { ShMediaCard, ShSkeleton } from "@shelveslabs/ui";
 import type { BatteryReading, CurrentSession, Engine, Translate as TranslateOf } from "../index";
 import { formatDuration, MINUTE } from "../index";
 import type { GameArt } from "./art";
@@ -9,8 +9,8 @@ import { batteryUsedText } from "./battery";
 import type { PresentationKey } from "./catalogs";
 import { type PageArt, useGamesArt } from "./game-art";
 import { type ClientPlaytime, useClientMinutes } from "./game-detail";
-import { useStore } from "./hooks";
-import { type GameNames, gameName } from "./names";
+import { useNames, useStore } from "./hooks";
+import { type GameNames, gameName, nameReading } from "./names";
 import { IN, tokens } from "./theme";
 
 type Translate = TranslateOf<PresentationKey>;
@@ -128,12 +128,15 @@ function PlayingCard(props: PlayingNowProps & { facts: PlayingNowFacts }) {
   const { facts, t } = props;
   const { appId } = facts.current;
   const library = useClientMinutes(appId, props.clientPlaytime);
+  const names = useNames(props.names);
+  const reading = nameReading(facts.current, names);
   return (
     <div className="ql-playing">
       <style>{PLAYING_CSS}</style>
       <ShMediaCard
         size="featured"
-        title={gameName(facts.current, t, props.names)}
+        title={reading ? <ShSkeleton lines={1} /> : gameName(facts.current, t, names)}
+        label={reading ? t("overlay.card.reading-name") : undefined}
         art={useCardArt(props.art, appId)}
         fill="var(--ql-playing-fill)"
         caption={runningText(facts.current, t)}

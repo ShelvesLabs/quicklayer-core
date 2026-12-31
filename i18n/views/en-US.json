@@ -2,6 +2,7 @@
   "overlay.card.current": "Current session",
   "overlay.card.recent": "Recently",
   "overlay.card.unknown-app": "App {id}",
+  "overlay.card.reading-name": "Loading the name",
   "overlay.card.options": "Options",
   "overlay.menu.detail": "See in QuickLayer",
   "overlay.menu.game": "Game page",
