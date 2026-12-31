@@ -1,10 +1,19 @@
 import type { ShSettingsPort, ShSettingsSnapshot } from "@shelveslabs/ui";
 import { useEffect, useState, useSyncExternalStore } from "react";
-import type { I18nView, Store, Translate } from "../index";
+import { createStore, type I18nView, type Store, type Translate } from "../index";
+import type { GameNames } from "./names";
 
 /** Reads a store and draws again when it changes. */
 export function useStore<T>(store: Store<T>): T {
   return useSyncExternalStore(store.subscribe, store.get, store.get);
+}
+
+const NO_ARRIVALS = /* @__PURE__ */ createStore({ count: 0 });
+
+/** The client's names, drawn again as each one being read arrives. */
+export function useNames(names?: GameNames): GameNames | undefined {
+  useStore(names?.arrived ?? NO_ARRIVALS);
+  return names;
 }
 
 /** The translator's text; the component re-renders when the active catalog changes. */

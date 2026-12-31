@@ -10,11 +10,7 @@ import type { SourceRows } from "./rows";
  * @since 0.3.0
  */
 export type ImportRefusal =
-  | "too-large"
-  | "not-this-source"
-  | "unknown-version"
-  | "damaged"
-  | "too-many";
+  "too-large" | "not-this-source" | "unknown-version" | "damaged" | "too-many";
 
 /**
  * A file an importer knows as one of its program's.

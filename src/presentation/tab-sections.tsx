@@ -8,6 +8,7 @@ import {
   ShProvider,
   ShRow,
   type ShSettingsPort,
+  ShSkeleton,
   ShValueRow,
   useSh,
 } from "@shelveslabs/ui";
@@ -28,9 +29,9 @@ import {
 import { chainKey, useArtChain } from "./art-chain";
 import type { PresentationKey } from "./catalogs";
 import { type PageArt, useGamesArt } from "./game-art";
-import { useStore, useTranslator } from "./hooks";
+import { useNames, useStore, useTranslator } from "./hooks";
 import { KeptStyles } from "./kept-styles";
-import { type GameNames, gameName } from "./names";
+import { type GameNames, gameName, nameReading } from "./names";
 import { PauseRow } from "./panel";
 import { runningText } from "./playing-now";
 import { IN, tokens } from "./theme";
@@ -129,10 +130,13 @@ function WithFocus(props: { readonly ui: HostUiPort; readonly children: ReactNod
 }
 
 function GameRow({ o, t, whole, current }: RowsProps & { readonly current: CurrentSession }) {
+  const names = useNames(o.names);
+  const reading = nameReading(current, names);
   const row = (
     <ShRow
       icon={o.art ? <RunningIcon art={o.art} appId={current.appId} /> : undefined}
-      label={gameName(current, t, o.names)}
+      label={reading ? <ShSkeleton lines={1} /> : gameName(current, t, names)}
+      ariaLabel={reading ? t("overlay.card.reading-name") : undefined}
       description={runningText(current, t)}
       onActivate={o.openStats}
     />

@@ -138,10 +138,7 @@ const BY_KEY = new Map(DATASETS.map((each) => [each.id, each]));
 export const datasetOf = (key: HistoryKey): Dataset<unknown> => BY_KEY.get(key) as Dataset<unknown>;
 
 export type HistoryKey =
-  | (typeof KEYS)[keyof typeof KEYS]
-  | typeof REVISIONS_KEY
-  | typeof EARLIER_KEY
-  | typeof NOTES_KEY;
+  (typeof KEYS)[keyof typeof KEYS] | typeof REVISIONS_KEY | typeof EARLIER_KEY | typeof NOTES_KEY;
 
 /** A document's header as the library wrote it; the bare value is what the edition stores. */
 type Header = Omit<StoredRecord, "value">;

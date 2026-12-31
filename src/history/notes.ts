@@ -71,8 +71,7 @@ export interface SessionNote {
  * @since 0.3.0
  */
 export type NoteSubject =
-  | { readonly appId: number; readonly account?: string }
-  | { readonly session: string };
+  { readonly appId: number; readonly account?: string } | { readonly session: string };
 
 interface Whose {
   readonly appId: number;

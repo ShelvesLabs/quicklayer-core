@@ -30,7 +30,7 @@ tempfile = "3"
 zip = { version = "9", default-features = false, features = ["deflate-flate2"] }
 
 [target.'cfg(unix)'.dependencies]
-nix = { version = "0.31", default-features = false, features = ["dir", "fs"] }
+nix = { version = "0.32", default-features = false, features = ["dir", "fs"] }
 
 [lints.rust]
 unsafe_code = "forbid"

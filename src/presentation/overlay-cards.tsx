@@ -3,7 +3,13 @@
 // grid, a larger first line in the list. Without actions they are inert, as in a preview; with them
 // each card is a focus stop, and Right or B take the focus back. In the panel a card opens the
 // game's play in a column beside it, and closes it when pressed again.
-import { type ButtonCodesPort, elementSpace, type ShColumnSpace, useSh } from "@shelveslabs/ui";
+import {
+  type ButtonCodesPort,
+  elementSpace,
+  type ShColumnSpace,
+  ShSkeleton,
+  useSh,
+} from "@shelveslabs/ui";
 import {
   ShCardArrangement,
   ShCardLayer,
@@ -26,7 +32,7 @@ import {
   type Picture,
 } from "./display";
 import { type GamePlay, GamePlayView } from "./game-play";
-import { type GameNames, gameName } from "./names";
+import { type GameNames, gameName, nameReading } from "./names";
 import { TypeIcon } from "./overlay-icons";
 
 /** A layout a preview may force; otherwise the cards follow their area (container queries). */
@@ -186,14 +192,18 @@ function titleOf(props: CardProps): string | undefined {
   return props.grid ? undefined : t("overlay.card.recent");
 }
 
+// While the client's name is on its way the card holds its place, and never shows the app id
+// that the name would replace a moment later.
 function Card(props: CardProps) {
   const { card, t } = props;
-  const name = gameName(card, t, props.names);
+  const reading = nameReading(card, props.names);
+  const name = reading ? t("overlay.card.reading-name") : gameName(card, t, props.names);
   return (
     <ShLayerCard
       className={cardClass(card, props.icons)}
       title={titleOf(props)}
-      name={name}
+      name={reading ? <ShSkeleton lines={1} /> : name}
+      label={reading ? name : undefined}
       detail={explain(card.evidence, card.place, t)}
       media={mediaOf(props)}
       cardId={String(card.appId)}
@@ -325,7 +335,7 @@ function headerOf(props: ShownCards) {
   const { t = viewsInEnglish } = props;
   const first = props.cards[0];
   const text =
-    first?.kind === "current"
+    first?.kind === "current" && !nameReading(first, props.names)
       ? t("overlay.panel.open", { name: gameName(first, t, props.names) })
       : undefined;
   return { name: t("overlay.quiet.title"), text };

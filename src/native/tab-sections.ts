@@ -8,12 +8,7 @@ import { NATIVE_AREAS, type NativeArea, nativeAreaOn } from "./native";
 
 /** One of the client's Quick Access tabs. */
 export type QamTab =
-  | "notifications"
-  | "friends"
-  | "quick-settings"
-  | "performance"
-  | "soundtrack"
-  | "help";
+  "notifications" | "friends" | "quick-settings" | "performance" | "soundtrack" | "help";
 
 /** A place among a tab's rows: under what the tab keeps in place, right before or right after the
  *  performance overlay's level, or after the last row. */
@@ -21,13 +16,7 @@ export type QamSectionAnchor = "top" | "before-overlay-level" | "after-overlay-l
 
 /** Why a place is not offered now. */
 export type QamAnchorReason =
-  | "unsupported"
-  | "not-found"
-  | "conflict"
-  | "turned-off"
-  | "paused"
-  | "failed"
-  | "pending";
+  "unsupported" | "not-found" | "conflict" | "turned-off" | "paused" | "failed" | "pending";
 
 /** What one tab offers now. */
 export interface QamAnchors {

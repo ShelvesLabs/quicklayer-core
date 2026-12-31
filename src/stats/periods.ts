@@ -35,9 +35,7 @@ export type CalendarUnit = "day" | "week" | "month" | "year";
  * @since 0.3.0
  */
 export type PeriodSpan =
-  | { readonly unit: CalendarUnit; readonly day?: number }
-  | { readonly lastDays: number }
-  | DayRange;
+  { readonly unit: CalendarUnit; readonly day?: number } | { readonly lastDays: number } | DayRange;
 
 /**
  * A span of local days, as instants.

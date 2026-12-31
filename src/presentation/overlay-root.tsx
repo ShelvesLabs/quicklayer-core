@@ -8,7 +8,7 @@ import type { CardActions, CardsFocus } from "./card-actions";
 import type { PresentationKey } from "./catalogs";
 import type { Display } from "./display";
 import { type GamePlayEngine, gamePlay } from "./game-play";
-import { useStore, useTranslator } from "./hooks";
+import { useNames, useStore, useTranslator } from "./hooks";
 import { KeptStyles } from "./kept-styles";
 import type { GameNames } from "./names";
 import { type Degraded, OverlayCards, type PanelLook, shownCards } from "./overlay-cards";
@@ -156,6 +156,7 @@ function LiveCards(props: OverlayCardRootProps) {
   const known = useStore(art.state).art;
   const t = useTranslator(props.i18n);
   const { tag } = useStore(props.i18n.state);
+  const names = useNames(props.names);
   const wanted = display.icons ? shownCards(result, display).map((card) => card.appId) : [];
   const key = JSON.stringify(wanted);
   useEffect(() => {
@@ -179,7 +180,7 @@ function LiveCards(props: OverlayCardRootProps) {
         memory={art}
         degraded={degraded}
         t={t}
-        names={props.names}
+        names={names}
         panel={props.panel}
         actions={props.actions}
         focus={props.focus}
