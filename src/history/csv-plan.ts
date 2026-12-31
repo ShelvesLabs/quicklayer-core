@@ -56,11 +56,7 @@ export interface CsvReading {
  * @since 0.3.0
  */
 export type CsvRefusal =
-  | CsvLimit
-  | "missing-column"
-  | "unit-needed"
-  | "time-zone-needed"
-  | "bad-time-zone";
+  CsvLimit | "missing-column" | "unit-needed" | "time-zone-needed" | "bad-time-zone";
 
 /** Digits with an optional decimal point; a comma may be either mark, so it is no number. */
 const numberIn = (text: string) => (/^\d+(\.\d+)?$/.test(text.trim()) ? Number(text) : Number.NaN);

@@ -230,7 +230,7 @@ DEALINGS IN THE SOFTWARE.
 ## MIT License
 
 Used by:
-- bitflags 2.13.3
+- bitflags 2.13.4
 
 ```text
 Copyright (c) 2014 The Rust Project Developers
@@ -1021,7 +1021,7 @@ Used by:
 - rustix 1.1.7
 - serde 1.0.230
 - serde_core 1.0.230
-- serde_json 1.0.157
+- serde_json 1.0.158
 - syn 2.0.119
 - typed-path 0.13.0
 - unicode-ident 1.0.27
@@ -1147,7 +1147,6 @@ THE SOFTWARE.
 ## MIT License
 
 Used by:
-- nix 0.31.4
 - nix 0.32.0
 
 ```text

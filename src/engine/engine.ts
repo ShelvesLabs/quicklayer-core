@@ -205,10 +205,7 @@ export interface ChangeOptions {
 
 /** What restoring a backup did, or why it changed nothing. */
 export type RestoreOutcome =
-  | (MergeReport & { readonly settings: boolean })
-  | BackupRefusal
-  | "read-only"
-  | "no-restore-point";
+  (MergeReport & { readonly settings: boolean }) | BackupRefusal | "read-only" | "no-restore-point";
 
 /** The shortest checkpoint, in ms. */
 export const MIN_CHECKPOINT_MS = MINUTE;
@@ -1408,11 +1405,7 @@ export interface BatterySource {
 
 /** What an import added, or why it read nothing. */
 export type ImportOutcome =
-  | MergeReport
-  | "unreadable"
-  | CsvLimit
-  | "read-only"
-  | "no-restore-point";
+  MergeReport | "unreadable" | CsvLimit | "read-only" | "no-restore-point";
 
 /** The clocks the engine stamps events with and the calendar offset it folds days by. */
 export interface Clock {
