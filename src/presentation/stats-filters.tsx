@@ -3,6 +3,7 @@
 import { type ShChoiceOption, ShDropdownChip, ShFocusable, ShSection } from "@shelveslabs/ui";
 import type { ReactNode } from "react";
 import type { PlayHistory } from "../index";
+import { deviceOf } from "../stats/plays";
 import { AccountChip, type AccountChoiceEngine } from "./account-choice";
 import type { Writing } from "./stats-text";
 
@@ -31,7 +32,7 @@ export type DeviceNames = ReadonlyMap<string, string>;
 function devicesOf(history: PlayHistory): Map<string, string | undefined> {
   const devices = new Map<string, string | undefined>();
   for (const play of [...history.sessions, ...history.open, ...history.daily])
-    devices.set(play.device ?? history.device, play.origin);
+    devices.set(deviceOf(play.device, history), play.origin);
   const own = devices.delete(history.device);
   return new Map([...(own ? ([[history.device, undefined]] as const) : []), ...devices]);
 }

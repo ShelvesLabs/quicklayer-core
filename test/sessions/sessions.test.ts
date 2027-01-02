@@ -288,6 +288,94 @@ describe("sessions", () => {
     expect(s).toMatchObject({ end: T0 + 36 * MINUTE, endReason: "stop", activeMs: 36 * MINUTE });
   });
 
+  it("ends the sessions at a pause, and weighs what it cut as one play", () => {
+    const cut = (to: number, after: number) =>
+      events()
+        .start(1, 0)
+        .add(1, 3, { kind: "run.stop", paused: true })
+        .start(2, to)
+        .stop(2, to + after)
+        .list();
+    const read = (ev: ReturnType<typeof cut>) => buildSessions(ev, T0 + 2 * HOUR, {}, 2);
+    const minutes = (ev: ReturnType<typeof cut>) =>
+      read(ev).sessions.map((s) => s.activeMs / MINUTE);
+    expect([minutes(cut(4, 4)), minutes(cut(13, 4)), minutes(cut(4, 1))]).toEqual([
+      [3, 4],
+      [3, 4],
+      [],
+    ]);
+    expect(minutes(cut(14, 20))).toEqual([20]);
+    // Cut out of the log, the first would leave the second alone.
+    expect(read(cut(4, 4)).spans).toEqual([
+      [1, 1],
+      [1, 3],
+    ]);
+  });
+
+  function sleptBetween(parts: readonly number[]) {
+    const ev = events().start(1, 0);
+    let played = 0;
+    for (const [i, part] of parts.entries()) {
+      const asleep = i * 8 * 60;
+      if (i > 0) ev.add(1, asleep + played, { kind: "resume" }, played);
+      played += part;
+      ev.add(1, asleep + played, { kind: "suspend" }, played);
+    }
+    return ev.stop(1, (parts.length - 1) * 8 * 60 + played, 1, played);
+  }
+  const minutesOf = (ev: ReturnType<typeof events>, appId = 1) =>
+    buildSessions(ev.list(), T0 + 30 * HOUR)
+      .sessions.filter((s) => s.appId === appId)
+      .map((s) => s.activeMs / MINUTE);
+
+  it.each([
+    [
+      [30, 4],
+      [30, 4],
+    ],
+    [
+      [4, 4, 4],
+      [4, 4, 4],
+    ],
+    [[2, 2], []],
+    [
+      [30, 0, 4],
+      [30, 4],
+    ],
+  ])("weighs the parts %j of a play that long sleeps cut as one", (parts, kept) => {
+    expect(minutesOf(sleptBetween(parts))).toEqual(kept);
+  });
+
+  it("weighs each of two games that wake together by its own play", () => {
+    const ev = events()
+      .start(1, 0, 1)
+      .start(1, 28, 2)
+      .add(1, 30, { kind: "suspend" })
+      .add(1, 510, { kind: "resume" }, 30)
+      .stop(1, 512, 2, 32)
+      .stop(1, 514, 1, 34);
+    expect([minutesOf(ev, 1), minutesOf(ev, 2)]).toEqual([[30, 4], []]);
+  });
+
+  it("weighs a play that a pause and a long sleep cut as one", () => {
+    const ev = events()
+      .start(1, 0)
+      .add(1, 3, { kind: "run.stop", paused: true })
+      .start(2, 4)
+      .add(2, 5, { kind: "suspend" })
+      .add(2, 485, { kind: "resume" }, 5)
+      .stop(2, 488, 1, 8);
+    expect(minutesOf(ev)).toEqual([3, 1, 3]);
+    expect(buildSessions(ev.list(), T0 + 30 * HOUR).spans.map(([first]) => first)).toEqual([
+      1, 1, 1,
+    ]);
+  });
+
+  it("leaves out a short play of its own after one that a long sleep cut", () => {
+    const ev = sleptBetween([30, 4]).start(1, 600, 1).stop(1, 603, 1);
+    expect(minutesOf(ev)).toEqual([30, 4]);
+  });
+
   it("reconciles an older run's sessions before the new run sees anything", () => {
     const ev = events().start(1, 0).add(1, 30, { kind: "checkpoint" }).list();
     const { sessions, open } = buildSessions(ev, T0 + 31 * MINUTE, {}, 2);

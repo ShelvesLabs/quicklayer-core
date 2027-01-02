@@ -21,13 +21,13 @@ jobs:
       node-versions: '["26"]'
       pack-checks: true
       upload-tarball: true
-      siblings: "ui deck-shelves-api"
+      siblings: "ui deck-shelves-api open-gaming-tools/game-progress"
       app-client-id: ${{ vars.ORG_BOT_CLIENT_ID }}
     secrets:
       app-private-key: ${{ secrets.ORG_BOT_PRIVATE_KEY }}
 
   # The crate links the SDK's from the sibling folder, so it runs here rather than in the shared
-  # Rust workflow. The macOS runner is costly: it runs once the repository is public.
+  # Rust workflow. The macOS and Windows runners are costly: only once it is public.
   native:
     name: native (${{ matrix.os }})
     strategy:
@@ -35,7 +35,7 @@ jobs:
       matrix:
         os: >-
           ${{ fromJSON(github.event.repository.visibility == 'public'
-          && '["ubuntu-latest", "macos-latest"]' || '["ubuntu-latest"]') }}
+          && '["ubuntu-latest", "macos-latest", "windows-latest"]' || '["ubuntu-latest"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     defaults:
@@ -47,16 +47,30 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Install pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Install Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+          cache: pnpm
+
+      # The crate takes the save reading's through `node_modules`.
+      - name: Install dependencies
+        working-directory: .
+        run: pnpm install --frozen-lockfile
+
       - name: Install Rust
         uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable branch, 2026-11-15
         with:
           toolchain: stable
           components: clippy, rustfmt
 
-      - name: Checkout the SDK (sources only)
+      - name: Checkout the SDK and the save reading (sources only)
         uses: shelveslabs/.github/.github/actions/checkout-siblings@main
         with:
-          repositories: plugin-sdk
+          repositories: plugin-sdk open-gaming-tools/game-progress
           build: "false"
           app-client-id: ${{ vars.ORG_BOT_CLIENT_ID }}
           app-private-key: ${{ secrets.ORG_BOT_PRIVATE_KEY }}

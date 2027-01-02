@@ -256,7 +256,7 @@ const VIEWS: {
     step: Extract<ImportStep, { readonly at: At }>,
   ) => ReactNode;
 } = {
-  file: ({ props, course, picking, found }, step) => (
+  file: ({ props, picking, found }, step) => (
     <>
       <SaidBanner said={step.said} />
       <Sources
@@ -264,7 +264,6 @@ const VIEWS: {
         port={props.playFiles}
         importers={HISTORY_IMPORTERS}
         found={found}
-        readsDatabases={course.readsDatabases}
         engine={props.engine}
         writing={props.changing.writing}
         onOwn={picking.own}

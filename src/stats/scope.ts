@@ -1,6 +1,6 @@
 // The two ways to narrow what a screen shows: a scope changes what a report counts, a list only
 // which of its games are shown.
-import type { PlayHistory } from "./plays";
+import { deviceOf, type PlayHistory } from "./plays";
 
 /**
  * Whose play a report counts. What is left out counts every one.
@@ -39,9 +39,10 @@ export function inScope(scope: PlayScope): (play: Owned & { device?: string }) =
 export function scopedHistory(history: PlayHistory, scope: PlayScope): PlayHistory {
   const holds = inScope(scope);
   const played = (s: Owned & { device?: string }) =>
-    holds({ appId: s.appId, account: s.account, device: s.device ?? history.device });
+    holds({ appId: s.appId, account: s.account, device: deviceOf(s.device, history) });
   return {
     device: history.device,
+    otherEditions: history.otherEditions,
     sessions: history.sessions.filter(played),
     open: history.open.filter(played),
     daily: history.daily.filter(played),

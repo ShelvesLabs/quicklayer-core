@@ -1,7 +1,7 @@
 // Restore points over the data library: the five newest automatic ones and every one the user
-// made, until removed.
+// made. Any of them can be removed.
 import type { Data, SnapshotInfo, SnapshotKind } from "@shelveslabs/data";
-import { HISTORY_DATASETS, PREFS_DATASET } from "../history/storage";
+import { HISTORY_DATASETS, PREFS_DATASET, SETTINGS_DATASET } from "../history/storage";
 
 /** A saved copy of the history that can be brought back. */
 export interface RestorePoint {
@@ -11,7 +11,7 @@ export interface RestorePoint {
   readonly createdAt: number;
   /** Its size in bytes. */
   readonly bytes: number;
-  /** `user` for one made by hand, kept until removed; the others rotate. */
+  /** `user` for one made by hand, which only its removal takes; the others also rotate. */
   readonly made: "user" | "automatic";
 }
 
@@ -57,4 +57,27 @@ export async function restoreFirst(
     if (restored.code === "safety-failed") return "no-restore-point";
   }
   return "unreadable";
+}
+
+export interface PointSettings {
+  readonly point: RestorePoint;
+  readonly values: Readonly<Record<string, unknown>>;
+}
+
+const SETTINGS_ONLY = {
+  datasets: [SETTINGS_DATASET.id],
+  mode: "replace",
+  withoutRestorePoint: true,
+} as const;
+
+export async function settingsInPoints(
+  data: Data,
+  taken: () => PointSettings["values"] | undefined,
+): Promise<PointSettings | null> {
+  for (const point of await listPoints(data)) {
+    await data.restore(point.id, SETTINGS_ONLY);
+    const values = taken();
+    if (values) return { point, values };
+  }
+  return null;
 }

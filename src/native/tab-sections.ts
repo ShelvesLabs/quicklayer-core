@@ -1,8 +1,8 @@
-// QuickLayer's sections inside the client's own Quick Access tabs: one per area while its switches
-// and consent are on, this copy records play here and, for the performance tab, a game runs. Each
-// is added once its place is offered, and the panel reads why one is not there.
+// QuickLayer's sections inside the client's own Quick Access tabs: one per area while its
+// switches and consent are on, this copy is the one in use here and, for the performance tab, a
+// game runs. Each is added once its place is offered, and the panel reads why one is not there.
 import type { Engine } from "../engine/engine";
-import type { LeaseState } from "../capture/lease";
+import { isInUse, type LeaseState } from "../capture/lease";
 import type { Store } from "../shared/store";
 import { NATIVE_AREAS, type NativeArea, nativeAreaOn } from "./native";
 
@@ -143,7 +143,7 @@ function leaseState(lease: TabSectionsOptions["lease"]): TabSectionState | undef
   if (!lease) return undefined;
   const state = lease.get().state;
   if (state === null) return "deciding";
-  return state.held ? undefined : "standing-by";
+  return isInUse(state) ? undefined : "standing-by";
 }
 
 // Why the switches, another copy or a game not running keep the area's section out.

@@ -262,7 +262,7 @@ describe("a game the file has no name for", () => {
     const page = await checking(
       [row(910, "10", 60, { name: "" }), row(920, "11", 60, { name: "" })],
       {
-        props: { names: (appId) => (appId === 910 ? "Moss Valley" : undefined) },
+        props: { names: (appId) => (appId === 910 ? "Moss Valley" : "") },
         more: {
           tracking_status: ["910", "920"].map((game_id) => ({ game_id, status: "pause" })),
         },

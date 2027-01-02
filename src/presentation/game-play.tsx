@@ -16,6 +16,7 @@ import { accountIn, shownScope } from "./account-choice";
 import type { ArtMemory } from "./art";
 import { chainKey, useArtChain } from "./art-chain";
 import type { PresentationKey } from "./catalogs";
+import type { CardMode } from "./display";
 import { exactDuration } from "./game-detail";
 
 /**
@@ -115,7 +116,7 @@ interface BannerProps {
   readonly memory?: ArtMemory;
 }
 
-function BannerImage(props: BannerProps) {
+export function BannerImage(props: BannerProps) {
   const chain = useArtChain(props.memory, props.appId, "header", props.candidates);
   const [loaded, setLoaded] = useState(false);
   if (chain.address === undefined) return null;
@@ -140,6 +141,78 @@ function BannerImage(props: BannerProps) {
   );
 }
 
+/** A button of the column beside the panel. */
+export interface ColumnAction {
+  readonly label: string;
+  onSelect(): void;
+}
+
+export interface ColumnActionsProps {
+  readonly actions?: readonly ColumnAction[];
+  readonly onOpenStats: () => void;
+  readonly t: Translate<PresentationKey>;
+}
+
+// Keyed by their place, so the focus stays as the first one goes.
+export function columnButtons({ actions = [], onOpenStats, t }: ColumnActionsProps) {
+  const all = [...actions, { label: t("overlay.play.stats"), onSelect: onOpenStats }];
+  return all.map(({ label, onSelect }, at) => ({ place: `button-${at}`, label, onSelect }));
+}
+
+export function ColumnActions(props: ColumnActionsProps) {
+  return (
+    <ShSection own>
+      {columnButtons(props).map((button) => (
+        <ShButton own key={button.place} shape="wide" onActivate={() => button.onSelect()}>
+          {button.label}
+        </ShButton>
+      ))}
+    </ShSection>
+  );
+}
+
+const timeText = (ms: number, t: Translate<PresentationKey>) =>
+  ms > 0 ? exactDuration(ms, t) : NO_PLAY;
+
+const totalsOf = (play: GamePlay, t: Translate<PresentationKey>) =>
+  [
+    [t("overlay.play.today"), timeText(play.todayMs, t)],
+    [t("overlay.play.week"), timeText(play.weekMs, t)],
+    [t("overlay.play.device"), timeText(play.deviceMs, t)],
+    [t("overlay.play.sessions"), play.sessions > 0 ? String(play.sessions) : NO_PLAY],
+  ] as const;
+
+export interface PlayFact {
+  readonly id: string;
+  readonly name: string;
+  readonly detail: string;
+}
+
+interface PlayText {
+  readonly play: GamePlay;
+  readonly tag: string;
+  readonly t: Translate<PresentationKey>;
+}
+
+function listFacts({ play, tag, t }: PlayText): PlayFact[] {
+  const totals = totalsOf(play, t).map(([name, detail]) => ({ id: name, name, detail }));
+  const last = play.last.slice(0, 1).map((session) => ({
+    id: session.id,
+    name: startText(session, tag),
+    detail: timeText(session.activeMs, t),
+  }));
+  return [...totals, ...last];
+}
+
+const gridFacts = ({ play, t }: PlayText): PlayFact[] =>
+  totalsOf(play, t).map(([label, value]) => ({ id: label, name: value, detail: label }));
+
+export type PlayLayout = Extract<CardMode, "list" | "grid">;
+
+const FACTS_IN = { list: listFacts, grid: gridFacts } as const;
+
+export const playFacts = (layout: PlayLayout, text: PlayText) => FACTS_IN[layout](text);
+
 /** What {@link GamePlayView} draws from. */
 interface GamePlayViewProps extends BannerProps {
   readonly name: string;
@@ -149,25 +222,19 @@ interface GamePlayViewProps extends BannerProps {
   readonly tag: string;
   readonly t: Translate<PresentationKey>;
   readonly onOpenStats: () => void;
+  readonly actions?: readonly ColumnAction[];
 }
 
 /** A game's play in the column beside the panel. Every line is a focus stop, so the D-pad reaches
  *  the end of a column that scrolls. */
 export function GamePlayView(props: GamePlayViewProps) {
   const { play, t } = props;
-  const time = (ms: number) => (ms > 0 ? exactDuration(ms, t) : NO_PLAY);
-  const totals = [
-    [t("overlay.play.today"), time(play.todayMs)],
-    [t("overlay.play.week"), time(play.weekMs)],
-    [t("overlay.play.device"), time(play.deviceMs)],
-    [t("overlay.play.sessions"), play.sessions > 0 ? String(play.sessions) : NO_PLAY],
-  ];
   return (
     <>
       <ShSection own className="ql-play-head" title={props.name} note={props.reason} />
       <BannerImage key={chainKey(props.candidates)} {...props} />
       <ShSection own className="ql-play-totals">
-        {totals.map(([label, value]) => (
+        {totalsOf(play, t).map(([label, value]) => (
           <ShValueRow own key={label} label={label} value={value} focusable />
         ))}
       </ShSection>
@@ -178,17 +245,13 @@ export function GamePlayView(props: GamePlayViewProps) {
               own
               key={session.id}
               label={startText(session, props.tag)}
-              value={time(session.activeMs)}
+              value={timeText(session.activeMs, t)}
               focusable
             />
           ))}
         </ShSection>
       ) : null}
-      <ShSection own>
-        <ShButton own shape="wide" onActivate={props.onOpenStats}>
-          {t("overlay.play.stats")}
-        </ShButton>
-      </ShSection>
+      <ColumnActions actions={props.actions} onOpenStats={props.onOpenStats} t={t} />
     </>
   );
 }

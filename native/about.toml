@@ -11,7 +11,12 @@ accepted = [
     "0BSD",
     "BSD-2-Clause",
     "CC0-1.0",
+    # The Mozilla root certificates.
+    "CDLA-Permissive-2.0",
 ]
-targets = ["x86_64-unknown-linux-gnu", "x86_64-apple-darwin", "aarch64-apple-darwin"]
+targets = [
+    "x86_64-unknown-linux-gnu", "x86_64-apple-darwin", "aarch64-apple-darwin",
+    "x86_64-pc-windows-gnu",
+]
 ignore-dev-dependencies = true
 ignore-build-dependencies = true

@@ -41852,6 +41852,23 @@
           }
         },
         {
+          "id": "1@34",
+          "appId": 1,
+          "start": 1791289426521,
+          "end": 1791289707300,
+          "activeMs": 280779,
+          "idleMs": 0,
+          "uncertainMs": 280779,
+          "interruptions": 0,
+          "restarts": 0,
+          "resumed": false,
+          "endReason": "suspend",
+          "firstSeq": 34,
+          "lastSeq": 39,
+          "originSeq": 34,
+          "flags": {}
+        },
+        {
           "id": "1@40",
           "appId": 1,
           "start": 1791304119238,
@@ -42343,7 +42360,7 @@
         ]
       ],
       "report": {
-        "droppedShort": 4,
+        "droppedShort": 3,
         "capped": 0,
         "recovered": 18,
         "clock": {
@@ -42491,6 +42508,23 @@
           }
         },
         {
+          "id": "1@34",
+          "appId": 1,
+          "start": 1791289426521,
+          "end": 1791289707300,
+          "activeMs": 280779,
+          "idleMs": 0,
+          "uncertainMs": 280779,
+          "interruptions": 0,
+          "restarts": 0,
+          "resumed": false,
+          "endReason": "suspend",
+          "firstSeq": 34,
+          "lastSeq": 39,
+          "originSeq": 34,
+          "flags": {}
+        },
+        {
           "id": "1@40",
           "appId": 1,
           "start": 1791304119238,
@@ -42982,7 +43016,7 @@
         ]
       ],
       "report": {
-        "droppedShort": 4,
+        "droppedShort": 3,
         "capped": 0,
         "recovered": 18,
         "clock": {
@@ -43651,7 +43685,7 @@
     },
     "overlap": 253214997,
     "total": {
-      "activeMs": 102347128,
+      "activeMs": 102627907,
       "overlapMs": 253214997
     },
     "daily": [
@@ -43728,10 +43762,10 @@
           "device": "0123456789abcdef0123456789abcdef",
           "start": 1791285896339,
           "end": 1791333384728,
-          "sessions": 4,
-          "activeMs": 19608297,
+          "sessions": 5,
+          "activeMs": 19889076,
           "longestMs": 8913598,
-          "continued": 4
+          "continued": 5
         },
         {
           "appId": 1,
@@ -43884,10 +43918,10 @@
           "device": "0123456789abcdef0123456789abcdef",
           "start": 1791285896339,
           "end": 1791363610162,
-          "sessions": 5,
-          "activeMs": 44070258,
+          "sessions": 6,
+          "activeMs": 44351037,
           "longestMs": 24461961,
-          "continued": 5
+          "continued": 6
         },
         {
           "appId": 4,
@@ -44040,10 +44074,10 @@
           "device": "0123456789abcdef0123456789abcdef",
           "start": 1791285896339,
           "end": 1791309769382,
-          "sessions": 2,
-          "activeMs": 7368395,
+          "sessions": 3,
+          "activeMs": 7649174,
           "longestMs": 5650144,
-          "continued": 2
+          "continued": 3
         },
         {
           "appId": 2,
@@ -44143,6 +44177,7 @@
       "2@23",
       "3@25",
       "1@28",
+      "1@34",
       "1@40",
       "2@42",
       "2@45",
@@ -44179,14 +44214,14 @@
       {
         "appId": 1,
         "lastSeen": 1791518364637,
-        "sessions7": 9,
-        "sessions30": 9,
+        "sessions7": 10,
+        "sessions30": 10,
         "days7": 4,
         "days30": 4,
         "activeMs7": 51363628,
         "activeMs30": 51363628,
         "longestMs30": 30726659,
-        "resumes7": 8
+        "resumes7": 9
       },
       {
         "appId": 2,
@@ -44230,7 +44265,7 @@
           "evidence": [
             {
               "kind": "sessions-week",
-              "count": 9
+              "count": 10
             },
             {
               "kind": "time-week",

@@ -5,6 +5,7 @@ import { type KeyValue, memoryKeyValue } from "../../src/index";
 import {
   ALL_DEFAULT_SETTINGS,
   DEFAULT_SETTINGS,
+  SAVES_SECTION,
   SETTINGS_KEY,
   settingRefusal,
   storedSettings,
@@ -172,5 +173,43 @@ describe("the settings an edition on 0.2.3 saved", () => {
     expect(port.get()).toEqual({ ...now, noticeBatteryLevel: 20, ownTab: false });
     port.set("ownTab", true);
     expect(await kv.get(SETTINGS_KEY)).toEqual(now);
+  });
+});
+
+describe("the sections an edition keeps after the others", () => {
+  const savesDefaults: Values = Object.fromEntries(
+    SAVES_SECTION.fields.map((field) => [field.id, field.default as boolean | number]),
+  );
+  const kept: Values = { ...ALL_DEFAULT_SETTINGS, ...saved };
+  const withSaves = async (kv: KeyValue) => {
+    const settings = storedSettings(kv, vi.fn(), [SAVES_SECTION]);
+    await settings.load();
+    return settings.port;
+  };
+
+  it("take and refuse values as the others do", async () => {
+    const port = await withSaves(memoryKeyValue());
+    expect(port.get()).toEqual({ ...ALL_DEFAULT_SETTINGS, ...savesDefaults });
+    expect(port.set("reentryAfter", 7)).toEqual({ status: "ok" });
+    expect(port.set("reentryAfter", 5)).toEqual({ status: "refused", reason: "not-an-option" });
+    expect(port.set("readSaves", 1)).toEqual({ status: "refused", reason: "wrong-type" });
+    expect(port.get().reentryAfter).toBe(7);
+  });
+
+  it("are saved after what was there, and read back where their fields take it", async () => {
+    const kv = holding(saved);
+    (await withSaves(kv)).set("readSaves", true);
+    expect(JSON.stringify(await kv.get(SETTINGS_KEY))).toBe(
+      JSON.stringify({ ...kept, ...savesDefaults, readSaves: true }),
+    );
+    await kv.set(SETTINGS_KEY, { ...saved, readSaves: true, savesListDays: 3 });
+    expect((await withSaves(kv)).get()).toEqual({ ...kept, ...savesDefaults, readSaves: true });
+  });
+
+  it("are unknown to a store without them", async () => {
+    const { port } = await loaded(holding({ ...saved, readSaves: true }));
+    expect(port.get()).toEqual(kept);
+    expect(port.set("readSaves", true)).toEqual({ status: "refused", reason: "unknown-key" });
+    expect(settingRefusal("readSaves", true)).toBe("unknown-key");
   });
 });

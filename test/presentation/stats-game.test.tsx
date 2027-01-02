@@ -53,6 +53,21 @@ it("tells the history's own play from an import and from another device", async 
   await page.unmount();
 });
 
+it("counts what another edition on this device recorded as this device's", async () => {
+  const page = await statsPage({
+    otherEditions: [OTHER],
+    sessions: [
+      played(1, "2026-12-23T10:00", 60),
+      played(1, "2026-12-23T12:00", 60, { id: "there", device: OTHER }),
+    ],
+  });
+  expect(page.c.textContent).not.toContain("Another device");
+  expect(page.texts(".sh-row")).toContain("This device2 h 00 min · 2 sessions");
+  await page.press(".sh-bar-list__item", "Game 1");
+  expect(page.c.textContent).not.toContain("Another device");
+  await page.unmount();
+});
+
 it("writes the battery one game used to the minute, as a period's does", async () => {
   const battery = { state: "discharge", from: 80, to: 62 };
   const page = await statsPage({ sessions: [played(1, "2026-12-23T10:00", 80, { battery })] });

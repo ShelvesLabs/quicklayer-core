@@ -34,6 +34,7 @@
     }
   },
   "explanation.current.unknown": "Started before capture began",
+  "explanation.current.under-minute": "Under a minute so far",
   "explanation.current.about": "About {duration} so far",
   "explanation.current.exact": "{duration} so far",
   "explanation.current.place": {

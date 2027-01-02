@@ -8,7 +8,7 @@ import {
   type Session,
   type SessionMeasures,
 } from "../index";
-import { batteryPercent } from "./battery";
+import { batteryTotalText } from "./battery";
 import type { DeviceNames } from "./stats-filters";
 import { dayText, joined, momentText, timePlayedText, type Writing } from "./stats-text";
 
@@ -110,10 +110,7 @@ function Battery({ sessions, writing }: MoreProps) {
     <ShValueRow
       focusable
       label={t("stats.totals.battery")}
-      value={t("stats.totals.battery-used", {
-        percent: batteryPercent(battery.percent),
-        duration: timePlayedText(battery.playedMs, t),
-      })}
+      value={batteryTotalText(battery.percent, timePlayedText(battery.playedMs, t), t)}
     />
   );
 }

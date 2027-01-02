@@ -3,7 +3,7 @@
 import { ShButton, type ShSettingsPort, ShRow } from "@shelveslabs/ui";
 import { HIDDEN_GAMES, hiddenGames, type Translate as TranslateOf, withHidden } from "../index";
 import type { PresentationKey } from "./catalogs";
-import { useSettingsValues } from "./hooks";
+import { useNames, useSettingsValues } from "./hooks";
 import { type GameNames, gameName } from "./names";
 
 type Translate = TranslateOf<PresentationKey>;
@@ -25,10 +25,11 @@ export function HiddenGames(props: {
 }) {
   const { settings, t } = props;
   const values = useSettingsValues(settings.port);
+  const names = useNames(props.names);
   return hiddenGames(values).map((appId) => (
     <ShRow
       key={appId}
-      label={gameName({ appId }, t, props.names)}
+      label={gameName({ appId }, t, names)}
       description={t("panel.hidden.description")}
       after={
         <ShButton

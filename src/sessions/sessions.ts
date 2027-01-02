@@ -238,6 +238,9 @@ class Builder {
   private readonly orphans = new Map<number, Orphan>();
   private readonly closed: Draft[] = [];
   private readonly lastClosed = new Map<number, Draft>();
+  /** What was open when the user paused, until its game is seen again. */
+  private readonly paused = new Map<number, Draft>();
+  private readonly cut = new Map<string, number>();
   private readonly lastStop = new Map<number, { run: number; mono: number }>();
   private account: string | undefined;
   private idle: IdleState = "unknown";
@@ -306,8 +309,21 @@ class Builder {
       case "resume":
         this.resume(e.seq, t, e.uncertain === true);
         break;
+      case "run.stop":
+        if (e.paused) this.pause(t);
+        break;
       default:
         this.applyState(e, t);
+    }
+  }
+
+  /** Nothing in a pause is play, however short: the sessions end, and their games go on in new
+   *  ones. */
+  private pause(t: number): void {
+    for (const [appId, d] of [...this.open]) {
+      this.stop(appId, t, false);
+      this.lastClosed.delete(appId);
+      this.paused.set(appId, d);
     }
   }
 
@@ -414,6 +430,7 @@ class Builder {
       running.name ??= name;
       return;
     }
+    const before = this.pausedLately(appId, t);
     const resumed = this.continueOrphan(appId, t) ?? this.mergeRestart(appId, t);
     if (resumed) {
       resumed.name ??= name;
@@ -422,7 +439,40 @@ class Builder {
     }
     const draft = newDraft(appId, name, seq, t, e.snapshot === true, this.account);
     draft.play = e.play;
+    this.goesOn(draft, before);
     this.open.set(appId, this.dated(draft, t));
+  }
+
+  private pausedLately(appId: number, t: number): Draft | null {
+    const d = this.paused.get(appId);
+    this.paused.delete(appId);
+    return d && t - d.end <= this.o.recoveryGapMs ? d : null;
+  }
+
+  private goesOn(next: Draft, before: Draft | null): void {
+    if (!before) return;
+    const first = this.firstOf(before);
+    this.cut.set(before.id, first).set(next.id, first);
+  }
+
+  firstOf(s: Pick<Session, "id" | "originSeq">): number {
+    return this.cut.get(s.id) ?? s.originSeq;
+  }
+
+  /** The play time of each play, by the number its sessions go back to. */
+  private played(sessions: readonly Session[]): ReadonlyMap<number, number> {
+    const totals = new Map<number, number>();
+    for (const s of sessions) {
+      const first = this.firstOf(s);
+      totals.set(first, (totals.get(first) ?? 0) + s.activeMs);
+    }
+    return totals;
+  }
+
+  weighed(sessions: readonly Session[]): (s: Session) => number {
+    const totals = this.played(sessions);
+    const isCut = (s: Session) => s.activeMs > 0 && this.cut.has(s.id);
+    return (s) => (isCut(s) ? totals.get(this.firstOf(s)) : undefined) ?? s.activeMs;
   }
 
   /** Dates a new session by the wall clock, since the timeline leaves out clock changes and the
@@ -502,6 +552,7 @@ class Builder {
     next.resumed = true;
     next.originSeq = d.originSeq;
     next.play = d.play;
+    this.goesOn(next, d);
     this.open.set(appId, this.dated(next, t));
   }
 
@@ -715,11 +766,13 @@ export function buildSessions(
   const frozen = closed
     .map((d) => freeze(d, o.maxSessionMs))
     .sort((a, b) => a.start - b.start || a.firstSeq - b.firstSeq);
-  const kept = frozen.filter((s) => s.activeMs >= o.minSessionMs);
+  const running = open.map((d) => freeze(d, o.maxSessionMs));
+  const weight = builder.weighed([...frozen, ...running]);
+  const kept = frozen.filter((s) => weight(s) >= o.minSessionMs);
   return {
     sessions: kept,
-    open: open.map((d) => freeze(d, o.maxSessionMs)),
-    spans: [...frozen, ...open].map((d) => [d.originSeq, d.lastSeq] as const),
+    open: running,
+    spans: [...frozen, ...open].map((d) => [builder.firstOf(d), d.lastSeq] as const),
     report: {
       droppedShort: frozen.length - kept.length,
       capped: frozen.filter((s) => s.flags.capped).length,

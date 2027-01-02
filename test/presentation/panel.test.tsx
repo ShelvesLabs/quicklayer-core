@@ -78,8 +78,7 @@ const openSection = (c: HTMLElement, title: string) => click(header(c, title));
 
 /** Opens the menu of a declared choice and picks the option with this label. */
 async function choose(c: HTMLElement, id: string, label: string) {
-  await click(c.querySelector(`[data-sh-setting=${id}] [aria-haspopup=listbox]`));
-  const options = [...document.querySelectorAll<HTMLElement>("[role=option]")];
+  const options = [...c.querySelectorAll<HTMLElement>(`[data-sh-setting=${id}] [role=radio]`)];
   await click(options.find((option) => option.textContent === label));
 }
 
@@ -145,6 +144,7 @@ const captureSwitch = (c: HTMLElement) =>
 async function history(engine: Engine, files?: HistoryFiles) {
   const sections = panelSections();
   sections.keep("history", true);
+  sections.keep("history-data", true);
   return mount(
     inProvider(
       <HistorySection
@@ -214,19 +214,20 @@ describe("panel pieces", () => {
       all.filter((id) => !ids.includes(id) && !NOT_DRAWN.includes(id)).sort();
     const set = (id: string, value: ShSettingValue) => act(() => void settings.port.set(id, value));
     await openSection(c, "History");
+    await openSection(c, "Advanced");
     expect(marked(c)).toEqual(
       without("gridSize", "gridText", "listPicture", "gridPicture", "panelPicture"),
     );
-    expect(titles()).toEqual(["Cards", "History"]);
-    await choose(c, "cardMode", "Centered list");
+    expect(titles()).toEqual(["Cards", "History", "Manage data", "Advanced"]);
+    await choose(c, "cardMode", "List");
     expect(settings.values().cardMode).toBe("list");
     expect(marked(c)).toEqual(
       without("gridSize", "gridText", "cardPicture", "gridPicture", "panelPicture"),
     );
-    await choose(c, "cardMode", "Centered grid");
+    await choose(c, "cardMode", "Grid");
     expect(settings.values().cardMode).toBe("grid");
     expect(marked(c)).toEqual(without("cardPicture", "listPicture", "panelPicture"));
-    await choose(c, "cardMode", "Panel beside the menu");
+    await choose(c, "cardMode", "Panel");
     expect(settings.values().cardMode).toBe("panel");
     const pictures = ["cardPicture", "listPicture", "gridPicture"];
     expect(marked(c)).toEqual(without("gridSize", "gridText", ...pictures));
@@ -244,44 +245,50 @@ describe("panel pieces", () => {
     await engine.dispose();
   });
 
-  it("puts the layout first in Cards, in a menu, and the look last, on its row", async () => {
+  it("puts the layout first in Cards and the look last, each with its choices on show", async () => {
     const { engine } = await startedEngine("week-of-play");
     const { view, settings } = await wholePanel(engine);
     const cards = header(view.container, "Cards")?.closest(".sh-collapsible");
     const fields = [...(cards?.querySelectorAll("[data-sh-setting]") ?? [])];
     expect(fields.at(0)?.getAttribute("data-sh-setting")).toBe("cardMode");
-    expect(fields.at(0)?.querySelector("[aria-haspopup=listbox]")).not.toBeNull();
+    const choices = (field?: Element) => [
+      ...(field?.querySelectorAll<HTMLElement>("[role=radio]") ?? []),
+    ];
+    const textsOf = (field?: Element) => choices(field).map((choice) => choice.textContent);
+    expect(textsOf(fields.at(0))).toEqual(["Stack", "List", "Grid", "Panel"]);
     expect(cards?.querySelector(".sh-collapsible__after")).toBeNull();
     expect(fields.at(-1)?.getAttribute("data-sh-setting")).toBe("appearance");
-    const looks = [...(fields.at(-1)?.querySelectorAll<HTMLElement>("[role=radio]") ?? [])];
-    expect(looks.map((look) => look.textContent)).toEqual(["Native", "Clean"]);
-    await click(looks[1]);
+    expect(textsOf(fields.at(-1))).toEqual(["Native", "Clean"]);
+    await click(choices(fields.at(-1))[1]);
     expect(settings.values().appearance).toBe("clean");
-    expect(cards?.querySelectorAll("[role=radio]")).toHaveLength(2);
+    expect(cards?.querySelectorAll("[role=radio]")).toHaveLength(6);
     await view.unmount();
     await engine.dispose();
   });
 
-  it("shows the history's size beside how long it is kept", async () => {
+  it("draws the capture's switch, then how long the history is kept, with the privacy note last", async () => {
     const { engine } = await startedEngine("week-of-play");
     const { view } = await wholePanel(engine);
-    await openSection(view.container, "History");
-    const size = byText(view.container, "History size")?.closest(".sh-row");
-    expect(size?.previousElementSibling?.getAttribute("data-sh-setting")).toBe("retentionDays");
-    expect(size?.nextElementSibling?.getAttribute("data-sh-setting")).toBe("minSessionMinutes");
-    expect(size?.textContent).toMatch(/^History size\d+ kB$/);
-    await view.unmount();
-    await engine.dispose();
-  });
-
-  it("draws the history's rows straight in its fold, with the privacy note last", async () => {
-    const { engine } = await startedEngine("week-of-play");
-    const { view } = await wholePanel(engine);
-    await openSection(view.container, "History");
-    const size = byText(view.container, "History size")?.closest(".sh-row");
-    const fold = size?.parentElement;
+    const c = view.container;
+    await openSection(c, "History");
+    const capture = byText(c, "Capture")?.closest(".sh-row");
+    expect(capture?.nextElementSibling?.getAttribute("data-sh-setting")).toBe("retentionDays");
+    const fold = capture?.parentElement;
     expect(fold?.classList.contains("sh-collapsible__content")).toBe(true);
     expect(fold?.lastElementChild?.textContent).toMatch(/^Everything stays on this device\./);
+    await view.unmount();
+    await engine.dispose();
+  });
+
+  it("keeps how sessions are counted in Advanced, apart from the history", async () => {
+    const { engine } = await startedEngine("week-of-play");
+    const { view } = await wholePanel(engine);
+    const c = view.container;
+    await openSection(c, "History");
+    expect(marked(c)).not.toContain("minSessionMinutes");
+    await openSection(c, "Advanced");
+    const group = byText(c, "Counting")?.closest(".sh-section") as HTMLElement;
+    expect(marked(group)).toEqual(["mergeGapMinutes", "minSessionMinutes"]);
     await view.unmount();
     await engine.dispose();
   });
@@ -301,11 +308,12 @@ describe("panel pieces", () => {
   it("reports a refused layout and draws every field disabled when not writable", async () => {
     const { engine } = await startedEngine("week-of-play");
     const open = await wholePanel(engine, "cardMode");
-    await choose(open.view.container, "cardMode", "Centered list");
+    await choose(open.view.container, "cardMode", "List");
     expect(open.refused).toEqual(["cardMode locked"]);
     await open.view.unmount();
     const locked = await wholePanel(engine, "", false);
     await openSection(locked.view.container, "History");
+    await openSection(locked.view.container, "Advanced");
     const fields = [...locked.view.container.querySelectorAll("[data-sh-setting]")];
     // The other layouts' own settings are left out in the stacked mode, the notices' while
     // they are off, and the hidden games are not a field.
@@ -320,12 +328,11 @@ describe("panel pieces", () => {
     const { engine, kv } = await startedEngine("week-of-play");
     const view = await history(engine);
     const c = view.container;
-    expect(byText(c, "On this device")).toBeDefined();
     expect(captureSwitch(c)).toBe("true");
     await click(c.querySelector("[role=switch]"));
     await settle();
     expect(engine.state.get().paused).toBe(true);
-    expect(kv.dump().prefs).toEqual({ paused: true });
+    expect(kv.dump().prefs).toMatchObject({ paused: true });
     expect(captureSwitch(c)).toBe("false");
     await click(button(c, "Delete history"));
     expect(byText(c, "Delete QuickLayer history?")).toBeDefined();
@@ -446,20 +453,6 @@ describe("panel pieces", () => {
     await engine.dispose();
   });
 
-  it("says the changes to sessions that an earlier version left without a session", async () => {
-    const { engine } = await startedEngine("week-of-play");
-    const lost =
-      "2 changes you made to sessions no longer apply: an earlier version of QuickLayer folded them into daily totals";
-    const plain = await history(engine);
-    expect(byText(plain.container, lost)).toBeUndefined();
-    await plain.unmount();
-    const state = createStore({ ...engine.state.get(), orphanedRevisions: 2 });
-    const view = await history({ ...engine, state });
-    expect(byText(view.container, lost)).toBeDefined();
-    await view.unmount();
-    await engine.dispose();
-  });
-
   it("saves the history and reads one back through the host's own picker", async () => {
     const { engine } = await startedEngine("week-of-play");
     const disk = hostDisk("quicklayer-history-2026-10-15.json");
@@ -473,21 +466,6 @@ describe("panel pieces", () => {
     expect(byText(c, "Nothing new in this file")).toBeDefined();
     expect(disk.asked).toEqual(["save quicklayer-history-2026-10-15.json", "open .json"]);
     expect(c.querySelector(".sh-file-picker")).toBeNull();
-    await view.unmount();
-    await engine.dispose();
-  });
-
-  it("puts saving and opening each file on one row, and the deletion last", async () => {
-    const { engine } = await startedEngine("week-of-play");
-    const view = await history(engine, folderDisk().files);
-    const c = view.container;
-    const rowOf = (label: string) => button(c, label)?.closest(".sh-row");
-    expect(rowOf("Export history")).toBe(rowOf("Import history"));
-    expect(rowOf("Export history")?.textContent).toContain("History file");
-    expect(rowOf("Back up everything")).toBe(rowOf("Restore a backup"));
-    expect(rowOf("Back up everything")?.textContent).toContain("Full backup");
-    const buttons = [...c.querySelectorAll(".sh-btn")];
-    expect(buttons.at(-1)?.textContent).toBe("Delete history");
     await view.unmount();
     await engine.dispose();
   });

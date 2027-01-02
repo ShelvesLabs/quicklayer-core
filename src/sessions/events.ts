@@ -48,8 +48,9 @@ export type CaptureSignal =
   | { readonly kind: "clock.jump"; readonly deltaMs: number }
   /** Liveness mark written while a game runs, so a crash loses at most one interval. */
   | { readonly kind: "checkpoint" }
-  /** Clean end of a capture run (edition unloaded); open sessions may continue in the next run. */
-  | { readonly kind: "run.stop" }
+  /** Clean end of a capture run (edition unloaded); open sessions may continue in the next run.
+   *  `paused`: the user paused the recording, and no time until it resumes is play. */
+  | { readonly kind: "run.stop"; readonly paused?: true }
   /** Battery level in percent and whether the device is on external power, charging or not. */
   | { readonly kind: "battery"; readonly level: number; readonly charging: boolean }
   /** The signed-in account as the platform's opaque id, or null while none is known. */
@@ -112,6 +113,7 @@ const validSleep = (o: Payload) => o.uncertain === undefined || typeof o.uncerta
 const validStop = (o: Payload) => validApp(o) && validSleep(o);
 const validBattery = (o: Payload) =>
   isNum(o.level) && o.level >= 0 && o.level <= 100 && typeof o.charging === "boolean";
+const validEnd = (o: Payload) => o.paused === undefined || o.paused === true;
 const validPower = (o: Payload) =>
   isPowerSample(o) && (o.changed === undefined || o.changed === true);
 
@@ -123,6 +125,7 @@ const PAYLOADS: Readonly<Partial<Record<SignalKind, (o: Payload) => boolean>>> =
   idle: (o) => IDLE.has(o.state as string),
   input: (o) => INPUT.has(o.state as string),
   "clock.jump": (o) => isNum(o.deltaMs),
+  "run.stop": validEnd,
   suspend: validSleep,
   resume: validSleep,
   battery: validBattery,

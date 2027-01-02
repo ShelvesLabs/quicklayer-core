@@ -35,11 +35,11 @@ export function importNames(
   const { games } = play.reading;
   const played = knownGames(history);
   const inLibrary = (appId: number) =>
-    play.shortcuts.find((shortcut) => shortcut.appId === appId)?.name ??
-    names?.(appId) ??
+    play.shortcuts.find((shortcut) => shortcut.appId === appId)?.name ||
+    names?.(appId) ||
     played.find((game) => game.appId === appId)?.name;
   const named = ({ appId, name }: PlayedGame) =>
-    name ?? inLibrary(appId) ?? t("import.links.no-name");
+    name || inLibrary(appId) || t("import.links.no-name");
   const isName = (text: string) => [...games, ...played].some(({ name }) => name === text);
   /** The app id here a number of a note stands for: a game of the file goes by its own there. */
   const appIdOf = (number: string) => {

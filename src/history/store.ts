@@ -56,6 +56,7 @@ import {
 } from "./retention";
 import {
   type Ground,
+  mayGoOn,
   propose,
   removable,
   type RevisionOutcome,
@@ -79,6 +80,18 @@ import {
   type SessionChange,
   type Unit,
 } from "./revisions";
+import { notesReassigned, reassigned, revisionsReassigned } from "./reassign";
+import { closedOver, fromOn, type Moment, roomFor, standingAt, tellsOf } from "./standing";
+import {
+  type GivenPlace,
+  type HandedFile,
+  leavingOut,
+  notesFit,
+  notesMoved,
+  takenIn,
+  withoutOverlap,
+  withoutTwice,
+} from "./twice";
 import {
   dailyKey,
   DEFAULT_RETENTION,
@@ -194,6 +207,21 @@ export interface MergeReport {
   readonly notes?: number;
 }
 
+/** What bringing another edition's file did. */
+export interface JoinReport {
+  /** Whether anything changed. */
+  readonly isNew: boolean;
+  /** False when a part has to be brought again later. */
+  readonly isWhole: boolean;
+}
+
+interface SettledTwice {
+  readonly left: ExportFile;
+  readonly giving: readonly GivenPlace[];
+  /** False when a session that is to give its place may still go on. */
+  readonly isFree: boolean;
+}
+
 /** The history as it reads now. */
 export interface HistoryView {
   /** Finished sessions (compacted and rebuilt), oldest first, no duplicates. */
@@ -206,6 +234,7 @@ export interface HistoryView {
   readonly report: BuildReport;
   /** This device's id. */
   readonly device: string;
+  readonly otherEditions?: readonly string[];
   /**
    * What the user did to the sessions; absent while nothing was. `sessions` and `daily` already
    * count it.
@@ -313,6 +342,10 @@ function purgeOf(values: Record<string, unknown>) {
     for (const key of [KEYS.meta, KEYS.prefs]) t.write(datasetOf(key), values[key]);
   };
 }
+
+const NOTHING_SETTLED = { finalized: 0, expired: 0, rawDropped: 0, folded: 0, quotaDeleted: 0 };
+
+const KEPT_ROOM = 10;
 
 /**
  * The bounded local history: opens from storage, takes signals, compacts and merges. Every change that spans several keys is one commit.
@@ -486,6 +519,11 @@ export class HistoryStore {
     return this.prefs.paused;
   }
 
+  /** When the user last paused or resumed it; 0 before the first time. */
+  get pausedAt(): number {
+    return this.prefs.pausedAt ?? 0;
+  }
+
   /** Whose play the statistics showed last, as kept. */
   get scope(): string | undefined {
     return this.prefs.scope;
@@ -526,6 +564,10 @@ export class HistoryStore {
     this.policy = { ...this.policy, ...policy };
   }
 
+  get keepsEvents(): boolean {
+    return this.policy.keepEvents === true;
+  }
+
   /** Starts a new capture run (one per edition start). */
   async startRun(): Promise<number> {
     this.meta.run += 1;
@@ -549,6 +591,15 @@ export class HistoryStore {
     this.unsaved = true;
     if (!held) await this.save();
     return event;
+  }
+
+  /** When a signal told late is to be stored: after the play its run already tells of. */
+  timely(told: Moment): Moment {
+    const last = this.raw.at(-1);
+    if (last?.run !== this.liveRun || last.at <= told.at) return told;
+    const { raw, moment } = roomFor(this.raw, this.liveRun, told);
+    this.raw = raw;
+    return moment;
   }
 
   /** Writes the events held since the raw log was last written. */
@@ -578,15 +629,19 @@ export class HistoryStore {
   private stamp(signal: CaptureSignal, at: number, mono: number): RawEvent {
     const event = { ...signal, seq: this.meta.nextSeq++, run: this.liveRun, at, mono } as RawEvent;
     this.raw.push(event);
-    if (this.raw.length > this.policy.maxRawEvents) this.trimRaw();
+    if (this.raw.length > this.mostEvents) this.trimRaw();
     return event;
+  }
+
+  private get mostEvents(): number {
+    return this.policy.maxRawEvents * (this.policy.keepEvents ? KEPT_ROOM : 1);
   }
 
   /** A full log lets go of what changes no session first, then of its oldest power readings, which
    *  only the stretches are made from, and only then of its oldest events. */
   private trimRaw(): void {
     const lean = withoutSpare(this.raw);
-    const most = this.policy.maxRawEvents;
+    const most = this.mostEvents;
     const read = withoutReadings(lean, lean.length - most);
     this.raw = read.slice(Math.max(0, read.length - most));
     this.meta.overflow += lean.length - this.raw.length;
@@ -604,6 +659,7 @@ export class HistoryStore {
       daily: retained.daily.filter((d) => d.end >= now - this.policy.aggregateDays * DAY),
       report,
       device: this.meta.device,
+      ...(this.meta.otherEditions && { otherEditions: this.meta.otherEditions }),
       ...(isEdited(retained) && {
         revised: { revisions, excluded, observed: observedIn(retained), retired },
       }),
@@ -833,16 +889,24 @@ export class HistoryStore {
     if (!units) return false;
     await this.orAsBefore(() => {
       this.settle(now, options, tzOffsetMin);
-      const built = this.built(now, options);
-      const scope = { live: built.sessions, device: this.meta.device, tzOffsetMin };
-      const marks = this.revisions.retired.size;
-      this.keep(without(this.retained(), units, scope));
-      this.dateMarks(marks, now);
-      this.letGo(now, options);
-      this.dropLostNotes(built);
+      this.letOut(units, now, options, tzOffsetMin);
+      this.dropLostNotes(this.built(now, options));
       return this.persistRecords();
     });
     return true;
+  }
+
+  private letOut(
+    units: readonly Unit[],
+    now: number,
+    options: Partial<BuilderOptions>,
+    tzOffsetMin: number,
+  ): void {
+    const { sessions: live } = this.built(now, options);
+    const marks = this.revisions.retired.size;
+    this.keep(without(this.retained(), units, { live, device: this.meta.device, tzOffsetMin }));
+    this.dateMarks(marks, now);
+    this.letGo(now, options);
   }
 
   /** Whether `removeForGood` would delete them. */
@@ -991,6 +1055,142 @@ export class HistoryStore {
       const matched = this.matchedFile(file, now, options, tzOffsetMin);
       const beside = { malformed: file.malformed, earlier: file.earlier, notes: file.notes };
       return this.take(matched, beside, now, options, tzOffsetMin);
+    });
+  }
+
+  /**
+   * Brings what another edition's file holds and this history lacks, in one write: a play both
+   * recorded stays once, as the one that holds more of it. What cannot come yet, since a session
+   * here may still go on, stays out. Null when read-only.
+   */
+  async join(
+    file: HandedFile,
+    now: number,
+    options: Partial<BuilderOptions> = {},
+    tzOffsetMin = 0,
+  ): Promise<JoinReport | null> {
+    if (!this.writable) return null;
+    const later = takenIn(file, this.goingOn(now, options), this.meta.device);
+    const due = leavingOut(file, later);
+    const { left, giving, isFree } = this.settledTwice(due, now, options, tzOffsetMin);
+    const isWhole = isFree && later.size === 0;
+    const preview = this.previewFile(left, now, options, tzOffsetMin);
+    const trimmed = withoutOverlap(this.view(now, options, tzOffsetMin), file.device);
+    const isSame = giving.length === 0 && trimmed.size === 0;
+    const isNewEdition = await this.keepEdition(file.device);
+    if (isSame && !this.hasNews(left, preview)) return { isNew: isNewEdition, isWhole };
+    await this.orAsBefore(() => {
+      this.meta.nextSeq = Math.max(this.meta.nextSeq, lastGiven(left, this.meta.device) + 1);
+      const gone = giving.flatMap(({ from }) => from);
+      const units = this.removable(gone, now, options, tzOffsetMin) ?? [];
+      this.settle(now, options, tzOffsetMin);
+      this.hold(notesMoved(this.notes, giving));
+      this.stored = this.stored.map((s) => trimmed.get(s.id) ?? s);
+      this.letOut(units, now, options, tzOffsetMin);
+      const matched = this.matchedFile(left, now, options, tzOffsetMin);
+      return this.take(matched, left, now, options, tzOffsetMin);
+    });
+    return { isNew: true, isWhole };
+  }
+
+  private async keepEdition(device = this.meta.device): Promise<boolean> {
+    const { device: own, otherEditions = [] } = this.meta;
+    if (device === own || otherEditions.includes(device)) return false;
+    this.meta.otherEditions = [...otherEditions, device];
+    await this.persist([KEYS.meta]);
+    return true;
+  }
+
+  /** The sessions here that starting their game again could go on with, the shortest too. */
+  private goingOn(now: number, options: Partial<BuilderOptions>): Session[] {
+    const ground = { now, options: { ...DEFAULT_BUILDER_OPTIONS, ...options } };
+    const { sessions, open } = this.built(now, { ...options, minSessionMs: 0 });
+    return [...open, ...sessions.filter((s) => mayGoOn(s, ground))];
+  }
+
+  /** What is left of a file once each play recorded twice has its place, and the sessions here
+   *  that give theirs: only to ones that come in, or are here. */
+  private settledTwice(
+    file: ExportFile,
+    now: number,
+    options: Partial<BuilderOptions>,
+    tzOffsetMin: number,
+  ): SettledTwice {
+    const view = this.view(now, options, tzOffsetMin);
+    const { file: left, giving } = withoutTwice(file, view);
+    if (giving.length === 0) return { left, giving, isFree: true };
+    const held = [...view.sessions, ...view.open, ...(view.revised?.observed ?? [])];
+    const { added } = this.matchedFile(left, now, options, tzOffsetMin);
+    const ends = new Map(left.sessions.map(({ session }) => [session.id, session.end]));
+    const isWholeHere = (s: Session) => s.end >= (ends.get(exportId(s, view.device)) ?? s.end);
+    const here = new Set([
+      ...held.filter(isWholeHere).map((s) => exportId(s, view.device)),
+      ...added.sessions.map(({ session }) => session.id),
+    ]);
+    const isFree = ({ from }: GivenPlace) => this.canRemove(from, now, options, tzOffsetMin);
+    const isTaken = (place: GivenPlace) =>
+      place.to.every((id) => here.has(id)) && notesFit(place, this.notes, file.notes);
+    const refused = giving.filter((place) => !isFree(place) || !isTaken(place));
+    return {
+      left: leavingOut(left, new Set(refused.flatMap(({ to }) => to))),
+      giving: giving.filter((place) => !refused.includes(place)),
+      isFree: refused.every(isFree),
+    };
+  }
+
+  private hasNews({ earlier = [], notes = [] }: ExportFile, found: ImportPreview): boolean {
+    const { sessions, days, revised, removed } = found;
+    const totals = newerTotals(earlier, this.earlier).length;
+    const written = newerNotes(notes, this.notes).length;
+    return [sessions.added, days.added, revised, removed, totals, written].some(Boolean);
+  }
+
+  /** Puts one account's records in the name of another, or of none; false when it has none. */
+  async reassign(from: string, to: string | undefined): Promise<boolean> {
+    const { revisions, retired } = this.revisions;
+    const held: readonly (readonly object[])[] = [
+      this.stored,
+      this.daily,
+      this.earlier,
+      this.notes,
+      revisions,
+    ];
+    const isOf = (r: { readonly account?: unknown }) => r.account === from;
+    if (!this.writable || !held.some((records) => records.some(isOf))) return false;
+    await this.orAsBefore(() => {
+      this.stored = reassigned(this.stored, from, to);
+      this.daily = reassigned(this.daily, from, to);
+      this.earlier = newestTotals(reassigned(this.earlier, from, to));
+      this.hold(newestNotes(notesReassigned(this.notes, from, to)));
+      this.revisions = { revisions: revisionsReassigned(revisions, from, to), retired };
+      return this.persistRecords();
+    });
+    return true;
+  }
+
+  /** Lets go of what was played before an instant, for a history deleted then in another
+   *  edition; a session it falls in keeps the rest. */
+  async forget(before: number, now: number, options: Partial<BuilderOptions> = {}): Promise<void> {
+    if (!this.writable) return;
+    await this.orAsBefore(async () => {
+      this.owed = [...SIX_KEYS, ...this.moreKeys()];
+      const given = (r: { readonly at: number }) => r.at >= before;
+      const { sessions, open } = this.built(now, options);
+      const closed = closedOver(this.raw, this.unretired(sessions), before);
+      const standing = new Map(
+        standingAt(this.raw, this.liveRun, open, before).map((e) => [e.seq, e]),
+      );
+      this.raw = this.raw
+        .map((e) => standing.get(e.seq) ?? e)
+        .filter((e) => standing.has(e.seq) || !tellsOf(e, closed))
+        .filter((e) => given(e) || e.kind === "account");
+      this.stored = mergeSessions(this.stored, closed).flatMap((s) => fromOn(s, before) ?? []);
+      this.daily = this.daily.filter((d) => d.start >= before);
+      const { revisions, retired } = this.revisions;
+      this.revisions = { revisions: revisions.filter(given), retired };
+      this.earlier = this.earlier.filter(given);
+      this.notes = this.notes.filter(given);
+      await this.compact(now, options);
     });
   }
 
@@ -1195,6 +1395,7 @@ export class HistoryStore {
     tzOffsetMin: number,
   ): CompactReport {
     const built = this.built(now, options);
+    if (this.policy.keepEvents) return { ...built.report, ...NOTHING_SETTLED, bytes: this.bytes() };
     this.freeMarks([...this.stored, ...built.sessions, ...built.open]);
     const marks = this.revisions.retired.size;
     const cutoff = now - this.policy.rawKeepMs;
@@ -1299,9 +1500,9 @@ export class HistoryStore {
     return typeof TextEncoder === "function" ? new TextEncoder().encode(text).length : text.length;
   }
 
-  /** Stores the pause choice. */
-  async setPaused(paused: boolean): Promise<void> {
-    this.prefs = { ...this.prefs, paused };
+  /** Stores the pause choice, and when it was made. */
+  async setPaused(paused: boolean, pausedAt?: number): Promise<void> {
+    this.prefs = { ...this.prefs, paused, ...(pausedAt !== undefined && { pausedAt }) };
     await this.persist([KEYS.prefs]);
   }
 
@@ -1313,11 +1514,12 @@ export class HistoryStore {
 
   /**
    * Deletes every event, session, correction and revision, the earlier time, the states and the
-   * notes, read or not. Keeps the pause choice, the run counter, the next number and the device id.
+   * notes, read or not. Keeps the pause choice, the run counter, the next number and the device id;
+   * a game still open goes on from `at`, as played from then.
    */
-  purge(): Promise<void> {
+  purge(at?: number, options: Partial<BuilderOptions> = {}): Promise<void> {
     return this.orAsBefore(async () => {
-      this.raw = [];
+      this.raw = at === undefined ? [] : this.standing(at, options);
       this.unsaved = false;
       this.stored = [];
       this.daily = [];
@@ -1338,6 +1540,15 @@ export class HistoryStore {
         settled(await this.data.transaction(purgeOf(values)));
       });
     });
+  }
+
+  /** What goes on after a deletion, under new numbers: the ones it had name what is gone. */
+  private standing(at: number, options: Partial<BuilderOptions>): RawEvent[] {
+    const { open } = this.built(at, options);
+    return standingAt(this.raw, this.liveRun, open, at).map((e) => ({
+      ...e,
+      seq: this.meta.nextSeq++,
+    }));
   }
 
   /** Writes what is held; settles once every write issued has run. */

@@ -1,11 +1,13 @@
 // Sessions, the local history, the ranked cards and their reasons, the statistics summaries and
 // the engine that joins them; no UI and no platform code.
 export * from "./capture/input";
+export * from "./capture/cards-turn";
+export * from "./capture/copies";
 export * from "./capture/lease";
 export * from "./capture/shared-engine";
 export * from "./capture/signals";
 export * from "./engine/engine";
-export type { PointOutcome, RestorePoint } from "./engine/points";
+export type { PointOutcome, PointSettings, RestorePoint } from "./engine/points";
 export * from "./engine/settings";
 export * from "./explanation/en-us";
 export * from "./explanation/explain";

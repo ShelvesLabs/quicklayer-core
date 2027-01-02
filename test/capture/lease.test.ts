@@ -90,6 +90,29 @@ describe("the capture lease", () => {
     expect(fresh).toHaveBeenCalledTimes(1);
   });
 
+  it("goes to the one that leads, after the one that held it stopped", () => {
+    const lease = sharedLease({});
+    const heard: string[] = [];
+    const hear = (owner: string) => (state: LeaseState) =>
+      heard.push(`${owner} ${state.held ? "holds" : "stops"}`);
+    lease.acquire("first", hear("first"));
+    heard.length = 0;
+    lease.acquire("leads", hear("leads"), { leads: true });
+    expect(heard.slice(-3)).toEqual(["first stops", "leads holds", "first stops"]);
+  });
+
+  it("goes to the one that leads before those that came earlier, when the holder leaves", () => {
+    const lease = sharedLease({});
+    const states = new Map<string, LeaseState>();
+    const hear = (owner: string) => (state: LeaseState) => states.set(owner, state);
+    const holder = lease.acquire("first", hear("first"), { isBusy: () => true });
+    lease.acquire("second", hear("second"));
+    lease.acquire("leads", hear("leads"), { leads: true });
+    expect(states.get("leads")?.held).toBe(false);
+    holder.release();
+    expect([states.get("leads")?.held, states.get("second")?.held]).toEqual([true, false]);
+  });
+
   it("keeps each account's channel apart", () => {
     const one = vi.fn();
     const two = vi.fn();
@@ -138,6 +161,33 @@ describe("a leased source", () => {
     expect(a.running.count).toBe(1);
     sharedLease(channel).acquire("hub", () => {});
     expect(a.running.count).toBe(1);
+  });
+
+  it("passes the lease on when its turn comes and the platform cannot feed it", () => {
+    const channel = {};
+    const a = countingSource();
+    const b = countingSource(false);
+    const c = countingSource();
+    const toldB = vi.fn();
+    const start = (owner: string, { source }: typeof a, told = vi.fn()) =>
+      leasedSource(source, sharedLease(channel), owner, told).start(vi.fn());
+    const capturing = () => [a, b, c].map(({ running }) => running.count);
+    const first = start("a", a);
+    const second = start("b", b, toldB);
+    const third = start("c", c);
+    expect(capturing()).toEqual([1, 0, 0]);
+
+    first?.stop();
+    expect(capturing()).toEqual([0, 0, 1]);
+    expect(toldB).toHaveBeenLastCalledWith({ held: false, holder: null });
+
+    third?.stop();
+    expect(capturing()).toEqual([0, 0, 0]);
+    const next = vi.fn();
+    sharedLease(channel).acquire("d", next);
+    expect(next).toHaveBeenCalledWith({ held: true });
+    second?.stop();
+    expect(next).toHaveBeenCalledOnce();
   });
 
   it("is unavailable when the platform cannot feed it, and leaves the lease to the next", () => {

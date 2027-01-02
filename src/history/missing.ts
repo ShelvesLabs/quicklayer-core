@@ -214,10 +214,10 @@ const laneOf = (item: Play, own: string) =>
 
 const observedMs = (s: Session) => s.corrected?.observedMs ?? s.activeMs;
 
-/** Whether the file tells further a session the history has cut: a backup taken while it was
- *  running ends it at its last sign of life. */
+/** Whether the file tells further a session the history has: one cut at its last sign of life, or
+ *  whose game was opened again in it after the history heard of it. */
 const goesOn = (cut: Session, whole: Session) =>
-  cut.endReason === "recovered" &&
+  cut.endReason !== "open" &&
   whole.start === cut.start &&
   whole.end > cut.end &&
   whole.activeMs >= observedMs(cut) - SECOND;

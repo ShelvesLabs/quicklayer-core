@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use game_progress::{GameProgress, protocol};
 use serde_json::{Map, Value};
 use shps_backend::{Backend, Context};
 
@@ -14,6 +15,9 @@ use crate::play::places::{clear_copies, found_at, read_kept};
 use crate::reading::{Outcome, Reading, Turn};
 use crate::values::Values;
 use crate::{activity, home};
+
+/// Makes the engine that reads the games' saves, anew for each call.
+pub type Progress = Box<dyn Fn() -> GameProgress + Send + Sync>;
 
 /// Where the methods read and write.
 pub struct Place {
@@ -25,12 +29,17 @@ pub struct Place {
     pub plugins_data: PathBuf,
     /// The folders that hold each plugin's data and settings, never read as a picked file.
     pub plugins: Vec<PathBuf>,
+    /// The games' saves.
+    pub progress: Progress,
 }
 
 /// Where every plugin's data and settings are, when the host keeps them elsewhere than beside the
 /// plugin's own.
 const PLUGINS_DATA: &str = "QUICKLAYER_PLUGINS_DATA";
 const PLUGINS_SETTINGS: &str = "QUICKLAYER_PLUGINS_SETTINGS";
+
+/// The plugin's own folder for the sessions that run, so what another program erases leaves them.
+const SAVE_SESSIONS: &str = "save-sessions";
 
 fn folder(variable: &str, own: &Path) -> PathBuf {
     std::env::var_os(variable)
@@ -42,11 +51,17 @@ fn folder(variable: &str, own: &Path) -> PathBuf {
 pub fn place_of(context: &Context) -> Place {
     let data = folder(PLUGINS_DATA, &context.runtime_dir);
     let settings = folder(PLUGINS_SETTINGS, &context.settings_dir);
+    let user = std::env::home_dir().unwrap_or_default();
+    let sessions = context.runtime_dir.join(SAVE_SESSIONS);
     Place {
         values: Values::new(&context.settings_dir),
-        home: std::env::var("HOME").unwrap_or_default(),
+        home: user.to_string_lossy().into_owned(),
         plugins_data: data.clone(),
         plugins: vec![data, settings],
+        progress: Box::new(move || GameProgress {
+            sessions: Some(sessions.clone()),
+            ..GameProgress::new(&user)
+        }),
     }
 }
 
@@ -91,6 +106,15 @@ impl Shared {
 
     fn remove_value(&self, args: &Value) -> Answer {
         said(self.place.values.remove(text(args, "name")?)).map(|()| Value::Null)
+    }
+
+    fn is_value_damaged(&self, args: &Value) -> Answer {
+        said(self.place.values.is_damaged(text(args, "name")?)).map(Value::from)
+    }
+
+    fn set_value_aside(&self, args: &Value) -> Answer {
+        let next = args.get("value");
+        said(self.place.values.set_aside(text(args, "name")?, next)).map(Value::from)
     }
 
     fn account_id(&self, args: &Value) -> Answer {
@@ -154,10 +178,12 @@ impl Shared {
 
 type Method = fn(&Shared, &Value) -> Answer;
 
-const BY_NAME: [(&str, Method); 12] = [
+const BY_NAME: [(&str, Method); 14] = [
     ("read_value", Shared::read_value),
     ("write_value", Shared::write_value),
     ("remove_value", Shared::remove_value),
+    ("is_value_damaged", Shared::is_value_damaged),
+    ("set_value_aside", Shared::set_value_aside),
     ("account_id", Shared::account_id),
     ("start_folder", Shared::start_folder),
     ("list_folder", Shared::list_folder),
@@ -169,10 +195,12 @@ const BY_NAME: [(&str, Method); 12] = [
     ("stop_play_reading", Shared::stop_play_reading),
 ];
 
-/// The names of the methods [`register`] adds, `quicklayer_input_status` among them.
+/// The names of the methods [`register`] adds, `quicklayer_input_status` and those of the games'
+/// saves among them.
 pub fn names() -> Vec<&'static str> {
     let mut all: Vec<&str> = BY_NAME.iter().map(|(name, _)| *name).collect();
     all.push("quicklayer_input_status");
+    all.extend(protocol::METHODS);
     all
 }
 
@@ -192,6 +220,12 @@ pub fn register(
     for (name, method) in BY_NAME {
         let shared = shared.clone();
         backend.method(name, move |args: Value| method(&shared, &args));
+    }
+    for name in protocol::METHODS {
+        let shared = shared.clone();
+        backend.method(name, move |args: Value| {
+            protocol::call(&(shared.place.progress)(), name, &args)
+        });
     }
     let stopping = shared.clone();
     backend.on_stop(move || stopping.turn.stop());

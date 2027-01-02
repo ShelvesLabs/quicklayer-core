@@ -202,12 +202,12 @@ describe("accounts", () => {
     await ctx.engine.dispose();
   });
 
-  it("drops the listener at pause and at disposal", async () => {
+  it("follows the account while paused, and until disposal", async () => {
     const fake = fakeAccount(ACCOUNT_A);
     const ctx = await booted(fake.account);
     expect(fake.listeners).toBe(1);
     await ctx.engine.setPaused(true);
-    expect(fake.listeners).toBe(0);
+    expect(fake.listeners).toBe(1);
     await ctx.engine.setPaused(false);
     expect(fake.listeners).toBe(1);
     await ctx.engine.dispose();

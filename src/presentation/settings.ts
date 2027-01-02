@@ -178,29 +178,29 @@ export const SETTINGS_DECLARATION: ShSettingsDeclaration = {
             {
               value: "stack",
               label: {
-                "en-US": "Stacked beside the menu",
-                "pt-BR": "Empilhados ao lado do menu",
+                "en-US": "Stack",
+                "pt-BR": "Pilha",
               },
             },
             {
               value: "list",
               label: {
-                "en-US": "Centered list",
-                "pt-BR": "Lista centralizada",
+                "en-US": "List",
+                "pt-BR": "Lista",
               },
             },
             {
               value: "grid",
               label: {
-                "en-US": "Centered grid",
-                "pt-BR": "Grade centralizada",
+                "en-US": "Grid",
+                "pt-BR": "Grade",
               },
             },
             {
               value: "panel",
               label: {
-                "en-US": "Panel beside the menu",
-                "pt-BR": "Painel ao lado do menu",
+                "en-US": "Panel",
+                "pt-BR": "Painel",
               },
             },
           ],
@@ -386,12 +386,6 @@ export const SETTINGS_DECLARATION: ShSettingsDeclaration = {
           label: {
             "en-US": "Cards' look",
             "pt-BR": "Visual dos cartões",
-          },
-          description: {
-            "en-US":
-              "Native draws the cards as the client's own surfaces; clean keeps QuickLayer's",
-            "pt-BR":
-              "O nativo desenha os cartões como as superfícies do próprio cliente; o limpo mantém os do QuickLayer",
           },
           default: "native",
           shownWhen: CARDS_ON,
@@ -675,6 +669,115 @@ export const ADDITIONAL_SECTION: ShDeclaredSection = {
   ],
 };
 
+// Each row of the save reading means nothing while the one above it is off.
+const SAVES_ON: ShDeclaredCondition = { field: "readSaves", is: [true] };
+const REENTRY_ON: readonly ShDeclaredCondition[] = [SAVES_ON, { field: "reentry", is: [true] }];
+
+const daysOption = (value: number, en: string, pt: string): ShDeclaredOption => ({
+  value,
+  label: { "en-US": en, "pt-BR": pt },
+});
+
+/**
+ * The save reading and Reentry, declared apart like the native integrations: only an edition that
+ * reads saves declares them. Everything starts off.
+ * @since 0.3.0
+ */
+export const SAVES_SECTION: ShDeclaredSection = {
+  id: "saves",
+  label: { "en-US": "Saves", "pt-BR": "Saves" },
+  fields: [
+    {
+      id: "readSaves",
+      type: "toggle",
+      label: { "en-US": "Read save progress", "pt-BR": "Ler o progresso dos saves" },
+      description: {
+        "en-US": "When your games last saved; no save is opened",
+        "pt-BR": "Quando os seus jogos salvaram por último; nenhum save é aberto",
+      },
+      default: false,
+    },
+    {
+      id: "savesAccepted",
+      type: "toggle",
+      label: { "en-US": "Save reading accepted", "pt-BR": "Leitura de saves aceita" },
+      default: false,
+      shownWhen: notDrawn("savesAccepted"),
+    },
+    {
+      id: "savesListDays",
+      type: "select",
+      label: {
+        "en-US": "Check the list of save places",
+        "pt-BR": "Conferir a lista de locais de save",
+      },
+      description: {
+        "en-US": "Downloaded again only when it changed",
+        "pt-BR": "Baixada de novo só quando mudou",
+      },
+      default: 7,
+      shownWhen: SAVES_ON,
+      options: [
+        daysOption(1, "Every day", "Todo dia"),
+        daysOption(7, "Every week", "Toda semana"),
+        daysOption(14, "Every 2 weeks", "A cada 2 semanas"),
+        daysOption(30, "Every month", "Todo mês"),
+      ],
+    },
+    {
+      id: "reentry",
+      type: "toggle",
+      label: { "en-US": "Reentry", "pt-BR": "Reentry" },
+      description: {
+        "en-US": "When you return to a game after a break",
+        "pt-BR": "Quando você volta a um jogo depois de uma pausa",
+      },
+      default: false,
+      shownWhen: SAVES_ON,
+    },
+    {
+      id: "reentryAfter",
+      type: "select",
+      label: { "en-US": "Show after", "pt-BR": "Mostrar depois de" },
+      description: {
+        "en-US": "Days since the last session",
+        "pt-BR": "Dias desde a última sessão",
+      },
+      default: 3,
+      shownWhen: REENTRY_ON,
+      options: [
+        daysOption(0, "Next day", "No dia seguinte"),
+        daysOption(3, "3 days", "3 dias"),
+        daysOption(7, "7 days", "7 dias"),
+        daysOption(14, "14 days", "14 dias"),
+        daysOption(30, "30 days", "30 dias"),
+      ],
+    },
+    {
+      id: "reentryBar",
+      type: "toggle",
+      label: { "en-US": "Achievements bar", "pt-BR": "Barra de conquistas" },
+      description: {
+        "en-US": "Your achievements under the card",
+        "pt-BR": "Suas conquistas sob o cartão",
+      },
+      default: false,
+      shownWhen: REENTRY_ON,
+    },
+    {
+      id: "reentryKeepBar",
+      type: "toggle",
+      label: { "en-US": "Keep it after Reentry", "pt-BR": "Manter depois do Reentry" },
+      description: {
+        "en-US": "Under the running game's card until the session ends",
+        "pt-BR": "Sob o cartão do jogo aberto até o fim da sessão",
+      },
+      default: false,
+      shownWhen: [...REENTRY_ON, { field: "reentryBar", is: [true] }],
+    },
+  ],
+};
+
 /** The type of a declared setting's value. */
 export type SettingDefault = string | number | boolean;
 
@@ -708,4 +811,4 @@ export function backupSettings(port: Pick<ShSettingsPort, "get" | "set">): Setti
 
 /** The panel's icon, as an SVG document. */
 export const PANEL_ICON =
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="13" height="4" rx="1.5"/><rect x="3" y="10" width="13" height="4" rx="1.5"/><rect x="3" y="16" width="13" height="4" rx="1.5"/><path d="M20 4v16"/></svg>';
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="4" width="13" height="4" rx="1.5"/><rect x="3" y="10" width="13" height="4" rx="1.5"/><rect x="3" y="16" width="13" height="4" rx="1.5"/><rect x="18.9" y="4" width="2.2" height="16" rx="1.1"/></svg>';

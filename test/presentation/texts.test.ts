@@ -139,6 +139,15 @@ describe("display options", () => {
     expect(offered?.map((cardMode) => displayOptions({ cardMode }).mode)).toEqual(offered);
   });
 
+  it("names the arrangements in one short word, and the look without a description", () => {
+    const fields = SETTINGS_DECLARATION.sections[0]?.fields ?? [];
+    const options = fields.find((field) => field.id === "cardMode")?.options ?? [];
+    const names = options.flatMap(({ label }) => Object.values(label));
+    expect(names).toHaveLength(8);
+    expect(names.filter((name) => !/^\p{L}{1,8}$/u.test(name))).toEqual([]);
+    expect(fields.find((field) => field.id === "appearance")).not.toHaveProperty("description");
+  });
+
   it("takes the chosen look unless the edition imposes one", () => {
     expect(displayOptions({ appearance: "clean" }).appearance).toBe("clean");
     expect(displayOptions({ appearance: "clean" }, "native").appearance).toBe("native");

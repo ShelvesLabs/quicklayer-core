@@ -2,7 +2,7 @@
 // play over a period as a history provider, offered through the API's own client, so it works
 // whichever of the two loads first.
 import { type DeckShelvesClientOptions, register, type Unsubscribe } from "@deck-shelves/api";
-import type { LeaseState } from "../capture/lease";
+import { isInUse, type LeaseState } from "../capture/lease";
 import type { Store } from "../shared/store";
 import { habitsIntegration, type ProviderEngine } from "./provider";
 
@@ -37,9 +37,8 @@ export function registerHabits(
 }
 
 /**
- * Offers the habits and the history only while this edition holds the capture, and takes them
- * back when it loses it: the edition that records is the one whose history they read, and Deck
- * Shelves takes one integration per name.
+ * Offers the habits and the history only while this edition is the one in use, and takes them back
+ * when another is: Deck Shelves takes one integration per name.
  *
  * @param lease Who holds the capture, as the edition keeps what `leasedSource` tells it.
  * @param onError Hears what the Deck Shelves client throws or reports; the offer then stays off
@@ -64,7 +63,7 @@ export function registerWhileHeld(
     }
   };
   const follow = () => {
-    if (lease.get().state?.held !== true) withdraw();
+    if (!isInUse(lease.get().state)) withdraw();
     else if (!cancel) offer();
   };
   follow();

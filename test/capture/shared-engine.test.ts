@@ -102,6 +102,7 @@ describe("the engine shared over the lease", () => {
     const holder = await edition(channel, "hub", true);
     const other = await edition(channel, "loader", false);
     const recorded = closed(holder);
+    const open = holder.engine.historyView()?.view.open.length ?? 0;
     let told = 0;
     other.engine.state.subscribe(() => told++);
 
@@ -110,7 +111,7 @@ describe("the engine shared over the lease", () => {
     await flush();
 
     expect(told).toBeGreaterThan(0);
-    expect(closed(other)).toBe(recorded);
+    expect(closed(other)).toBe(recorded + open);
     expect(await other.engine.purge()).toBe(true);
     expect(other.engine.state.get().sessions30).toBe(0);
   });

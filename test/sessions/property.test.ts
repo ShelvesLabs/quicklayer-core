@@ -34,9 +34,8 @@ describe("sessions properties", () => {
       const { events, now, lastRun } = stream(seed, jumps);
       const built = buildSessions(events, now, {}, lastRun);
       checkInvariants([...built.sessions, ...built.open]);
-      expect(built.sessions.every((s) => s.activeMs >= DEFAULT_BUILDER_OPTIONS.minSessionMs)).toBe(
-        true,
-      );
+      const whole = built.sessions.filter((s) => !s.resumed && s.endReason !== "suspend");
+      expect(whole.every((s) => s.activeMs >= DEFAULT_BUILDER_OPTIONS.minSessionMs)).toBe(true);
     }
   });
 

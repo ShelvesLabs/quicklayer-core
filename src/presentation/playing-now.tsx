@@ -3,7 +3,7 @@
 // length and the battery it used, each only when the history and the readings can tell it.
 import { ShMediaCard, ShSkeleton } from "@shelveslabs/ui";
 import type { BatteryReading, CurrentSession, Engine, Translate as TranslateOf } from "../index";
-import { formatDuration, MINUTE } from "../index";
+import { describeCurrent, formatDuration, MINUTE } from "../index";
 import type { GameArt } from "./art";
 import { batteryUsedText } from "./battery";
 import type { PresentationKey } from "./catalogs";
@@ -63,8 +63,7 @@ export function playingNow(engine: PlayingEngine): PlayingNowFacts | null {
 /** How long the running session has run, as the views say it. */
 export function runningText(current: CurrentSession, t: Translate): string {
   if (current.startUncertain) return t("explanation.current.unknown");
-  const key = current.uncertainMs > 0 ? "explanation.current.about" : "explanation.current.exact";
-  return t(key, { duration: formatDuration(current.activeMs, t) });
+  return describeCurrent(current.activeMs, current.uncertainMs > 0, t);
 }
 
 function batteryLine(battery: BatteryReading | null, t: Translate): string[] {

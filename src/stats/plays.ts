@@ -19,8 +19,16 @@ export interface PlayHistory {
   readonly daily: readonly DailyAggregate[];
   /** This device's id. */
   readonly device: string;
+  readonly otherEditions?: readonly string[];
   /** Totals with no date. No report counts them; {@link earlierTime} gives them. */
   readonly earlier?: readonly EarlierTime[];
+}
+
+export type OwnIds = Pick<PlayHistory, "device" | "otherEditions">;
+
+export function deviceOf(device: string | undefined, history: OwnIds): string {
+  if (device === undefined || history.otherEditions?.includes(device)) return history.device;
+  return device;
 }
 
 /**
@@ -53,14 +61,14 @@ export function playsOf(history: PlayHistory, calendar: Calendar): Play[] {
   const day = (start: number) => localDay(start, calendar);
   const sessions = [...history.sessions, ...history.open].map((s) => ({
     ...pickPlay(s),
-    device: s.device ?? history.device,
+    device: deviceOf(s.device, history),
     day: day(s.start),
     sessions: 1,
     session: s,
   }));
   const totals = history.daily.map((d) => ({
     ...pickPlay(d),
-    device: d.device,
+    device: deviceOf(d.device, history),
     day: day(d.start),
     sessions: d.sessions,
     total: d,

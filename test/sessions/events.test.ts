@@ -16,6 +16,7 @@ describe("events", () => {
       { kind: "clock.jump", deltaMs: -60_000 },
       { kind: "checkpoint" },
       { kind: "run.stop" },
+      { kind: "run.stop", paused: true },
     ];
     expect(good.filter((signal) => !isCaptureSignal(signal))).toEqual([]);
     const bad = [
@@ -30,6 +31,7 @@ describe("events", () => {
       { kind: "focus", state: "idle" },
       { kind: "idle", state: "focused" },
       { kind: "clock.jump", deltaMs: Number.NaN },
+      { kind: "run.stop", paused: false },
       null,
       "checkpoint",
     ];

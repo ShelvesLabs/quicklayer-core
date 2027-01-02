@@ -7,6 +7,8 @@
         "sourceId": "synthetic:busy-month",
         "storeStatus": "ok",
         "paused": false,
+        "pausedAt": 0,
+        "deletedAt": 0,
         "sessions30": 19,
         "gameRunning": true,
         "retentionDays": 30,
@@ -910,6 +912,8 @@
         "sourceId": "synthetic:busy-month",
         "storeStatus": "ok",
         "paused": false,
+        "pausedAt": 0,
+        "deletedAt": 0,
         "sessions30": 19,
         "gameRunning": true,
         "retentionDays": 30,
@@ -1835,35 +1839,21 @@
         "sourceId": "synthetic:busy-month",
         "storeStatus": "ok",
         "paused": true,
-        "sessions30": 38,
-        "gameRunning": true,
+        "pausedAt": 1792067400000,
+        "deletedAt": 0,
+        "sessions30": 39,
+        "gameRunning": false,
         "retentionDays": 30,
         "historyDays": 730,
         "account": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
         "scope": "signed-in",
         "accountNames": {},
         "historyBytes": 12235,
-        "revision": 8
+        "revision": 9
       },
       "today": 20741,
       "rank": {
         "cards": [
-          {
-            "kind": "current",
-            "type": "current",
-            "appId": 910006,
-            "name": "Sunpatch Farm",
-            "score": 1,
-            "confidence": "high",
-            "evidence": [
-              {
-                "kind": "current",
-                "ms": 3300000,
-                "uncertain": false
-              }
-            ],
-            "place": 1
-          },
           {
             "kind": "context",
             "type": "streak",
@@ -1985,17 +1975,10 @@
             ]
           }
         ],
-        "considered": 5,
-        "suppressed": 0
+        "considered": 6,
+        "suppressed": 1
       },
-      "current": {
-        "appId": 910006,
-        "name": "Sunpatch Farm",
-        "start": 1792064100000,
-        "activeMs": 3300000,
-        "uncertainMs": 0,
-        "startUncertain": false
-      },
+      "current": null,
       "summaries": [
         {
           "period": "today",
@@ -2981,9 +2964,9 @@
               "interruptions": 0,
               "restarts": 0,
               "resumed": false,
-              "endReason": "open",
+              "endReason": "stop",
               "firstSeq": 58,
-              "lastSeq": 64,
+              "lastSeq": 63,
               "originSeq": 58,
               "flags": {},
               "battery": {
@@ -3013,7 +2996,9 @@
         "sourceId": "synthetic:busy-month",
         "storeStatus": "ok",
         "paused": false,
-        "sessions30": 38,
+        "pausedAt": 1792067400000,
+        "deletedAt": 0,
+        "sessions30": 39,
         "gameRunning": true,
         "retentionDays": 7,
         "historyDays": 730,
@@ -3021,7 +3006,7 @@
         "scope": "signed-in",
         "accountNames": {},
         "historyBytes": 12235,
-        "revision": 13
+        "revision": 14
       },
       "today": 20741,
       "rank": {
@@ -3147,14 +3132,14 @@
             ]
           }
         ],
-        "considered": 5,
-        "suppressed": 0
+        "considered": 6,
+        "suppressed": 1
       },
       "current": {
         "appId": 910006,
         "name": "Sunpatch Farm",
-        "start": 1792064100000,
-        "activeMs": 3300000,
+        "start": 1792067400000,
+        "activeMs": 0,
         "uncertainMs": 0,
         "startUncertain": false
       },
@@ -3163,14 +3148,14 @@
           "period": "today",
           "from": 1792022400000,
           "to": 1792067400000,
-          "sessions": 1,
+          "sessions": 2,
           "activeMs": 3300000,
           "overlapMs": 0,
           "uncertainMs": 0,
           "games": [
             {
               "appId": 910006,
-              "sessions": 1,
+              "sessions": 2,
               "activeMs": 3300000,
               "lastPlayed": 1792067400000,
               "longestMs": 3300000,
@@ -3185,7 +3170,7 @@
           "period": "week",
           "from": 1791504000000,
           "to": 1792067400000,
-          "sessions": 29,
+          "sessions": 30,
           "activeMs": 45120000,
           "overlapMs": 43800000,
           "uncertainMs": 2002,
@@ -3237,7 +3222,7 @@
             },
             {
               "appId": 910006,
-              "sessions": 1,
+              "sessions": 2,
               "activeMs": 3300000,
               "lastPlayed": 1792067400000,
               "longestMs": 3300000,
@@ -3252,7 +3237,7 @@
           "period": "month",
           "from": 1789516800000,
           "to": 1792067400000,
-          "sessions": 39,
+          "sessions": 40,
           "activeMs": 80520000,
           "overlapMs": 43800000,
           "uncertainMs": 2002,
@@ -3304,7 +3289,7 @@
             },
             {
               "appId": 910006,
-              "sessions": 1,
+              "sessions": 2,
               "activeMs": 3300000,
               "lastPlayed": 1792067400000,
               "longestMs": 3300000,
@@ -3319,7 +3304,7 @@
           "period": "quarter",
           "from": 1784332800000,
           "to": 1792067400000,
-          "sessions": 39,
+          "sessions": 40,
           "activeMs": 80520000,
           "overlapMs": 43800000,
           "uncertainMs": 2002,
@@ -3371,7 +3356,7 @@
             },
             {
               "appId": 910006,
-              "sessions": 1,
+              "sessions": 2,
               "activeMs": 3300000,
               "lastPlayed": 1792067400000,
               "longestMs": 3300000,
@@ -3386,7 +3371,7 @@
           "period": "range",
           "from": 1791504000000,
           "to": 1792067400000,
-          "sessions": 29,
+          "sessions": 30,
           "activeMs": 45120000,
           "overlapMs": 43800000,
           "uncertainMs": 2002,
@@ -3438,7 +3423,7 @@
             },
             {
               "appId": 910006,
-              "sessions": 1,
+              "sessions": 2,
               "activeMs": 3300000,
               "lastPlayed": 1792067400000,
               "longestMs": 3300000,
@@ -3453,7 +3438,7 @@
           "period": "range",
           "from": 1729036800000,
           "to": 1792067400000,
-          "sessions": 39,
+          "sessions": 40,
           "activeMs": 80520000,
           "overlapMs": 43800000,
           "uncertainMs": 2002,
@@ -3505,7 +3490,7 @@
             },
             {
               "appId": 910006,
-              "sessions": 1,
+              "sessions": 2,
               "activeMs": 3300000,
               "lastPlayed": 1792067400000,
               "longestMs": 3300000,
@@ -4131,6 +4116,25 @@
           "device": "0123456789abcdef0123456789abcdef",
           "sessions": [
             {
+              "id": "910006@65",
+              "appId": 910006,
+              "name": "Sunpatch Farm",
+              "account": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "start": 1792067400000,
+              "end": 1792067400000,
+              "activeMs": 0,
+              "idleMs": 0,
+              "uncertainMs": 0,
+              "interruptions": 0,
+              "restarts": 0,
+              "resumed": false,
+              "endReason": "open",
+              "firstSeq": 65,
+              "lastSeq": 68,
+              "originSeq": 65,
+              "flags": {}
+            },
+            {
               "id": "910006@58",
               "appId": 910006,
               "name": "Sunpatch Farm",
@@ -4143,9 +4147,9 @@
               "interruptions": 0,
               "restarts": 0,
               "resumed": false,
-              "endReason": "open",
+              "endReason": "stop",
               "firstSeq": 58,
-              "lastSeq": 68,
+              "lastSeq": 63,
               "originSeq": 58,
               "flags": {},
               "battery": {
@@ -4158,7 +4162,7 @@
           "daily": [],
           "game": {
             "appId": 910006,
-            "sessions": 1,
+            "sessions": 2,
             "activeMs": 3300000,
             "lastPlayed": 1792067400000,
             "longestMs": 3300000,
@@ -4237,6 +4241,7 @@
         },
         {
           "kind": "run.stop",
+          "paused": true,
           "seq": 64,
           "run": 4,
           "at": 1792067400000,
@@ -4998,7 +5003,8 @@
         }
       ],
       "prefs": {
-        "paused": false
+        "paused": false,
+        "pausedAt": 1792067400000
       }
     }
   },
@@ -5010,6 +5016,8 @@
         "sourceId": "synthetic:crash-recovery",
         "storeStatus": "ok",
         "paused": false,
+        "pausedAt": 0,
+        "deletedAt": 0,
         "sessions30": 2,
         "gameRunning": true,
         "retentionDays": 30,
@@ -5353,6 +5361,8 @@
         "sourceId": "synthetic:crash-recovery",
         "storeStatus": "ok",
         "paused": false,
+        "pausedAt": 0,
+        "deletedAt": 0,
         "sessions30": 2,
         "gameRunning": true,
         "retentionDays": 30,
@@ -5718,35 +5728,21 @@
         "sourceId": "synthetic:crash-recovery",
         "storeStatus": "ok",
         "paused": true,
-        "sessions30": 21,
-        "gameRunning": true,
+        "pausedAt": 1792067400000,
+        "deletedAt": 0,
+        "sessions30": 22,
+        "gameRunning": false,
         "retentionDays": 30,
         "historyDays": 730,
         "account": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
         "scope": "signed-in",
         "accountNames": {},
         "historyBytes": 8407,
-        "revision": 7
+        "revision": 8
       },
       "today": 20741,
       "rank": {
         "cards": [
-          {
-            "kind": "current",
-            "type": "current",
-            "appId": 910003,
-            "name": "Night Courier",
-            "score": 1,
-            "confidence": "high",
-            "evidence": [
-              {
-                "kind": "current",
-                "ms": 4800000,
-                "uncertain": false
-              }
-            ],
-            "place": 3
-          },
           {
             "kind": "context",
             "type": "streak",
@@ -5768,6 +5764,30 @@
               {
                 "kind": "time-week",
                 "ms": 14820000
+              }
+            ]
+          },
+          {
+            "kind": "context",
+            "type": "streak",
+            "appId": 910003,
+            "name": "Night Courier",
+            "score": 0.798611111111,
+            "parts": {
+              "recency": 1,
+              "repeatDays": 0.625,
+              "duration": 0.888888888889,
+              "continuity": 0.333333333333
+            },
+            "confidence": "high",
+            "evidence": [
+              {
+                "kind": "sessions-week",
+                "count": 3
+              },
+              {
+                "kind": "time-week",
+                "ms": 19200000
               }
             ]
           },
@@ -5847,14 +5867,7 @@
         "considered": 5,
         "suppressed": 0
       },
-      "current": {
-        "appId": 910003,
-        "name": "Night Courier",
-        "start": 1792062600000,
-        "activeMs": 4800000,
-        "uncertainMs": 1,
-        "startUncertain": false
-      },
+      "current": null,
       "summaries": [
         {
           "period": "today",
@@ -6302,9 +6315,9 @@
               "interruptions": 0,
               "restarts": 0,
               "resumed": false,
-              "endReason": "open",
+              "endReason": "stop",
               "firstSeq": 7,
-              "lastSeq": 22,
+              "lastSeq": 21,
               "originSeq": 7,
               "flags": {},
               "battery": {
@@ -6372,7 +6385,9 @@
         "sourceId": "synthetic:crash-recovery",
         "storeStatus": "ok",
         "paused": false,
-        "sessions30": 21,
+        "pausedAt": 1792067400000,
+        "deletedAt": 0,
+        "sessions30": 22,
         "gameRunning": true,
         "retentionDays": 7,
         "historyDays": 730,
@@ -6380,7 +6395,7 @@
         "scope": "signed-in",
         "accountNames": {},
         "historyBytes": 8407,
-        "revision": 11
+        "revision": 12
       },
       "today": 20741,
       "rank": {
@@ -6406,6 +6421,30 @@
               {
                 "kind": "time-week",
                 "ms": 14820000
+              }
+            ]
+          },
+          {
+            "kind": "context",
+            "type": "streak",
+            "appId": 910003,
+            "name": "Night Courier",
+            "score": 0.798611111111,
+            "parts": {
+              "recency": 1,
+              "repeatDays": 0.625,
+              "duration": 0.888888888889,
+              "continuity": 0.333333333333
+            },
+            "confidence": "high",
+            "evidence": [
+              {
+                "kind": "sessions-week",
+                "count": 3
+              },
+              {
+                "kind": "time-week",
+                "ms": 19200000
               }
             ]
           },
@@ -6480,30 +6519,6 @@
                 "ms": 4500000
               }
             ]
-          },
-          {
-            "kind": "context",
-            "type": "streak",
-            "appId": 910003,
-            "name": "Night Courier",
-            "score": 0.522710248368,
-            "parts": {
-              "recency": 0.654692287587,
-              "repeatDays": 0.425,
-              "duration": 0.666666666667,
-              "continuity": 0
-            },
-            "confidence": "medium",
-            "evidence": [
-              {
-                "kind": "sessions-week",
-                "count": 2
-              },
-              {
-                "kind": "time-week",
-                "ms": 14400000
-              }
-            ]
           }
         ],
         "considered": 5,
@@ -6512,24 +6527,24 @@
       "current": {
         "appId": 910003,
         "name": "Night Courier",
-        "start": 1792062600000,
-        "activeMs": 4800000,
-        "uncertainMs": 1,
-        "startUncertain": false
+        "start": 1792067400000,
+        "activeMs": 0,
+        "uncertainMs": 0,
+        "startUncertain": true
       },
       "summaries": [
         {
           "period": "today",
           "from": 1792022400000,
           "to": 1792067400000,
-          "sessions": 1,
+          "sessions": 2,
           "activeMs": 4800000,
           "overlapMs": 0,
           "uncertainMs": 1,
           "games": [
             {
               "appId": 910003,
-              "sessions": 1,
+              "sessions": 2,
               "activeMs": 4800000,
               "lastPlayed": 1792067400000,
               "longestMs": 4800000,
@@ -6544,14 +6559,14 @@
           "period": "week",
           "from": 1791504000000,
           "to": 1792067400000,
-          "sessions": 17,
+          "sessions": 18,
           "activeMs": 49920000,
           "overlapMs": 3000000,
           "uncertainMs": 2002,
           "games": [
             {
               "appId": 910003,
-              "sessions": 3,
+              "sessions": 4,
               "activeMs": 19200000,
               "lastPlayed": 1792067400000,
               "longestMs": 9000000,
@@ -6602,14 +6617,14 @@
           "period": "month",
           "from": 1789516800000,
           "to": 1792067400000,
-          "sessions": 22,
+          "sessions": 23,
           "activeMs": 67620000,
           "overlapMs": 3000000,
           "uncertainMs": 2002,
           "games": [
             {
               "appId": 910003,
-              "sessions": 4,
+              "sessions": 5,
               "activeMs": 26400000,
               "lastPlayed": 1792067400000,
               "longestMs": 9000000,
@@ -6660,14 +6675,14 @@
           "period": "quarter",
           "from": 1784332800000,
           "to": 1792067400000,
-          "sessions": 22,
+          "sessions": 23,
           "activeMs": 67620000,
           "overlapMs": 3000000,
           "uncertainMs": 2002,
           "games": [
             {
               "appId": 910003,
-              "sessions": 4,
+              "sessions": 5,
               "activeMs": 26400000,
               "lastPlayed": 1792067400000,
               "longestMs": 9000000,
@@ -6718,14 +6733,14 @@
           "period": "range",
           "from": 1791504000000,
           "to": 1792067400000,
-          "sessions": 17,
+          "sessions": 18,
           "activeMs": 49920000,
           "overlapMs": 3000000,
           "uncertainMs": 2002,
           "games": [
             {
               "appId": 910003,
-              "sessions": 3,
+              "sessions": 4,
               "activeMs": 19200000,
               "lastPlayed": 1792067400000,
               "longestMs": 9000000,
@@ -6776,14 +6791,14 @@
           "period": "range",
           "from": 1729036800000,
           "to": 1792067400000,
-          "sessions": 22,
+          "sessions": 23,
           "activeMs": 67620000,
           "overlapMs": 3000000,
           "uncertainMs": 2002,
           "games": [
             {
               "appId": 910003,
-              "sessions": 4,
+              "sessions": 5,
               "activeMs": 26400000,
               "lastPlayed": 1792067400000,
               "longestMs": 9000000,
@@ -6952,6 +6967,27 @@
           "device": "0123456789abcdef0123456789abcdef",
           "sessions": [
             {
+              "id": "910003@23",
+              "appId": 910003,
+              "name": "Night Courier",
+              "account": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "start": 1792067400000,
+              "end": 1792067400000,
+              "activeMs": 0,
+              "idleMs": 0,
+              "uncertainMs": 0,
+              "interruptions": 0,
+              "restarts": 0,
+              "resumed": false,
+              "endReason": "open",
+              "firstSeq": 23,
+              "lastSeq": 25,
+              "originSeq": 23,
+              "flags": {
+                "startUncertain": true
+              }
+            },
+            {
               "id": "910003@7",
               "appId": 910003,
               "name": "Night Courier",
@@ -6964,9 +7000,9 @@
               "interruptions": 0,
               "restarts": 0,
               "resumed": false,
-              "endReason": "open",
+              "endReason": "stop",
               "firstSeq": 7,
-              "lastSeq": 25,
+              "lastSeq": 21,
               "originSeq": 7,
               "flags": {},
               "battery": {
@@ -7017,7 +7053,7 @@
           "daily": [],
           "game": {
             "appId": 910003,
-            "sessions": 3,
+            "sessions": 4,
             "activeMs": 19200000,
             "lastPlayed": 1792067400000,
             "longestMs": 9000000,
@@ -7154,6 +7190,7 @@
         },
         {
           "kind": "run.stop",
+          "paused": true,
           "seq": 22,
           "run": 3,
           "at": 1792067400000,
@@ -7602,7 +7639,8 @@
         }
       ],
       "prefs": {
-        "paused": false
+        "paused": false,
+        "pausedAt": 1792067400000
       }
     }
   },
@@ -7614,6 +7652,8 @@
         "sourceId": "synthetic:first-run",
         "storeStatus": "ok",
         "paused": false,
+        "pausedAt": 0,
+        "deletedAt": 0,
         "sessions30": 0,
         "gameRunning": false,
         "retentionDays": 30,
@@ -7715,6 +7755,8 @@
         "sourceId": "synthetic:first-run",
         "storeStatus": "ok",
         "paused": false,
+        "pausedAt": 0,
+        "deletedAt": 0,
         "sessions30": 0,
         "gameRunning": false,
         "retentionDays": 30,
@@ -7833,6 +7875,8 @@
         "sourceId": "synthetic:first-run",
         "storeStatus": "ok",
         "paused": true,
+        "pausedAt": 1792067400000,
+        "deletedAt": 0,
         "sessions30": 19,
         "gameRunning": false,
         "retentionDays": 30,
@@ -7841,7 +7885,7 @@
         "scope": "signed-in",
         "accountNames": {},
         "historyBytes": 6661,
-        "revision": 4
+        "revision": 5
       },
       "today": 20741,
       "rank": {
@@ -8284,6 +8328,8 @@
         "sourceId": "synthetic:first-run",
         "storeStatus": "ok",
         "paused": false,
+        "pausedAt": 1792067400000,
+        "deletedAt": 0,
         "sessions30": 19,
         "gameRunning": false,
         "retentionDays": 7,
@@ -8292,7 +8338,7 @@
         "scope": "signed-in",
         "accountNames": {},
         "historyBytes": 6661,
-        "revision": 7
+        "revision": 8
       },
       "today": 20741,
       "rank": {
@@ -8747,6 +8793,7 @@
         },
         {
           "kind": "run.stop",
+          "paused": true,
           "seq": 2,
           "run": 1,
           "at": 1792067400000,
@@ -9134,7 +9181,8 @@
       "daily": [],
       "corrections": [],
       "prefs": {
-        "paused": false
+        "paused": false,
+        "pausedAt": 1792067400000
       }
     }
   },
@@ -9146,6 +9194,8 @@
         "sourceId": "synthetic:on-the-go",
         "storeStatus": "ok",
         "paused": false,
+        "pausedAt": 0,
+        "deletedAt": 0,
         "sessions30": 3,
         "gameRunning": false,
         "retentionDays": 30,
@@ -9529,6 +9579,8 @@
         "sourceId": "synthetic:on-the-go",
         "storeStatus": "ok",
         "paused": false,
+        "pausedAt": 0,
+        "deletedAt": 0,
         "sessions30": 3,
         "gameRunning": false,
         "retentionDays": 30,
@@ -9929,6 +9981,8 @@
         "sourceId": "synthetic:on-the-go",
         "storeStatus": "ok",
         "paused": true,
+        "pausedAt": 1792067400000,
+        "deletedAt": 0,
         "sessions30": 22,
         "gameRunning": false,
         "retentionDays": 30,
@@ -9937,7 +9991,7 @@
         "scope": "signed-in",
         "accountNames": {},
         "historyBytes": 7663,
-        "revision": 5
+        "revision": 6
       },
       "today": 20741,
       "rank": {
@@ -10642,6 +10696,8 @@
         "sourceId": "synthetic:on-the-go",
         "storeStatus": "ok",
         "paused": false,
+        "pausedAt": 1792067400000,
+        "deletedAt": 0,
         "sessions30": 22,
         "gameRunning": false,
         "retentionDays": 7,
@@ -10650,7 +10706,7 @@
         "scope": "signed-in",
         "accountNames": {},
         "historyBytes": 7663,
-        "revision": 8
+        "revision": 9
       },
       "today": 20741,
       "rank": {
@@ -11375,6 +11431,7 @@
         },
         {
           "kind": "run.stop",
+          "paused": true,
           "seq": 18,
           "run": 3,
           "at": 1792067400000,
@@ -11834,7 +11891,8 @@
         }
       ],
       "prefs": {
-        "paused": false
+        "paused": false,
+        "pausedAt": 1792067400000
       }
     }
   },
@@ -11846,6 +11904,8 @@
         "sourceId": "synthetic:sleep-resume",
         "storeStatus": "ok",
         "paused": false,
+        "pausedAt": 0,
+        "deletedAt": 0,
         "sessions30": 2,
         "gameRunning": false,
         "retentionDays": 30,
@@ -12075,6 +12135,8 @@
         "sourceId": "synthetic:sleep-resume",
         "storeStatus": "ok",
         "paused": false,
+        "pausedAt": 0,
+        "deletedAt": 0,
         "sessions30": 2,
         "gameRunning": false,
         "retentionDays": 30,
@@ -12321,6 +12383,8 @@
         "sourceId": "synthetic:sleep-resume",
         "storeStatus": "ok",
         "paused": true,
+        "pausedAt": 1792067400000,
+        "deletedAt": 0,
         "sessions30": 21,
         "gameRunning": false,
         "retentionDays": 30,
@@ -12329,7 +12393,7 @@
         "scope": "signed-in",
         "accountNames": {},
         "historyBytes": 7265,
-        "revision": 5
+        "revision": 6
       },
       "today": 20741,
       "rank": {
@@ -12887,6 +12951,8 @@
         "sourceId": "synthetic:sleep-resume",
         "storeStatus": "ok",
         "paused": false,
+        "pausedAt": 1792067400000,
+        "deletedAt": 0,
         "sessions30": 21,
         "gameRunning": false,
         "retentionDays": 7,
@@ -12895,7 +12961,7 @@
         "scope": "signed-in",
         "accountNames": {},
         "historyBytes": 7265,
-        "revision": 8
+        "revision": 9
       },
       "today": 20741,
       "rank": {
@@ -13472,6 +13538,7 @@
         },
         {
           "kind": "run.stop",
+          "paused": true,
           "seq": 8,
           "run": 2,
           "at": 1792067400000,
@@ -13901,7 +13968,8 @@
         }
       ],
       "prefs": {
-        "paused": false
+        "paused": false,
+        "pausedAt": 1792067400000
       }
     }
   },
@@ -13913,6 +13981,8 @@
         "sourceId": "synthetic:thin-evidence",
         "storeStatus": "ok",
         "paused": false,
+        "pausedAt": 0,
+        "deletedAt": 0,
         "sessions30": 1,
         "gameRunning": false,
         "retentionDays": 30,
@@ -14107,6 +14177,8 @@
         "sourceId": "synthetic:thin-evidence",
         "storeStatus": "ok",
         "paused": false,
+        "pausedAt": 0,
+        "deletedAt": 0,
         "sessions30": 1,
         "gameRunning": false,
         "retentionDays": 30,
@@ -14318,6 +14390,8 @@
         "sourceId": "synthetic:thin-evidence",
         "storeStatus": "ok",
         "paused": true,
+        "pausedAt": 1792067400000,
+        "deletedAt": 0,
         "sessions30": 20,
         "gameRunning": false,
         "retentionDays": 30,
@@ -14326,7 +14400,7 @@
         "scope": "signed-in",
         "accountNames": {},
         "historyBytes": 7009,
-        "revision": 5
+        "revision": 6
       },
       "today": 20741,
       "rank": {
@@ -14921,6 +14995,8 @@
         "sourceId": "synthetic:thin-evidence",
         "storeStatus": "ok",
         "paused": false,
+        "pausedAt": 1792067400000,
+        "deletedAt": 0,
         "sessions30": 20,
         "gameRunning": false,
         "retentionDays": 7,
@@ -14929,7 +15005,7 @@
         "scope": "signed-in",
         "accountNames": {},
         "historyBytes": 7009,
-        "revision": 8
+        "revision": 9
       },
       "today": 20741,
       "rank": {
@@ -15544,6 +15620,7 @@
         },
         {
           "kind": "run.stop",
+          "paused": true,
           "seq": 8,
           "run": 2,
           "at": 1792067400000,
@@ -15955,7 +16032,8 @@
         }
       ],
       "prefs": {
-        "paused": false
+        "paused": false,
+        "pausedAt": 1792067400000
       }
     }
   },
@@ -15967,6 +16045,8 @@
         "sourceId": "synthetic:week-of-play",
         "storeStatus": "ok",
         "paused": false,
+        "pausedAt": 0,
+        "deletedAt": 0,
         "sessions30": 9,
         "gameRunning": true,
         "retentionDays": 30,
@@ -16589,6 +16669,8 @@
         "sourceId": "synthetic:week-of-play",
         "storeStatus": "ok",
         "paused": false,
+        "pausedAt": 0,
+        "deletedAt": 0,
         "sessions30": 9,
         "gameRunning": true,
         "retentionDays": 30,
@@ -17233,35 +17315,21 @@
         "sourceId": "synthetic:week-of-play",
         "storeStatus": "ok",
         "paused": true,
-        "sessions30": 28,
-        "gameRunning": true,
+        "pausedAt": 1792067400000,
+        "deletedAt": 0,
+        "sessions30": 29,
+        "gameRunning": false,
         "retentionDays": 30,
         "historyDays": 730,
         "account": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
         "scope": "signed-in",
         "accountNames": {},
         "historyBytes": 9591,
-        "revision": 8
+        "revision": 9
       },
       "today": 20741,
       "rank": {
         "cards": [
-          {
-            "kind": "current",
-            "type": "current",
-            "appId": 910006,
-            "name": "Sunpatch Farm",
-            "score": 1,
-            "confidence": "high",
-            "evidence": [
-              {
-                "kind": "current",
-                "ms": 4320000,
-                "uncertain": false
-              }
-            ],
-            "place": 1
-          },
           {
             "kind": "context",
             "type": "streak",
@@ -17381,19 +17449,36 @@
                 "ms": 4500000
               }
             ]
+          },
+          {
+            "kind": "context",
+            "type": "recent",
+            "appId": 910006,
+            "name": "Sunpatch Farm",
+            "score": 0.5,
+            "parts": {
+              "recency": 1,
+              "repeatDays": 0.2,
+              "duration": 0.2,
+              "continuity": 0
+            },
+            "confidence": "medium",
+            "evidence": [
+              {
+                "kind": "last-played",
+                "daysAgo": 0
+              },
+              {
+                "kind": "time-week",
+                "ms": 4320000
+              }
+            ]
           }
         ],
-        "considered": 5,
+        "considered": 6,
         "suppressed": 0
       },
-      "current": {
-        "appId": 910006,
-        "name": "Sunpatch Farm",
-        "start": 1792063080000,
-        "activeMs": 4320000,
-        "uncertainMs": 0,
-        "startUncertain": false
-      },
+      "current": null,
       "summaries": [
         {
           "period": "today",
@@ -18253,9 +18338,9 @@
               "interruptions": 0,
               "restarts": 0,
               "resumed": false,
-              "endReason": "open",
+              "endReason": "stop",
               "firstSeq": 31,
-              "lastSeq": 37,
+              "lastSeq": 36,
               "originSeq": 31,
               "flags": {},
               "battery": {
@@ -18285,7 +18370,9 @@
         "sourceId": "synthetic:week-of-play",
         "storeStatus": "ok",
         "paused": false,
-        "sessions30": 28,
+        "pausedAt": 1792067400000,
+        "deletedAt": 0,
+        "sessions30": 29,
         "gameRunning": true,
         "retentionDays": 7,
         "historyDays": 730,
@@ -18293,7 +18380,7 @@
         "scope": "signed-in",
         "accountNames": {},
         "historyBytes": 9591,
-        "revision": 13
+        "revision": 14
       },
       "today": 20741,
       "rank": {
@@ -18417,16 +18504,40 @@
                 "ms": 4500000
               }
             ]
+          },
+          {
+            "kind": "context",
+            "type": "recent",
+            "appId": 910006,
+            "name": "Sunpatch Farm",
+            "score": 0.5,
+            "parts": {
+              "recency": 1,
+              "repeatDays": 0.2,
+              "duration": 0.2,
+              "continuity": 0
+            },
+            "confidence": "medium",
+            "evidence": [
+              {
+                "kind": "last-played",
+                "daysAgo": 0
+              },
+              {
+                "kind": "time-week",
+                "ms": 4320000
+              }
+            ]
           }
         ],
-        "considered": 5,
+        "considered": 6,
         "suppressed": 0
       },
       "current": {
         "appId": 910006,
         "name": "Sunpatch Farm",
-        "start": 1792063080000,
-        "activeMs": 4320000,
+        "start": 1792067400000,
+        "activeMs": 0,
         "uncertainMs": 0,
         "startUncertain": false
       },
@@ -18435,14 +18546,14 @@
           "period": "today",
           "from": 1792022400000,
           "to": 1792067400000,
-          "sessions": 1,
+          "sessions": 2,
           "activeMs": 4320000,
           "overlapMs": 0,
           "uncertainMs": 0,
           "games": [
             {
               "appId": 910006,
-              "sessions": 1,
+              "sessions": 2,
               "activeMs": 4320000,
               "lastPlayed": 1792067400000,
               "longestMs": 4320000,
@@ -18457,7 +18568,7 @@
           "period": "week",
           "from": 1791504000000,
           "to": 1792067400000,
-          "sessions": 22,
+          "sessions": 23,
           "activeMs": 57540000,
           "overlapMs": 19200000,
           "uncertainMs": 2001,
@@ -18509,7 +18620,7 @@
             },
             {
               "appId": 910006,
-              "sessions": 1,
+              "sessions": 2,
               "activeMs": 4320000,
               "lastPlayed": 1792067400000,
               "longestMs": 4320000,
@@ -18524,7 +18635,7 @@
           "period": "month",
           "from": 1789516800000,
           "to": 1792067400000,
-          "sessions": 29,
+          "sessions": 30,
           "activeMs": 80340000,
           "overlapMs": 19200000,
           "uncertainMs": 2001,
@@ -18576,7 +18687,7 @@
             },
             {
               "appId": 910006,
-              "sessions": 1,
+              "sessions": 2,
               "activeMs": 4320000,
               "lastPlayed": 1792067400000,
               "longestMs": 4320000,
@@ -18591,7 +18702,7 @@
           "period": "quarter",
           "from": 1784332800000,
           "to": 1792067400000,
-          "sessions": 29,
+          "sessions": 30,
           "activeMs": 80340000,
           "overlapMs": 19200000,
           "uncertainMs": 2001,
@@ -18643,7 +18754,7 @@
             },
             {
               "appId": 910006,
-              "sessions": 1,
+              "sessions": 2,
               "activeMs": 4320000,
               "lastPlayed": 1792067400000,
               "longestMs": 4320000,
@@ -18658,7 +18769,7 @@
           "period": "range",
           "from": 1791504000000,
           "to": 1792067400000,
-          "sessions": 22,
+          "sessions": 23,
           "activeMs": 57540000,
           "overlapMs": 19200000,
           "uncertainMs": 2001,
@@ -18710,7 +18821,7 @@
             },
             {
               "appId": 910006,
-              "sessions": 1,
+              "sessions": 2,
               "activeMs": 4320000,
               "lastPlayed": 1792067400000,
               "longestMs": 4320000,
@@ -18725,7 +18836,7 @@
           "period": "range",
           "from": 1729036800000,
           "to": 1792067400000,
-          "sessions": 29,
+          "sessions": 30,
           "activeMs": 80340000,
           "overlapMs": 19200000,
           "uncertainMs": 2001,
@@ -18777,7 +18888,7 @@
             },
             {
               "appId": 910006,
-              "sessions": 1,
+              "sessions": 2,
               "activeMs": 4320000,
               "lastPlayed": 1792067400000,
               "longestMs": 4320000,
@@ -19277,6 +19388,25 @@
           "device": "0123456789abcdef0123456789abcdef",
           "sessions": [
             {
+              "id": "910006@38",
+              "appId": 910006,
+              "name": "Sunpatch Farm",
+              "account": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "start": 1792067400000,
+              "end": 1792067400000,
+              "activeMs": 0,
+              "idleMs": 0,
+              "uncertainMs": 0,
+              "interruptions": 0,
+              "restarts": 0,
+              "resumed": false,
+              "endReason": "open",
+              "firstSeq": 38,
+              "lastSeq": 41,
+              "originSeq": 38,
+              "flags": {}
+            },
+            {
               "id": "910006@31",
               "appId": 910006,
               "name": "Sunpatch Farm",
@@ -19289,9 +19419,9 @@
               "interruptions": 0,
               "restarts": 0,
               "resumed": false,
-              "endReason": "open",
+              "endReason": "stop",
               "firstSeq": 31,
-              "lastSeq": 41,
+              "lastSeq": 36,
               "originSeq": 31,
               "flags": {},
               "battery": {
@@ -19304,7 +19434,7 @@
           "daily": [],
           "game": {
             "appId": 910006,
-            "sessions": 1,
+            "sessions": 2,
             "activeMs": 4320000,
             "lastPlayed": 1792067400000,
             "longestMs": 4320000,
@@ -19383,6 +19513,7 @@
         },
         {
           "kind": "run.stop",
+          "paused": true,
           "seq": 37,
           "run": 4,
           "at": 1792067400000,
@@ -19964,7 +20095,8 @@
         }
       ],
       "prefs": {
-        "paused": false
+        "paused": false,
+        "pausedAt": 1792067400000
       }
     }
   }

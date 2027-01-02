@@ -1,13 +1,15 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use game_progress::GameProgress;
+use game_progress::manifest::{Answer, Fetch};
 use quicklayer_backend::last_input::LastInput;
-use quicklayer_backend::methods::{Place, names, register};
+use quicklayer_backend::methods::{Place, names, place_of, register};
 use quicklayer_backend::values::Values;
 use rusqlite::Connection;
 use serde_json::{Value, json};
-use shps_backend::Backend;
 use shps_backend::testing::TestRun;
+use shps_backend::{Backend, Context};
 use tempfile::TempDir;
 
 const ACCOUNT: &str = "76561197960287930";
@@ -19,6 +21,35 @@ impl LastInput for IdleFor {
     fn idle_for(&self) -> Option<u64> {
         self.0
     }
+}
+
+const PLACES: &str = "Low Orbit:
+  files:
+    <home>/.config/loworbit/*.sav:
+      tags:
+        - save
+  steam:
+    id: 620
+";
+
+/// Answers with a made-up list of save places.
+struct List;
+
+impl Fetch for List {
+    fn fetch(&self, _: &str, _: Option<&str>) -> Answer {
+        Answer::Body {
+            etag: None,
+            body: Box::new(PLACES.as_bytes()),
+        }
+    }
+}
+
+fn progress_of(home: &Path) -> GameProgress {
+    let mut engine = GameProgress::new(home);
+    engine.folder = home.join("progress");
+    engine.sessions = Some(home.join("sessions"));
+    engine.fetch = Box::new(List);
+    engine
 }
 
 struct Run {
@@ -33,11 +64,13 @@ fn started(idle_for: Option<u64>, ready: impl FnOnce(&Path)) -> Run {
     fs::create_dir_all(root.join("home/plugins/data")).unwrap();
     ready(&root);
     let data = root.join("home/plugins/data");
+    let home = root.join("home");
     let place = Place {
         values: Values::new(root.join("settings")),
         home: root.join("home").to_string_lossy().into_owned(),
         plugins_data: data.clone(),
         plugins: vec![data],
+        progress: Box::new(move || progress_of(&home)),
     };
     let mut backend = Backend::new();
     register(&mut backend, place, IdleFor(idle_for));
@@ -151,6 +184,102 @@ fn answers_every_method_it_names() {
         let error = reply["error"].as_str().unwrap_or_default();
         assert!(!error.starts_with("unknown method"), "{name}");
     }
+}
+
+fn install(root: &Path) {
+    let apps = root.join("home/.local/share/Steam/steamapps");
+    fs::create_dir_all(apps.join("common/Low Orbit")).unwrap();
+    let library = format!(
+        r#""libraryfolders" {{ "0" {{ "path" "{}" "apps" {{ "620" "1" }} }} }}"#,
+        root.join("home/.local/share/Steam").to_string_lossy()
+    );
+    fs::write(apps.join("libraryfolders.vdf"), library).unwrap();
+    let app = r#""AppState" { "appid" "620" "name" "Low Orbit" "installdir" "Low Orbit" }"#;
+    fs::write(apps.join("appmanifest_620.acf"), app).unwrap();
+}
+
+fn tracked() -> Run {
+    let mut run = started(None, install);
+    let list = result(&mut run, "game_progress_refresh", json!({ "force": true }));
+    assert_eq!(list["known"], 1);
+    let look = result(
+        &mut run,
+        "game_progress_session_start",
+        json!({ "app_id": 620 }),
+    );
+    assert_eq!(look["tracking"], true);
+    run
+}
+
+fn save(run: &Run) {
+    let saves = run.root.join("home/.config/loworbit");
+    fs::create_dir_all(&saves).unwrap();
+    fs::write(saves.join("slot.sav"), "1").unwrap();
+}
+
+#[test]
+fn tells_a_save_made_during_the_session() {
+    let mut run = tracked();
+    save(&run);
+    let game = json!({ "app_id": 620 });
+    let changed = result(&mut run, "game_progress_session_check", game);
+    assert_eq!(changed["saved"], true);
+}
+
+#[test]
+fn stops_following_the_saves_when_the_session_ends() {
+    let mut run = tracked();
+    save(&run);
+    let game = json!({ "app_id": 620 });
+    let ended = result(&mut run, "game_progress_session_end", game.clone());
+    assert_eq!(ended["addedFiles"], 1);
+    let after = result(&mut run, "game_progress_session_check", game);
+    assert_eq!(after["tracking"], false);
+}
+
+#[test]
+fn erases_the_list_and_only_its_own_sessions() {
+    let mut run = tracked();
+    let others = run.root.join("home/progress/sessions");
+    fs::create_dir_all(&others).unwrap();
+    fs::write(others.join("620.json"), "{}").unwrap();
+    let left = result(&mut run, "game_progress_clear", json!({}));
+    assert_eq!(left["cleared"], true);
+    assert!(!run.root.join("home/sessions").exists());
+    assert!(others.join("620.json").exists());
+}
+
+#[test]
+fn erases_nothing_of_the_settings_or_the_history() {
+    let folder = tempfile::tempdir().unwrap();
+    let at = |name: &str| folder.path().join(name);
+    let kept = [
+        at("settings/values.json"),
+        at("runtime/history.json"),
+        at("runtime/left.part"),
+    ];
+    for path in &kept {
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, "{}").unwrap();
+    }
+    let vars = [
+        ("SHPS_PLUGIN_ID", PathBuf::from("test")),
+        ("SHPS_PLUGIN_DIR", at("plugin")),
+        ("SHPS_PLUGIN_SETTINGS_DIR", at("settings")),
+        ("SHPS_PLUGIN_RUNTIME_DIR", at("runtime")),
+        ("SHPS_PLUGIN_LOG_DIR", at("log")),
+    ];
+    let vars = vars.map(|(name, path)| (name.into(), path.to_string_lossy().into_owned()));
+    let context = Context::from_vars(vars).unwrap();
+    let mut engine = (place_of(&context).progress)();
+    engine.folder = at("shared");
+    let sessions = engine.sessions.clone().unwrap();
+    fs::create_dir_all(&sessions).unwrap();
+    let look = json!({ "startedAt": 1, "files": {}, "saves": 0, "seenNs": 0 });
+    fs::write(sessions.join("620.json"), look.to_string()).unwrap();
+    assert_eq!(engine.clear()["cleared"], true);
+    assert!(!sessions.exists());
+    assert!(kept.iter().all(|path| path.exists()));
 }
 
 #[test]

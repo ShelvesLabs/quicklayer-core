@@ -34,6 +34,7 @@
     }
   },
   "explanation.current.unknown": "Começou antes do início da captura",
+  "explanation.current.under-minute": "Menos de um minuto até agora",
   "explanation.current.about": "Cerca de {duration} até agora",
   "explanation.current.exact": "{duration} até agora",
   "explanation.current.place": {

@@ -1,10 +1,8 @@
 //! A play history file the user picked for the import: another program's export, its database,
 //! or an archive that packs the database. Only read, and only inside the home folder.
 
-use std::ffi::OsStr;
 use std::fs::File;
 use std::io::{self, Read, Seek, SeekFrom};
-use std::os::fd::OwnedFd;
 use std::path::{Path, PathBuf};
 
 use serde_json::{Map, Value};
@@ -12,8 +10,9 @@ use zip::{CompressionMethod, ZipArchive};
 
 use super::places::{MAX_DATABASE, as_text, copies_in, format_of, read_database, regular_file};
 use super::tables;
+use crate::folder::Folder;
 use crate::home::{inside, names_secret};
-use crate::paths::{folder_in, is_within, name_of, resolve, suffix_of};
+use crate::paths::{is_within, name_of, resolve, suffix_of};
 use crate::reading::{Fail, Outcome, Reading};
 use crate::values::MAX_READ;
 
@@ -233,7 +232,7 @@ fn archive_names(given: &Map<String, Value>) -> Outcome<(&str, &str)> {
 }
 
 fn read_archive(
-    folder: &OwnedFd,
+    folder: &Folder,
     name: &str,
     scratch: &Path,
     given: &Map<String, Value>,
@@ -256,7 +255,7 @@ fn read_archive(
 }
 
 fn read_picked_database(
-    folder: &OwnedFd,
+    folder: &Folder,
     name: &str,
     scratch: &Path,
     given: &Map<String, Value>,
@@ -268,7 +267,7 @@ fn read_picked_database(
 }
 
 fn read_export(
-    folder: &OwnedFd,
+    folder: &Folder,
     name: &str,
     _: &Path,
     _: &Map<String, Value>,
@@ -279,7 +278,7 @@ fn read_export(
     String::from_utf8(export).map_err(|_| DAMAGED)
 }
 
-type Reader = fn(&OwnedFd, &str, &Path, &Map<String, Value>, &Reading) -> Outcome<String>;
+type Reader = fn(&Folder, &str, &Path, &Map<String, Value>, &Reading) -> Outcome<String>;
 
 fn reader_for(ending: &str) -> Option<Reader> {
     match ending {
@@ -336,8 +335,8 @@ pub fn read_chosen(
         .parent()
         .and_then(|p| p.strip_prefix(&top).ok())
         .unwrap_or(Path::new(""));
-    let parts: Vec<&OsStr> = within.iter().collect();
-    let folder = folder_in(&top, &parts)?;
+    let parts: Option<Vec<&str>> = within.iter().map(|part| part.to_str()).collect();
+    let folder = Folder::below(&top, &parts.ok_or(Fail::Refused("unreadable"))?)?;
     read(&folder, &name_of(&target), picked.scratch, given, reading)
 }
 

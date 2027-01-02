@@ -29,14 +29,17 @@ async function filledStore(policy: Partial<RetentionPolicy>, seed = 7): Promise<
       },
       t,
       t,
+      true,
     );
-    await store.append({ kind: "idle", state: "active" }, t + 1, t + 1);
+    await store.append({ kind: "idle", state: "active" }, t + 1, t + 1, true);
     await store.append(
       { kind: "app.stop", appId: game },
       t + minutes * MINUTE,
       t + minutes * MINUTE,
+      true,
     );
   }
+  await store.save();
   return store;
 }
 

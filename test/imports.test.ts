@@ -57,4 +57,11 @@ describe("the views", () => {
       'import { openArt } from "@shelveslabs/data/art"',
     ]);
   });
+
+  it("take the types alone of a game's progress, and join a game's ids with the identity library", () => {
+    const named = importsFrom(join(src, "presentation"), "@open-gaming-tools/");
+    expect(named.filter((statement) => !statement.startsWith("import type"))).toEqual([
+      'import { identitiesFrom, steamIdsOf, steamRef } from "@open-gaming-tools/game-identity"',
+    ]);
+  });
 });

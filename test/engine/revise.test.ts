@@ -197,7 +197,7 @@ describe("revising through the engine", () => {
     expect(engine.historyView()?.view.revised?.excluded).toMatchObject([{ id: sessions[3].id }]);
   });
 
-  it("leaves nothing of a purge beside the history, here or in a backup", async () => {
+  it("leaves nothing of a purge but its date beside the history, here or in a backup", async () => {
     const { engine, kv } = await engineWith();
     await engine.revise({ kind: "move", sessions: [sessions[0].id], appId: 8 });
     await engine.importPlan({ ...NOTEBOOK, totals: [{ appId: 4, activeMs: HOUR }] });
@@ -211,7 +211,8 @@ describe("revising through the engine", () => {
     expect(keysOf(after.kv.dump())).toEqual(SIX);
     expect(await backedUp(after.engine)).toEqual(SIX);
     await engine.purge();
-    expect(keysOf(kv.dump())).toEqual(["meta", "prefs"]);
+    expect(keysOf(kv.dump())).toEqual(["deleted-at", "meta", "prefs"]);
+    expect(await backedUp(engine)).not.toContain("deleted-at");
   });
 
   it("leaves nothing of a session deleted for good in the file or in a backup", async () => {

@@ -1,7 +1,16 @@
-// The full backup and the restore points in the History section. The backup is made before the
+// The full backup and the restore points, among the history's data. The backup is made before the
 // press, so its button says at once whether there is one to save.
-import { ShActionGroup, ShButton, ShIcon, ShRow, ShStatusLine, ShToggleRow } from "@shelveslabs/ui";
-import { useEffect, useState } from "react";
+import {
+  ShNote,
+  ShButton,
+  ShConfirm,
+  ShIcon,
+  ShRow,
+  ShStatusLine,
+  ShToggleRow,
+  useShConfirm,
+} from "@shelveslabs/ui";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import {
   type BackupFile,
   type Engine,
@@ -14,10 +23,12 @@ import {
   type Translate as TranslateOf,
 } from "../index";
 import type { PresentationKey } from "./catalogs";
+import { DataCard } from "./data-card";
 import { useFileDialog } from "./file-dialog";
 import type { HistoryFiles } from "./files";
 import { type Question, type Turn, useTalk } from "./history-talk";
 import { useStore } from "./hooks";
+import { LandOnLastStop } from "./land";
 import { OpenFileIcon, SaveFileIcon } from "./panel-icons";
 
 type Translate = TranslateOf<PresentationKey>;
@@ -252,7 +263,7 @@ function RestoreQuestion(props: {
   );
 }
 
-/** "Back up everything" and "Restore a backup" on one row, with what a restore brings back before
+/** "Back up everything" and "Restore a backup", with what a restore brings back before
  *  it runs. */
 export function BackupActions(props: {
   engine: BackupEngine;
@@ -280,37 +291,28 @@ export function BackupActions(props: {
   const line = talk.toldIn("backup");
   const refusal = backupRefusal(file, t);
   return (
-    <>
-      <ShRow
-        label={t("panel.backup.label")}
-        description={t("panel.backup.description")}
-        after={
-          <ShActionGroup
-            compact
-            actions={[
-              {
-                id: "save",
-                icon: <SaveFileIcon />,
-                label: t("panel.backup.button"),
-                disabled: !file?.ok,
-                onActivate: () => void save(),
-              },
-              {
-                id: "open",
-                icon: <OpenFileIcon />,
-                label: t("panel.restore.button"),
-                disabled: talk.question?.kind === "restore",
-                onActivate: () => void open(),
-              },
-            ]}
-          />
-        }
-      />
+    <DataCard title={t("panel.backup.label")} text={t("panel.backup.description")}>
+      <ShButton
+        shape="wide"
+        icon={<SaveFileIcon />}
+        disabled={!file?.ok}
+        onActivate={() => void save()}
+      >
+        {t("panel.backup.button")}
+      </ShButton>
+      <ShButton
+        shape="wide"
+        icon={<OpenFileIcon />}
+        disabled={talk.question?.kind === "restore"}
+        onActivate={() => void open()}
+      >
+        {t("panel.restore.button")}
+      </ShButton>
       {refusal ? <ShStatusLine state="warning" label={refusal} /> : null}
       {picker.inline}
       <RestoreQuestion talk={talk} run={run} days={retentionDays} locale={props.locale} t={t} />
       {line ? <ShStatusLine state={line.ok ? "ok" : "warning"} label={line.text} /> : null}
-    </>
+    </DataCard>
   );
 }
 
@@ -319,14 +321,22 @@ function pointDetail(point: RestorePoint, t: Translate): string {
   return t(point.made === "user" ? "panel.points.user" : "panel.points.automatic", { size });
 }
 
-/** The restore points, read again whenever the history changes and after each action. */
-function usePoints(engine: BackupEngine) {
+// The points last read over each history. A page that comes back draws them at once, so what is
+// under them keeps its place.
+const lastRead = new WeakMap<object, readonly RestorePoint[] | null>();
+
+/** The restore points, read again whenever the history changes and after each action; null where
+ *  the edition keeps none. */
+export function usePoints(engine: Pick<BackupEngine, "state" | "restorePoints">) {
   const { revision } = useStore(engine.state);
-  const [points, setPoints] = useState<readonly RestorePoint[] | null>(null);
+  const [points, setPoints] = useState(() => lastRead.get(engine) ?? null);
   const [asked, setAsked] = useState(0);
   useEffect(() => {
     let live = true;
-    void engine.restorePoints().then((next) => live && setPoints(next));
+    void engine.restorePoints().then((next) => {
+      lastRead.set(engine, next);
+      if (live) setPoints(next);
+    });
     return () => {
       live = false;
     };
@@ -339,9 +349,9 @@ function usedText(outcome: "restored" | "unreadable", date: string, t: Translate
   return { ok: true, text: t("panel.points.restored", { date }) };
 }
 
-/** Bringing a point back, and the user's answer when no point of the history as it is now can be
- *  saved first. */
-function usePointRestore(
+/** Bringing a point back, with the user's answer when no point of the history as it is now can be
+ *  saved first, making one and removing one. */
+function usePointActions(
   engine: BackupEngine,
   locale: string | undefined,
   t: Translate,
@@ -367,48 +377,122 @@ function usePointRestore(
     if (!(await engine.makeRestorePoint())) tell(turn, notSaved(t));
     again();
   };
+  /** Calls `gone` once the point is no longer there. */
+  const remove = async (point: RestorePoint, gone: () => void) => {
+    const turn = talk.begin();
+    const line = { ...failed(t), row: "points" } as const;
+    await turn.answer(engine.removeRestorePoint(point.id), line, (removed) =>
+      removed ? gone() : turn.tell(line),
+    );
+    again();
+  };
   const stopped = talk.question?.kind === "use-anyway" ? talk.question.point : null;
-  return { line: talk.toldIn("points"), stopped, use, make };
+  return { line: talk.toldIn("points"), stopped, use, make, remove };
 }
 
-/** The restore points the edition keeps, newest first, under their title with the button that
- *  makes one: each can bring the history back, and the ones the user made can be removed. Nothing
- *  is drawn where the edition keeps none. */
-export function RestorePoints(props: { engine: BackupEngine; locale?: string; t: Translate }) {
-  const { engine, t } = props;
-  const { points, again } = usePoints(engine);
-  const { line, stopped, use, make } = usePointRestore(engine, props.locale, t, again);
-  if (points === null) return null;
-  const remove = (point: RestorePoint) => void engine.removeRestorePoint(point.id).then(again);
+/** What a point's button asks before it acts. */
+type Asked = "restore" | "remove";
+
+/** The question of a point's button, on the client's modal stack or, without one, in `inline`. */
+function usePointQuestion(when: string, t: Translate, onAsked: Record<Asked, () => void>) {
+  const openConfirm = useShConfirm();
+  const [asked, setAsked] = useState<Asked | null>(null);
+  const questionOf = (what: Asked) => ({
+    title: t(`panel.points.${what}-title`, { date: when }),
+    description: t(`panel.points.${what}-description`, { date: when }),
+    confirmLabel: t(`panel.points.${what}`),
+    cancelLabel: t(`panel.${what === "restore" ? what : "delete"}.cancel`),
+    destructive: what === "remove",
+    onConfirm: () => {
+      setAsked(null);
+      onAsked[what]();
+    },
+    onCancel: () => setAsked(null),
+  });
+  const ask = (what: Asked) => {
+    if (!openConfirm(questionOf(what))) setAsked(what);
+  };
+  return { ask, inline: asked ? <ShConfirm {...questionOf(asked)} /> : null };
+}
+
+interface PointRowProps {
+  readonly point: RestorePoint;
+  readonly locale?: string;
+  readonly t: Translate;
+  readonly onUse: () => void;
+  readonly onRemove: () => void;
+  /** What lands the focus on the row, after the one beside it was removed. */
+  readonly landing: ReactNode;
+}
+
+/** A point with what can be done with it. */
+function PointRow({ point, locale, t, onUse, onRemove, landing }: PointRowProps) {
+  const when = whenLabel(point.createdAt, locale);
+  const { ask, inline } = usePointQuestion(when, t, { restore: onUse, remove: onRemove });
+  if (inline) return inline;
   return (
     <>
       <ShRow
-        label={t("panel.points.title")}
-        description={points.length ? undefined : t("panel.points.empty")}
+        label={when}
+        description={pointDetail(point, t)}
         after={
-          <ShActionGroup
-            compact
-            actions={[
-              {
-                id: "make",
-                icon: <ShIcon name="plus" />,
-                label: t("panel.points.make"),
-                onActivate: () => void make(),
-              },
-            ]}
-          />
+          <>
+            <ShButton onActivate={() => ask("restore")}>{t("panel.points.restore")}</ShButton>
+            <ShButton onActivate={() => ask("remove")}>{t("panel.points.remove")}</ShButton>
+          </>
         }
       />
+      {landing}
+    </>
+  );
+}
+
+/** Where a removed point leaves the focus: beside the point after it or, for the last one, before
+ *  it. Null for the button under them, with none left. */
+interface Removed {
+  readonly id: string;
+  readonly beside: string | null;
+}
+
+const besideOf = (points: readonly RestorePoint[], id: string) => {
+  const at = points.findIndex((point) => point.id === id);
+  return (points[at + 1] ?? points[at - 1])?.id ?? null;
+};
+
+/** The focus after a removal, asked for anew by each one once its point has left the list. */
+function useLanding(points: readonly RestorePoint[] | null) {
+  const [removed, setRemoved] = useState<Removed | null>(null);
+  const listed = useRef(points);
+  listed.current = points;
+  const gone = removed !== null && !points?.some(({ id }) => id === removed.id);
+  return {
+    left: (id: string) => setRemoved({ id, beside: besideOf(listed.current ?? [], id) }),
+    at: (id: string | null) =>
+      gone && removed.beside === id ? <LandOnLastStop key={removed.id} /> : null,
+  };
+}
+
+/** The restore points the edition keeps, newest first, and the button that makes one: each can
+ *  bring the history back or be removed, after a question. Nothing is drawn where the edition keeps
+ *  none. */
+export function RestorePoints(props: { engine: BackupEngine; locale?: string; t: Translate }) {
+  const { engine, t } = props;
+  const { points, again } = usePoints(engine);
+  const { line, stopped, use, make, remove } = usePointActions(engine, props.locale, t, again);
+  const landing = useLanding(points);
+  if (points === null) return null;
+  return (
+    <DataCard title={t("panel.points.title")} text={t("panel.points.description")}>
+      {points.length === 0 ? <ShNote kind="empty">{t("panel.points.empty")}</ShNote> : null}
       {points.map((point) => (
-        <ShRow
+        <PointRow
           key={point.id}
-          label={whenLabel(point.createdAt, props.locale)}
-          description={pointDetail(point, t)}
-          action={{ label: t("panel.points.restore"), onActivate: () => void use(point) }}
-          {...(point.made === "user" && {
-            onSecondary: () => remove(point),
-            secondaryLabel: t("panel.points.remove"),
-          })}
+          point={point}
+          locale={props.locale}
+          t={t}
+          onUse={() => void use(point)}
+          onRemove={() => void remove(point, () => landing.left(point.id))}
+          landing={landing.at(point.id)}
         />
       ))}
       <PointAnswer
@@ -417,7 +501,11 @@ export function RestorePoints(props: { engine: BackupEngine; locale?: string; t:
         t={t}
         onContinue={(point) => void use(point, true)}
       />
-    </>
+      <ShButton shape="wide" icon={<ShIcon name="plus" />} onActivate={() => void make()}>
+        {t("panel.points.make")}
+      </ShButton>
+      {landing.at(null)}
+    </DataCard>
   );
 }
 

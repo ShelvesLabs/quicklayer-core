@@ -194,7 +194,6 @@ const bodies: Partial<Record<PlayFileReason, RegExp>> = {
   unreadable: /may not open it/,
   unsafe: /cut short or damaged/,
   "no-room": /Free some space/,
-  unsupported: /can't read this kind of file/,
   "timed-out": /Try again/,
   busy: /Try again/,
   failed: /Try again/,
@@ -233,20 +232,6 @@ describe("a file that is not read", () => {
     await own.press("[role=option], .sh-modal .sh-row [tabindex], .sh-modal .sh-row", "b.json");
     expect((await said(own)).body).toBe(`It is a file of ${FIRST}. Choose it under ${FIRST}.`);
     await own.unmount();
-  });
-
-  it("takes the databases away once the device says it reads none", async () => {
-    const page = await importing({
-      kept: { "source-1": [{ ...kept(), text: { refused: "unsupported" } }] },
-    });
-    await until(() => expect(labels(page, FIRST)).toHaveLength(2));
-    await pressIn(page, FIRST, "Found on this device");
-    await said(page);
-    expect(titles(page)).toEqual(["QuickLayer", FIRST]);
-    expect(rows(page, FIRST)).toEqual([
-      { label: "Choose a file", detail: expect.stringMatching(/^\.json · its exports start with/) },
-    ]);
-    await page.unmount();
   });
 
   it("says so when the edition fails, against its word", async () => {

@@ -1,6 +1,7 @@
 import { memoryStore, openData } from "@shelveslabs/data";
 import { describe, expect, it } from "vitest";
 import { createEngine, type CaptureSource, type EngineOptions } from "../../src/engine/engine";
+import type { RestorePoint } from "../../src/engine/points";
 import { KEYS } from "../../src/history/records";
 import type { DataPlaces, KeyValue } from "../../src/history/storage";
 import { memoryKeyValue, type MemoryKeyValue } from "../../src/platform";
@@ -199,6 +200,35 @@ describe("restore points", () => {
     expect(made).toBeDefined();
     expect(await engine.removeRestorePoint(made?.id ?? "")).toBe(true);
     expect((await engine.restorePoints())?.some((p) => p.made === "user")).toBe(false);
+  });
+
+  it("count the five again once an automatic one is removed", async () => {
+    const { engine } = await engineOver({ data: { restorePoints: memoryKeyValue() } });
+    const text = engine.exportFile()?.text ?? "";
+    const ids = async () => (await engine.restorePoints())?.map(({ id }) => id) ?? [];
+    for (let i = 0; i < 5; i++) await engine.importText(text);
+    const [newest, second, ...older] = await ids();
+    expect(await engine.removeRestorePoint(second ?? "")).toBe(true);
+    expect(await ids()).toEqual([newest, ...older]);
+    await engine.importText(text);
+    expect((await ids()).slice(1)).toEqual([newest, ...older]);
+    await engine.importText(text);
+    expect(await ids()).toHaveLength(5);
+  });
+
+  it("can be removed while a deletion is under way, which keeps the one it took", async () => {
+    const { engine } = await engineOver({ data: { restorePoints: memoryKeyValue() } });
+    const points = async () => (await engine.restorePoints()) as RestorePoint[];
+    const sessions = engine.historyView()?.view.sessions ?? [];
+    await engine.importText(engine.exportFile()?.text ?? "");
+    const [old] = await points();
+    const ids = sessions.slice(0, 1).map((s) => s.id);
+    const both = [engine.removeForGood(ids), engine.removeRestorePoint(old.id)];
+    expect(await Promise.all(both)).toEqual([true, true]);
+    const [taken, ...others] = await points();
+    expect([others.length, taken.made, taken.id === old.id]).toEqual([0, "automatic", false]);
+    expect(await engine.useRestorePoint(taken.id)).toBe("restored");
+    expect(sessionsOf(engine)).toBe(sessions.length);
   });
 
   it("bring the history back after a reset", async () => {
