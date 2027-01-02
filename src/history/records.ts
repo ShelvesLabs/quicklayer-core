@@ -20,6 +20,7 @@ export interface RetentionPolicy {
   readonly aggregateDays: number;
   /** Storage budget for the whole history, bytes. Above it, old sessions become daily aggregates; only then are the oldest aggregates deleted. */
   readonly quotaBytes: number;
+  readonly keepEvents?: boolean;
 }
 
 /**
@@ -65,6 +66,7 @@ export interface Meta {
   overflow: number;
   /** This device's id in the history: random, made at the first open. */
   device: string;
+  otherEditions?: readonly string[];
 }
 
 /** A closed session's active time as the user set it. */
@@ -81,6 +83,8 @@ export interface Correction {
 export interface Prefs {
   /** True while capture is paused. */
   paused: boolean;
+  /** When the user last paused or resumed it, in ms since the epoch; absent for never. */
+  pausedAt?: number;
   /** Whose play the statistics showed last: `signed-in`, `device` or an account's id. */
   scope?: string;
 }
@@ -150,6 +154,7 @@ export function readMeta(v: unknown, makeDevice: () => string = newDeviceId): Me
     run: num(v.run, 0),
     overflow: num(v.overflow, 0),
     device: isHexId(v.device) ? v.device : makeDevice(),
+    ...(Array.isArray(v.otherEditions) && { otherEditions: v.otherEditions.filter(isHexId) }),
   };
 }
 
@@ -159,7 +164,8 @@ const SCOPE = /^(signed-in|device|[0-9a-f]{32})$/;
 export function readPrefs(v: unknown): Prefs {
   if (!isObject(v)) return { paused: false };
   const scope = typeof v.scope === "string" && SCOPE.test(v.scope) ? v.scope : undefined;
-  return { paused: v.paused === true, ...(scope && { scope }) };
+  const pausedAt = Number.isSafeInteger(v.pausedAt) ? { pausedAt: v.pausedAt as number } : {};
+  return { paused: v.paused === true, ...pausedAt, ...(scope && { scope }) };
 }
 
 /** Joins two lists of sessions, one entry per id; `b` wins over `a`. */

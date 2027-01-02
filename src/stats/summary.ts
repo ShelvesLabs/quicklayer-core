@@ -241,6 +241,7 @@ export interface GameDetail {
   readonly name?: string;
   /** This device's id. */
   readonly device: string;
+  readonly otherEditions?: readonly string[];
   /** Its sessions in the span, newest first. */
   readonly sessions: readonly Session[];
   /** Its folded days in the span, newest first. */
@@ -250,7 +251,10 @@ export interface GameDetail {
 }
 
 /** One game's sessions and folded days in the input's span; `device` is this device's id. */
-export function gameDetail(input: SummaryInput & { device: string }, appId: number): GameDetail {
+export function gameDetail(
+  input: SummaryInput & Pick<GameDetail, "device" | "otherEditions">,
+  appId: number,
+): GameDetail {
   const { sessions, daily } = inSpan(input);
   const newest = <T extends { appId: number; start: number }>(list: readonly T[]) =>
     list.filter((x) => x.appId === appId).sort((a, b) => b.start - a.start);
@@ -259,6 +263,7 @@ export function gameDetail(input: SummaryInput & { device: string }, appId: numb
     appId,
     ...(game?.name !== undefined ? { name: game.name } : {}),
     device: input.device,
+    otherEditions: input.otherEditions,
     sessions: newest(sessions),
     daily: newest(daily),
     game,

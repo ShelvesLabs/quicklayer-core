@@ -20,7 +20,8 @@ import {
   type Session,
   type Translate as TranslateOf,
 } from "../index";
-import { batteryPercent, batteryUsedText } from "./battery";
+import { deviceOf, type OwnIds } from "../stats/plays";
+import { batteryTotalText, batteryUsedText } from "./battery";
 import type { PresentationKey } from "./catalogs";
 import { addSessionControl } from "./session-add-control";
 import { withNote } from "./note";
@@ -72,10 +73,13 @@ function accountText(account: string | undefined, current: string | null, t: Tra
   return t(account === current ? "stats.account.this" : "stats.account.other");
 }
 
+const deviceText = (device: string | undefined, own: OwnIds, t: Translate) =>
+  t(deviceOf(device, own) === own.device ? "stats.device.this" : "stats.device.other");
+
 /** Device, account, marks and battery, in that order. */
-function placeFacts(session: Session, current: string | null, device: string, t: Translate) {
+function placeFacts(session: Session, current: string | null, own: OwnIds, t: Translate) {
   return [
-    t((session.device ?? device) === device ? "stats.device.this" : "stats.device.other"),
+    deviceText(session.device, own, t),
     accountText(session.account, current, t),
     ...marksText(session, t),
     batteryText(session, t),
@@ -86,10 +90,10 @@ function placeFacts(session: Session, current: string | null, device: string, t:
 export function sessionFacts(
   session: Session,
   current: string | null,
-  device: string,
+  own: OwnIds,
   t: Translate,
 ): string {
-  const facts = [sourceText(session, t), ...placeFacts(session, current, device, t)];
+  const facts = [sourceText(session, t), ...placeFacts(session, current, own, t)];
   return facts.join(t("explanation.separator"));
 }
 
@@ -117,9 +121,9 @@ function startedLabel(session: Session, tag: string, t: Translate): ReactNode {
 }
 
 /** The facts under a session whose label is `startedLabel`: the tag says the source once. */
-function taggedFacts(session: Session, current: string | null, device: string, t: Translate) {
-  if (!isWritten(session)) return sessionFacts(session, current, device, t);
-  return placeFacts(session, current, device, t).join(t("explanation.separator"));
+function taggedFacts(session: Session, current: string | null, own: OwnIds, t: Translate) {
+  if (!isWritten(session)) return sessionFacts(session, current, own, t);
+  return placeFacts(session, current, own, t).join(t("explanation.separator"));
 }
 
 /** The parts of a session not seen cleanly: its start, its end, a sleep. */
@@ -146,10 +150,7 @@ function GameBattery(props: { sessions: readonly Session[]; t: Translate }) {
   return (
     <ShValueRow
       label={props.t("stats.totals.battery")}
-      value={props.t("stats.totals.battery-used", {
-        percent: batteryPercent(battery.percent),
-        duration: exactDuration(battery.playedMs, props.t),
-      })}
+      value={batteryTotalText(battery.percent, exactDuration(battery.playedMs, props.t), props.t)}
     />
   );
 }
@@ -337,7 +338,7 @@ export function GameDetailView(props: GameDetailViewProps) {
               <ShValueRow
                 key={session.id}
                 label={startLabel(session.start, tag)}
-                description={sessionFacts(session, props.account, detail.device, t)}
+                description={sessionFacts(session, props.account, detail, t)}
                 value={t("explanation.current.exact", {
                   duration: exactDuration(session.activeMs, t),
                 })}
@@ -347,7 +348,7 @@ export function GameDetailView(props: GameDetailViewProps) {
                 key={session.id}
                 label={startedLabel(session, tag, t)}
                 description={withNote(
-                  taggedFacts(session, props.account, detail.device, t),
+                  taggedFacts(session, props.account, detail, t),
                   props.sessionNote?.(session),
                 )}
                 meta={exactDuration(session.activeMs, t)}
@@ -368,7 +369,7 @@ export function GameDetailView(props: GameDetailViewProps) {
               label={dayLabel(day.day, tag)}
               description={[
                 t("stats.detail.daily-row", { count: day.sessions }),
-                t(day.device === detail.device ? "stats.device.this" : "stats.device.other"),
+                deviceText(day.device, detail, t),
               ].join(t("explanation.separator"))}
               value={exactDuration(day.activeMs, t)}
             />

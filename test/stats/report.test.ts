@@ -232,7 +232,7 @@ describe("what a report says", () => {
     });
   });
 
-  it("gives each device the sum of its own sessions, and what a source brought", () => {
+  it("gives each device its own play, and what a source brought", () => {
     const brought = "c".repeat(32);
     const more = { device: brought, origin: "elsewhere" };
     const sessions = [...view.sessions, session(4, morning("2026-12-21"), 5, more)];
@@ -244,6 +244,14 @@ describe("what a report says", () => {
       [OTHER, false, undefined, 60],
       [brought, false, "elsewhere", 5],
     ]);
+  });
+
+  it("counts a device's shared minutes once, as the totals do", () => {
+    const start = morning("2026-12-21");
+    const sessions = [session(1, start, 60), session(2, start + 57 * MINUTE, 60)];
+    const { devices, totals } = reportOf(history(sessions), { lastDays: 7 }, utc);
+    expect(devices[0].activeMs).toBe(117 * MINUTE);
+    expect(totals?.activeMs).toBe(117 * MINUTE);
   });
 
   it("counts every session another one crossed, one inside another included", () => {

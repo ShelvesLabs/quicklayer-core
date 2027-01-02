@@ -73,6 +73,17 @@ describe("a period beside the one before it", () => {
     await page.unmount();
   });
 
+  it("leaves about out of a change under a minute", async () => {
+    const idle = { activeMs: MINUTE, idleMs: 119 * MINUTE };
+    const page = await statsPage({
+      sessions: [LONG_AGO, played(1, "2026-12-22T21:00", 120, idle)],
+    });
+    expect(page.texts(METRIC)[0]).toBe(
+      "Play time0 min▼Down−under a minuteYesterday: under a minute",
+    );
+    await page.unmount();
+  });
+
   it("compares nothing with a time before the history", async () => {
     const page = await statsPage({ sessions: WEEKS.slice(1) });
     await page.tab("Month");

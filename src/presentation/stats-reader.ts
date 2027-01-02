@@ -174,6 +174,7 @@ export function statsReader(history: ShownHistory, now: number): StatsReader {
         appId,
         ...(name !== undefined && { name }),
         device: history.device,
+        otherEditions: history.otherEditions,
         sessions: within(plays, span),
         daily: within(own.daily, span),
         game: line ? summaryOf(line) : null,

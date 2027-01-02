@@ -2,18 +2,15 @@
 //! account's database is, told without opening any, and one database read from a copy of ours.
 //! Nothing is made or changed in the other program's folder.
 
-use std::ffi::OsStr;
 use std::fs::{self, File};
-use std::os::fd::OwnedFd;
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
-use nix::sys::stat::FileStat;
 use serde_json::{Map, Value, json};
 
 use super::tables::{self, MAX_TEXT, Tables};
+use crate::folder::{Folder, Found, is_regular};
 use crate::json_text;
-use crate::paths::{folder_in, is_regular, look, names_in, open_in};
 use crate::reading::{Fail, Outcome, Reading};
 
 /// The places the core's importers name, from the folder that holds each plugin's data;
@@ -48,30 +45,22 @@ fn side(name: &str, end: &str) -> String {
     format!("{name}{end}")
 }
 
-fn os(text: &str) -> &OsStr {
-    OsStr::new(text)
-}
-
 /// A database's size and last change, those of the files beside it counted.
-fn database_in(folder: &OwnedFd, name: &str) -> std::io::Result<Option<(i64, i64)>> {
-    if look(folder, os(name))?.is_none() {
+fn database_in(folder: &Folder, name: &str) -> std::io::Result<Option<(u64, i64)>> {
+    if folder.look(name)?.is_none() {
         return Ok(None);
     }
     let mut found = Vec::new();
     for end in SIDES {
-        found.extend(look(folder, os(&side(name, end)))?);
+        found.extend(folder.look(&side(name, end))?);
     }
-    let size = found.iter().map(|f| f.st_size).sum();
-    let modified = found.iter().map(changed_ns).max().unwrap_or(0) / 1_000_000;
+    let size = found.iter().map(|f| f.size).sum();
+    let modified = found.iter().map(|f| f.modified_ns).max().unwrap_or(0) / 1_000_000;
     Ok(Some((size, modified)))
 }
 
-fn changed_ns(found: &FileStat) -> i64 {
-    found.st_mtime * 1_000_000_000 + found.st_mtime_nsec
-}
-
-fn account_in(users: &OwnedFd, account: &str, name: &str) -> Option<Value> {
-    let folder = crate::paths::folder_in_fd(users, os(account)).ok()?;
+fn account_in(users: &Folder, account: &str, name: &str) -> Option<Value> {
+    let folder = users.child(account).ok()?;
     let (size, modified) = database_in(&folder, name).ok()??;
     Some(json!({"account": account, "size": size, "modified": modified}))
 }
@@ -82,11 +71,10 @@ pub fn found_at(data: &Path, place: &str) -> Vec<Value> {
     let Some((folders, name)) = parts_of(place) else {
         return Vec::new();
     };
-    let parts: Vec<&OsStr> = folders.into_iter().map(os).collect();
-    let Ok(users) = folder_in(data, &parts) else {
+    let Ok(users) = Folder::below(data, &folders) else {
         return Vec::new();
     };
-    let Ok(names) = names_in(&users, MAX_NAMES) else {
+    let Ok(names) = users.names(MAX_NAMES) else {
         return Vec::new();
     };
     let mut accounts: Vec<String> = names.into_iter().filter(|n| is_account(n)).collect();
@@ -119,23 +107,20 @@ pub fn copies_in(scratch: &Path) -> Outcome<tempfile::TempDir> {
 }
 
 /// A file of the folder opened to be read; a link, a pipe or a device is refused.
-pub fn regular_file(folder: &OwnedFd, name: &str) -> Outcome<File> {
-    let file = open_in(folder, os(name))?;
+pub fn regular_file(folder: &Folder, name: &str) -> Outcome<File> {
+    let file = folder.open_file(name)?;
     if !is_regular(&file) {
         return Err(Fail::Refused("unreadable"));
     }
     Ok(file)
 }
 
-type Mark = Option<(u64, i64, i64)>;
-
 /// What tells whether the database changed. The -shm is left out: a program that only reads
 /// changes it too, and SQLite makes it again from the -wal.
-fn marks(folder: &OwnedFd, name: &str) -> Outcome<Vec<Mark>> {
+fn marks(folder: &Folder, name: &str) -> Outcome<Vec<Option<Found>>> {
     let mut out = Vec::new();
     for end in ["", "-wal"] {
-        let found = look(folder, os(&side(name, end)))?;
-        out.push(found.map(|f| (f.st_ino, f.st_size, changed_ns(&f))));
+        out.push(folder.look(&side(name, end))?);
     }
     Ok(out)
 }
@@ -143,17 +128,17 @@ fn marks(folder: &OwnedFd, name: &str) -> Outcome<Vec<Mark>> {
 /// Whether a journal lies beside a database that keeps no -wal: a change is under way, or was
 /// cut and left its pages partly the old ones and partly the new. SQLite may also be told to keep
 /// the journal once done, which is not told apart, so no later try is promised to go better.
-fn has_journal(folder: &OwnedFd, name: &str) -> Outcome<bool> {
-    let journal = look(folder, os(&side(name, "-journal")))?;
-    Ok(journal.is_some_and(|j| j.st_size > 0))
+fn has_journal(folder: &Folder, name: &str) -> Outcome<bool> {
+    let journal = folder.look(&side(name, "-journal"))?;
+    Ok(journal.is_some_and(|j| j.size > 0))
 }
 
-fn copy_sides(folder: &OwnedFd, name: &str, copy: &Path, reading: &Reading) -> Outcome<()> {
+fn copy_sides(folder: &Folder, name: &str, copy: &Path, reading: &Reading) -> Outcome<()> {
     for end in SIDES {
-        let Some(found) = look(folder, os(&side(name, end)))? else {
+        let Some(found) = folder.look(&side(name, end))? else {
             continue;
         };
-        if found.st_size as u64 > MAX_DATABASE as u64 {
+        if found.size > MAX_DATABASE as u64 {
             return Err(Fail::Refused("too-large"));
         }
         let source = regular_file(folder, &side(name, end))?;
@@ -168,7 +153,7 @@ fn is_gone(fail: &Fail) -> bool {
 }
 
 /// Copies the database with the files beside it; false when one changed meanwhile.
-fn copied_whole(folder: &OwnedFd, name: &str, copy: &Path, reading: &Reading) -> Outcome<bool> {
+fn copied_whole(folder: &Folder, name: &str, copy: &Path, reading: &Reading) -> Outcome<bool> {
     let before = marks(folder, name)?;
     if before[0].is_none() {
         return Err(Fail::Refused("missing"));
@@ -187,7 +172,7 @@ fn copied_whole(folder: &OwnedFd, name: &str, copy: &Path, reading: &Reading) ->
 }
 
 fn copy_database(
-    folder: &OwnedFd,
+    folder: &Folder,
     name: &str,
     copies: &Path,
     reading: &Reading,
@@ -254,7 +239,7 @@ fn civil(days: i64) -> (i64, i64, i64) {
 
 /// The tables and columns asked for of one database, and when it was copied.
 pub fn read_database(
-    folder: &OwnedFd,
+    folder: &Folder,
     name: &str,
     scratch: &Path,
     given: &Map<String, Value>,
@@ -291,9 +276,8 @@ pub fn read_kept(
     if !is_account(account) {
         return Err(Fail::Malformed);
     }
-    let mut parts: Vec<&OsStr> = folders.into_iter().map(os).collect();
-    parts.push(os(account));
-    let folder = folder_in(data, &parts)?;
+    let parts = [folders, vec![account]].concat();
+    let folder = Folder::below(data, &parts)?;
     let mut document = read_database(&folder, name, scratch, given, reading)?;
     document.insert("account".into(), Value::from(account));
     as_text(&Value::Object(document))

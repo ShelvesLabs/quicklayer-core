@@ -32,6 +32,24 @@ export function formatDuration(ms: number, t: Translate<ReasonKey> = english): s
 }
 
 /**
+ * The length of the session in progress as a sentence; `duration` is that time in words.
+ * @example
+ * describeCurrent(1_200_000, true); // "About 20 min so far"
+ * @since 0.3.0
+ */
+export function describeCurrent(
+  ms: number,
+  uncertain: boolean,
+  t: Translate<ReasonKey> = english,
+  duration: string = formatDuration(ms, t),
+): string {
+  // "About under a minute" says nothing.
+  if (ms < MINUTE) return t("explanation.current.under-minute");
+  const key = uncertain ? "explanation.current.about" : "explanation.current.exact";
+  return t(key, { duration });
+}
+
+/**
  * One piece of evidence as a sentence.
  * @example
  * describe({ kind: "sessions-week", count: 2 }); // "Played twice this week"
@@ -50,9 +68,7 @@ export function describe(e: Evidence, t: Translate<ReasonKey> = english): string
       return t("explanation.resumed", { count: e.count });
     case "current":
       if (e.ms === null) return t("explanation.current.unknown");
-      return t(e.uncertain ? "explanation.current.about" : "explanation.current.exact", {
-        duration: formatDuration(e.ms, t),
-      });
+      return describeCurrent(e.ms, e.uncertain, t);
   }
 }
 

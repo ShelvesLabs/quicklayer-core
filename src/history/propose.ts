@@ -81,7 +81,7 @@ export interface Proposal {
 type Reading = ReturnType<typeof readSessions>;
 
 /** Whether starting the game again now could go on with the session. */
-function mayGoOn(s: Session, { now, options }: Ground): boolean {
+export function mayGoOn(s: Session, { now, options }: Pick<Ground, "now" | "options">): boolean {
   const gap = s.endReason === "recovered" ? options.recoveryGapMs : options.mergeGapMs;
   return s.device === undefined && !isMade(s.id) && now - s.end < gap;
 }

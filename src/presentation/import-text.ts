@@ -29,7 +29,6 @@ const READ: Readonly<Partial<Record<string, PresentationKey>>> = {
   unreadable: "import.refused.unreadable",
   unsafe: "import.refused.damaged",
   "no-room": "import.refused.no-room",
-  unsupported: "import.refused.unsupported",
 };
 
 const zips = ({ endings }: HistoryImporter) => endings.includes(".zip");

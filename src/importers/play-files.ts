@@ -21,8 +21,7 @@ export interface KeptPlay {
  * Why the edition gives no text. Beside the reasons an importer has: the database has a change
  * left half done (`unsettled`) or changed during every copy (`in-use`); the file is gone
  * (`missing`) or may not be read (`unreadable`); an archive has names that lead out of it
- * (`unsafe`); there is no space for a copy (`no-room`); the device reads no database
- * (`unsupported`); the reading was ended by `stop` (`stopped`), took too long (`timed-out`) or
+ * (`unsafe`); there is no space for a copy (`no-room`); the reading was ended by `stop` (`stopped`), took too long (`timed-out`) or
  * met another one (`busy`); or it did not answer (`failed`, `bad-request`).
  * @since 0.3.0
  */
@@ -34,7 +33,6 @@ export type PlayFileReason =
   | "unreadable"
   | "unsafe"
   | "no-room"
-  | "unsupported"
   | "stopped"
   | "timed-out"
   | "busy"

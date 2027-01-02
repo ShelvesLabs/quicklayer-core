@@ -1,12 +1,12 @@
 //! The history's export and import, only inside the user's home folder.
 
-use std::fs::{self, OpenOptions};
+use std::fs;
 use std::io;
-use std::os::unix::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
 
 use serde_json::{Value, json};
 
+use crate::folder::create_file;
 use crate::paths::{is_within, name_of, resolve, suffix_of};
 use crate::values::{Refusal, checked_size, read_bounded, write_atomically};
 
@@ -62,12 +62,7 @@ pub fn free_path(folder: &Path, name: &str) -> io::Result<PathBuf> {
         std::iter::once(name.to_owned()).chain((2..100).map(|n| format!("{stem}-{n}{ending}")));
     for candidate in names {
         let path = folder.join(candidate);
-        match OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .mode(0o600)
-            .open(&path)
-        {
+        match create_file(&path) {
             Ok(_) => return Ok(path),
             Err(e) if e.kind() == io::ErrorKind::AlreadyExists => {}
             Err(e) => return Err(e),

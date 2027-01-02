@@ -3,6 +3,7 @@
 //! whether the player is touching the controls.
 
 pub mod activity;
+pub mod folder;
 pub mod home;
 pub mod json_text;
 pub mod last_input;

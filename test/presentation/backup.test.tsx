@@ -241,9 +241,88 @@ describe("the restore points", () => {
     await press(c, "Make a restore point");
     await says(c, /Made by you · \d+ KB/);
     await press(c, "Restore");
+    await says(c, /Restore the history from /);
+    await press(c, "Restore");
     await says(c, /History restored to /);
     await view.unmount();
     await engine.dispose();
+  });
+});
+
+describe("a point removed", () => {
+  const automatic = async (made = 2) => {
+    const { engine } = await startedEngine("week-of-play", undefined, {
+      restorePoints: memoryKeyValue(),
+    });
+    const text = engine.exportFile()?.text ?? "";
+    for (let i = 0; i < made; i++) await engine.importText(text);
+    const view = await mount(inProvider(<RestorePoints engine={engine} t={t} />));
+    const c = view.container;
+    await says(c, /Automatic · \d+ KB/);
+    const close = async () => {
+      await view.unmount();
+      await engine.dispose();
+    };
+    const rows = () => c.querySelectorAll(".sh-row__after").length;
+    return { engine, c, rows, close };
+  };
+
+  it("asks first, an automatic one too, and leaves the focus at the next place", async () => {
+    const { engine, c, rows, close } = await automatic();
+    expect(rows()).toBe(2);
+    await press(c, "Remove");
+    await says(c, /Remove this restore point\?/);
+    expect(await engine.restorePoints()).toHaveLength(2);
+    await press(c, "Cancel");
+    await press(c, "Remove");
+    await press(c, "Remove");
+    await shown(() => rows() === 1);
+    expect(document.activeElement?.textContent).toBe("Remove");
+    await press(c, "Remove");
+    await press(c, "Remove");
+    await says(c, /No restore points yet/);
+    expect(document.activeElement?.textContent).toBe("Make a restore point");
+    await close();
+  });
+
+  it("asks for the focus after each removal, whichever point it was", async () => {
+    const { c, rows, close } = await automatic(4);
+    const rowsNow = () => [...c.querySelectorAll<HTMLElement>(".sh-row")];
+    // In each row and, once asked, in the question drawn in its place.
+    const removeIn = (at: number) =>
+      [...c.querySelectorAll<HTMLElement>(".sh-btn")].filter((b) => b.textContent === "Remove")[at];
+    const pressRemove = async (at: number) => {
+      removeIn(at).focus();
+      await click(removeIn(at));
+    };
+    const removeAt = async (at: number) => {
+      const left = rows() - 1;
+      await pressRemove(at);
+      await pressRemove(at);
+      await shown(() => rows() === left);
+      return rowsNow().findIndex((row) => row.contains(document.activeElement));
+    };
+    expect(rows()).toBe(4);
+    expect(await removeAt(1)).toBe(1);
+    expect(await removeAt(0)).toBe(0);
+    expect(await removeAt(1)).toBe(0);
+    for (const _again of ["once", "twice"]) {
+      expect(await removeAt(0)).toBe(-1);
+      expect(document.activeElement?.textContent).toBe("Make a restore point");
+      await press(c, "Make a restore point");
+      await shown(() => rows() === 1);
+    }
+    await close();
+  });
+
+  it("says when it could not be", async () => {
+    const { engine, c, rows, close } = await automatic();
+    for (const { id } of (await engine.restorePoints()) ?? []) await engine.removeRestorePoint(id);
+    await press(c, "Remove");
+    await press(c, "Remove");
+    await says(c, /could not be saved/);
+    await shown(() => rows() === 0);
+    await close();
   });
 });
 
@@ -265,6 +344,8 @@ describe("a point brought back", () => {
     await press(c, "Make a restore point");
     await says(c, /Made by you/);
     full = true;
+    await press(c, "Restore");
+    await says(c, /Restore the history from /);
     await press(c, "Restore");
     await shown(() => byText(c, "Could not save a restore point, so nothing was changed"));
     await press(c, "Continue without a restore point");

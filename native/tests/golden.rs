@@ -1,11 +1,11 @@
-//! The answers of the edition's Python backend, scenario by scenario: every call gives the same
-//! reply, and the disk holds the same files after.
+#![cfg(unix)]
 
 use std::collections::BTreeMap;
 use std::fs;
 use std::os::unix::fs::symlink;
 use std::path::Path;
 
+use game_progress::GameProgress;
 use quicklayer_backend::last_input::LastInput;
 use quicklayer_backend::methods::{Place, register};
 use quicklayer_backend::values::{Values, hex};
@@ -141,6 +141,7 @@ fn backend_at(root: &Path) -> TestRun {
         home: home.to_string_lossy().into_owned(),
         plugins_data: data.clone(),
         plugins: vec![data, root.join("home/plugins/settings")],
+        progress: Box::new(move || GameProgress::new(&home)),
     };
     let mut backend = Backend::new();
     register(&mut backend, place, Still);

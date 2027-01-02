@@ -175,6 +175,9 @@ importers:
 
   .:
     dependencies:
+      '@open-gaming-tools/game-identity':
+        specifier: 0.1.0
+        version: 0.1.0
       '@shelveslabs/data':
         specifier: 0.1.1
         version: 0.1.1
@@ -188,6 +191,9 @@ importers:
       '@deck-shelves/api':
         specifier: link:../deck-shelves-api
         version: link:../deck-shelves-api
+      '@open-gaming-tools/game-progress':
+        specifier: link:../game-progress
+        version: link:../game-progress
       '@shelveslabs/ui':
         specifier: link:../ui
         version: link:../ui
@@ -357,6 +363,9 @@ packages:
 
   '@loaderkit/resolve@1.0.7':
     resolution: {integrity: sha512-+aKYfir2rtx8dJgKEDJvaMKFcLvPhV5Ph0LdRg0GntUvHpa28syhpEKQ4b3ds9JnuuhsiICDnpFfz7uLMrhaiw==}
+
+  '@open-gaming-tools/game-identity@0.1.0':
+    resolution: {integrity: sha512-pDNKGFLYjj80olBgktB+g2aJnerA6qS7Ak1CYj5gZdo7iIJzq0DdRRNiXB/Uhzb/2sMRjfA6WKvgcAUIgNer6g==}
 
   '@oxc-project/types@0.164.0':
     resolution: {integrity: sha512-1JjEcP70HexWwqyVcprAljkmeuPuX455ayiUrqnbXEt3NeN/N0+qxCkln3Gywccyd625TfmrqY3nwoLyKO6r6g==}
@@ -1491,6 +1500,8 @@ snapshots:
       '@jridgewell/sourcemap-codec': 1.6.0
 
   '@loaderkit/resolve@1.0.7': {}
+
+  '@open-gaming-tools/game-identity@0.1.0': {}
 
   '@oxc-project/types@0.164.0': {}
 

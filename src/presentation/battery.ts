@@ -19,3 +19,15 @@ export function batteryUsedText(battery: BatteryReading, t: TranslateOf<Presenta
     percent: batteryPercent(battery.used ?? battery.from - battery.to),
   });
 }
+
+/** What several sessions used together, in full charges too once it is more than one. */
+export function batteryTotalText(
+  used: number,
+  duration: string,
+  t: TranslateOf<PresentationKey>,
+): string {
+  const percent = batteryPercent(used);
+  if (percent <= 100) return t("stats.totals.battery-used", { percent, duration });
+  const count = Math.round(percent / 10) / 10;
+  return t("stats.totals.battery-charges", { percent, count, duration });
+}

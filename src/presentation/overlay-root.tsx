@@ -1,22 +1,24 @@
 // Ranks when the cards are drawn and on every change; asks for the art of the shown games once
 // per drawing.
-import { type HostUiPort, ShProvider } from "@shelveslabs/ui";
+import { type HostUiPort, type ShDirection, ShProvider } from "@shelveslabs/ui";
 import { Component, useEffect, useState } from "react";
 import { createStore, type Engine, type I18nView, type Store } from "../index";
 import type { Art, ArtMemory } from "./art";
-import type { CardActions, CardsFocus } from "./card-actions";
+import type { CardActions } from "./card-actions";
+import { useSideArrival } from "./cards-side";
 import type { PresentationKey } from "./catalogs";
 import type { Display } from "./display";
 import { type GamePlayEngine, gamePlay } from "./game-play";
 import { useNames, useStore, useTranslator } from "./hooks";
 import { KeptStyles } from "./kept-styles";
+import type { QuickAccessRoom } from "./menu-fold";
 import type { GameNames } from "./names";
 import { type Degraded, OverlayCards, type PanelLook, shownCards } from "./overlay-cards";
 import { OVERLAY_CSS } from "./overlay-styles";
+import type { ReentryPort, ReentryView } from "./reentry";
 import { QUICKLAYER_ID } from "./theme";
 
-/** What the arrangement needs from the engine: its read model, the cached ranking and, for the
- *  panel, a game's play. */
+/** What the arrangement needs from the engine. */
 export type OverlayEngine = Pick<Engine, "state" | "rankNow"> & GamePlayEngine;
 /** What the arrangement needs from the display: its state. */
 export type OverlayDisplay = Pick<Display, "state">;
@@ -42,17 +44,33 @@ export interface OverlayCardRootProps {
   readonly names?: GameNames;
   /** Called with what a drawing of the cards threw; they are drawn anew once. */
   readonly onError?: (error: unknown) => void;
+  /**
+   * Called once the second drawing fails too: the cards stay out until shown again or a reload.
+   * @since 0.3.0
+   */
+  readonly onGiveUp?: () => void;
   /** The panel's reload, shared with `ReloadCards`: each one draws the cards anew. */
   readonly reload?: CardsReload;
   /** What the user can do with each card; without them the cards cannot take the focus. */
   readonly actions?: CardActions;
-  /** The way in the edition calls to move the focus to the cards. */
-  readonly focus?: CardsFocus;
+  /**
+   * The directions that go on past the cards to another plugin's, where the host stacks several on
+   * one side and holds the edges of them all; none when left out.
+   * @since 0.3.0
+   */
+  readonly exits?: readonly ShDirection[];
   /**
    * How the panel is drawn.
    * @since 0.3.0
    */
   readonly panel?: PanelLook;
+  /** @since 0.3.0 */
+  readonly quickAccess?: QuickAccessRoom;
+  /**
+   * Reentry as the edition runs it; without it the running game has its usual card.
+   * @since 0.3.0
+   */
+  readonly reentry?: ReentryPort;
   /** The client's focus and menus, as the edition lends them. Its focus target goes with its
    *  button codes (`focus.buttonCodes`): without B's code the cards take no focus. */
   readonly ui?: HostUiPort;
@@ -72,6 +90,10 @@ export function createCardsReload(): CardsReload {
 }
 
 const NO_RELOADS = /* @__PURE__ */ createCardsReload();
+
+const NO_REENTRY = /* @__PURE__ */ createStore<{ readonly reentry: ReentryView | null }>({
+  reentry: null,
+});
 
 interface CardsTries {
   readonly broken: boolean;
@@ -108,9 +130,21 @@ class CardsBoundary extends Component<
 
   render() {
     const { broken, tries, reloads } = this.state;
-    if (broken || tries > 1) return null;
+    if (tries > 1) return <NoCards onGiveUp={this.props.cards.onGiveUp} />;
+    if (broken) return null;
     return <LiveCards key={`${reloads}.${tries}`} {...this.props.cards} />;
   }
+}
+
+// Cards that failed for good take no focus brought to them.
+function NoCards({ onGiveUp }: Pick<OverlayCardRootProps, "onGiveUp">) {
+  const arrived = useSideArrival();
+  useEffect(() => arrived?.(), [arrived]);
+  useEffect(() => {
+    // Once this drawing ends, as the edition may take its whole root away.
+    if (onGiveUp) queueMicrotask(onGiveUp);
+  }, [onGiveUp]);
+  return null;
 }
 
 function degradedOf(state: ReturnType<OverlayEngine["state"]["get"]>): Degraded {
@@ -157,6 +191,7 @@ function LiveCards(props: OverlayCardRootProps) {
   const t = useTranslator(props.i18n);
   const { tag } = useStore(props.i18n.state);
   const names = useNames(props.names);
+  const { reentry } = useStore(props.reentry?.state ?? NO_REENTRY);
   const wanted = display.icons ? shownCards(result, display).map((card) => card.appId) : [];
   const key = JSON.stringify(wanted);
   useEffect(() => {
@@ -182,10 +217,14 @@ function LiveCards(props: OverlayCardRootProps) {
         t={t}
         names={names}
         panel={props.panel}
+        quickAccess={props.quickAccess}
+        onError={props.onError}
         actions={props.actions}
-        focus={props.focus}
+        exits={props.exits}
         play={(appId) => gamePlay(props.engine, appId)}
         tag={tag}
+        reentry={reentry}
+        reentryActions={props.reentry}
       />
     </ShProvider>
   );

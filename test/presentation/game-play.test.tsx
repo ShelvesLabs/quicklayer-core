@@ -6,7 +6,6 @@ import { gamePlay, GamePlayView } from "../../src/presentation/game-play";
 import {
   type CardActions,
   createArt,
-  createCardsFocus,
   createDisplay,
   DEFAULT_DISPLAY,
   exactDuration,
@@ -135,23 +134,6 @@ describe("a game's play beside the panel", () => {
     await view.unmount();
   });
 
-  it("closes as the edition sends the focus to the cards again", async () => {
-    const { actions } = recorded();
-    const focus = createCardsFocus();
-    const view = await mount(cardsWith({ actions, focus }));
-    const c = view.container;
-    await click(cardsOf(c)[2]);
-    let entered = false;
-    await act(async () => {
-      entered = focus.focusCards();
-    });
-    expect(entered).toBe(true);
-    expect(column(c)).toBeNull();
-    expect(document.activeElement).toBe(cardsOf(c)[0]);
-    await view.unmount();
-    expect(focus.focusCards()).toBe(false);
-  });
-
   it("closes as a card gives the focus back to the menu", async () => {
     const { asked, actions } = recorded();
     const view = await mount(cardsWith({ actions }));
@@ -175,17 +157,11 @@ describe("a game's play beside the panel", () => {
     await view.unmount();
   });
 
-  it("opens the statistics from A in the other layouts, and without a play to read", async () => {
+  it("opens the statistics from A without a play to read", async () => {
     const { asked, actions } = recorded();
-    for (const mode of ["stack", "list", "grid"] as const) {
-      const view = await mount(cardsWith({ actions, display: { ...panel, mode } }));
-      await click(cardsOf(view.container)[1]);
-      expect(column(view.container)).toBeNull();
-      await view.unmount();
-    }
     const bare = await mount(cardsWith({ actions, play: undefined }));
     await click(cardsOf(bare.container)[1]);
-    expect(asked).toEqual(["detail 2", "detail 2", "detail 2", "detail 2"]);
+    expect(asked).toEqual(["detail 2"]);
     await bare.unmount();
   });
 
@@ -233,17 +209,6 @@ describe("a game's play beside the panel", () => {
       ]),
     );
     await view.unmount();
-  });
-
-  it("darkens the game behind the cards only while they can take the focus", async () => {
-    const dim = (c: HTMLElement) =>
-      c.querySelector(".sh-card-layer")?.classList.contains("sh-card-layer--dim");
-    const live = await mount(cardsWith({ actions: recorded().actions }));
-    expect(dim(live.container)).toBe(true);
-    await live.unmount();
-    const still = await mount(cardsWith({}));
-    expect(dim(still.container)).toBe(false);
-    await still.unmount();
   });
 
   it("shows the game's name and banner above its first focusable line", async () => {
@@ -398,7 +363,6 @@ describe("a game's play, read from the engine", () => {
         art={createArt({ source: null })}
         i18n={i18n}
         actions={actions}
-        focus={createCardsFocus()}
       />,
     );
     const c = view.container;
@@ -413,7 +377,8 @@ describe("a game's play, read from the engine", () => {
     expect(column(c)?.textContent).toContain("Abrir estatísticas");
     await act(() => engine.purge());
     await act(flush);
-    expect(column(c)).toBeNull();
+    // The game is still open: what it has played since is all there is.
+    expect(linesOf(column(c)).map(([, value]) => value)).toEqual(["—", "—", "—", "1"]);
     await view.unmount();
     await engine.dispose();
   });

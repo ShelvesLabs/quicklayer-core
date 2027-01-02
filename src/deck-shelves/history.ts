@@ -18,6 +18,7 @@ import type { Engine } from "../engine/engine";
 import type { DailyAggregate } from "../history/records";
 import type { Session } from "../sessions/sessions";
 import { DAY, HOUR, MINUTE } from "../shared/time";
+import { deviceOf } from "../stats/plays";
 import { type TimePlayed, timePlayed } from "../stats/time-played";
 import { revisionChanges } from "./revision";
 
@@ -174,11 +175,11 @@ function playsOf({ view }: View): Play[] {
     activeMs: s.activeMs,
     sessions: 1,
     account: s.account,
-    device: s.device ?? view.device,
+    device: deviceOf(s.device, view),
     origin: s.origin,
     session: s,
   }));
-  const daily = view.daily.map((d) => ({ ...d, total: d }));
+  const daily = view.daily.map((d) => ({ ...d, device: deviceOf(d.device, view), total: d }));
   return [...sessions, ...daily];
 }
 

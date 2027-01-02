@@ -90,11 +90,9 @@ impl Reading {
 }
 
 fn reason_of(error: &io::Error) -> &'static str {
-    const ENOSPC: i32 = nix::errno::Errno::ENOSPC as i32;
-    const EDQUOT: i32 = nix::errno::Errno::EDQUOT as i32;
-    match (error.kind(), error.raw_os_error()) {
-        (io::ErrorKind::NotFound, _) => "missing",
-        (_, Some(ENOSPC | EDQUOT)) => "no-room",
+    match error.kind() {
+        io::ErrorKind::NotFound => "missing",
+        io::ErrorKind::StorageFull | io::ErrorKind::QuotaExceeded => "no-room",
         _ => "unreadable",
     }
 }
@@ -180,7 +178,7 @@ mod tests {
     fn answers_a_system_reason_or_unreadable() {
         let missing = io::Error::from(io::ErrorKind::NotFound);
         assert_eq!(answer(Err(missing.into()))["reason"], "missing");
-        let full = io::Error::from_raw_os_error(nix::errno::Errno::ENOSPC as i32);
+        let full = io::Error::from(io::ErrorKind::StorageFull);
         assert_eq!(answer(Err(full.into()))["reason"], "no-room");
         let other = io::Error::from(io::ErrorKind::PermissionDenied);
         assert_eq!(answer(Err(other.into()))["reason"], "unreadable");

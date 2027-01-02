@@ -92,15 +92,20 @@
     "provenance": true
   },
   "dependencies": {
+    "@open-gaming-tools/game-identity": "0.1.0",
     "@shelveslabs/data": "0.1.1"
   },
   "peerDependencies": {
     "@deck-shelves/api": "^5.0.0-rc.1",
+    "@open-gaming-tools/game-progress": ">=0.1.0 <1.0.0",
     "@shelveslabs/ui": ">=1.0.0-beta.4 <2.0.0",
     "react": ">=18"
   },
   "peerDependenciesMeta": {
     "@deck-shelves/api": {
+      "optional": true
+    },
+    "@open-gaming-tools/game-progress": {
       "optional": true
     },
     "@shelveslabs/ui": {
@@ -114,6 +119,7 @@
     "@arethetypeswrong/cli": "0.18.6",
     "@biomejs/biome": "2.6.12",
     "@deck-shelves/api": "link:../deck-shelves-api",
+    "@open-gaming-tools/game-progress": "link:../game-progress",
     "@shelveslabs/ui": "link:../ui",
     "@types/node": "26.6.12",
     "@types/react": "19.3.4",

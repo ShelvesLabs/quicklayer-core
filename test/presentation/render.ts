@@ -4,9 +4,10 @@ import { createRoot, type Root } from "react-dom/client";
 /** Renders in its own root, as an edition does. */
 export async function mount(
   element: unknown,
+  page = document,
 ): Promise<{ container: HTMLElement; root: Root; unmount: () => Promise<void> }> {
-  const container = document.createElement("div");
-  document.body.appendChild(container);
+  const container = page.createElement("div");
+  page.body.appendChild(container);
   const root = createRoot(container);
   await act(async () => root.render(element as ReactElement));
   return {

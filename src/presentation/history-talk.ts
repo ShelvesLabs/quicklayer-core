@@ -30,7 +30,7 @@ export type Question =
   | { readonly kind: "delete-anyway" };
 
 /** The rows that tell what became of an action. */
-export type Row = "file" | "backup" | "points";
+export type Row = "file" | "backup" | "points" | "delete";
 
 export interface Told {
   readonly row: Row;

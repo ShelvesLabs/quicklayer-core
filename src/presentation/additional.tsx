@@ -1,24 +1,18 @@
 // What an edition may add to the panel: the update check with its notice at the top and its mark
 // on the panel's icon, and a tab of QuickLayer's own in the Quick Access menu. The edition checks,
-// keeps what was dismissed and draws the tab; the panel only shows the rows of what the edition
-// offers.
+// keeps what was dismissed and draws the tab; the panel shows the switches of what it offers.
 import {
   type HostUiPort,
-  pickLocalizedText,
   ShBanner,
   type ShDeclaredField,
-  ShDeclaredSetting,
   ShMarkedIcon,
   ShProvider,
-  type ShSectionMemory,
   type ShSettingsSnapshot,
 } from "@shelveslabs/ui";
 import type { ReactNode } from "react";
 import { createStore, type I18nView, type Store, type Translate as TranslateOf } from "../index";
 import type { PresentationKey } from "./catalogs";
-import { useSettingsValues, useStore, useTranslator } from "./hooks";
-import type { PanelSettings } from "./panel";
-import { changedSwitches, Section } from "./sections";
+import { useStore, useTranslator } from "./hooks";
 import { ADDITIONAL_SECTION } from "./settings";
 import { QUICKLAYER_ID } from "./theme";
 
@@ -50,6 +44,8 @@ export const UPDATES_SWITCH = "checkUpdates";
 const FIELDS: ReadonlyMap<string, ShDeclaredField> = new Map(
   ADDITIONAL_SECTION.fields.map((field) => [field.id, field]),
 );
+
+const field = (id: string) => FIELDS.get(id) as ShDeclaredField;
 
 const updatesOn = (values: ShSettingsSnapshot) => values[UPDATES_SWITCH] !== false;
 
@@ -112,52 +108,15 @@ export function PanelIcon(props: PanelIconProps) {
   );
 }
 
-/** The rows shown now: the check and its channel with the updates, the own tab while offered. */
-function shownFields(values: ShSettingsSnapshot, updates: boolean, ownTab: boolean): string[] {
-  const check = updates ? [UPDATES_SWITCH] : [];
-  const channel = updates && updatesOn(values) ? ["betaChannel"] : [];
-  return [...check, ...channel, ...(ownTab ? ["ownTab"] : [])];
+/** The update switches drawn now: the check and, while it is on, its channel. */
+export function updateFields(values: ShSettingsSnapshot): readonly ShDeclaredField[] {
+  return (updatesOn(values) ? [UPDATES_SWITCH, "betaChannel"] : [UPDATES_SWITCH]).map(field);
 }
 
 const NOT_OFFERED: OwnTabPort["state"] = /* @__PURE__ */ createStore({ offered: false });
 
-/** What the additional features section draws from. */
-export interface AdditionalSectionProps {
-  readonly settings: PanelSettings;
-  readonly updates?: UpdatesPort;
-  readonly ownTab?: OwnTabPort;
-  readonly sections: ShSectionMemory;
-  readonly locale: string;
-}
-
-/** The rows of what the edition offers, in a section that starts closed and counts, while closed,
- *  the ones changed from their default; one row alone is drawn without folding. */
-export function AdditionalSection(props: AdditionalSectionProps) {
-  const { settings, locale } = props;
-  const values = useSettingsValues(settings.port);
-  const { offered } = useStore(props.ownTab?.state ?? NOT_OFFERED);
-  const ids = shownFields(values, props.updates !== undefined, offered);
-  if (ids.length === 0) return null;
-  const fields = ids.map((id) => FIELDS.get(id) as ShDeclaredField);
-  const rows = fields.map((field) => (
-    <ShDeclaredSetting
-      key={field.id}
-      field={field}
-      port={settings.port}
-      locale={locale}
-      disabled={!settings.writable}
-      onRefused={settings.onRefused}
-    />
-  ));
-  if (ids.length === 1) return <>{rows}</>;
-  return (
-    <Section
-      id={ADDITIONAL_SECTION.id}
-      title={pickLocalizedText(ADDITIONAL_SECTION.label, locale)}
-      sections={props.sections}
-      summary={changedSwitches(fields, values)}
-    >
-      {rows}
-    </Section>
-  );
+/** The own tab's switch while the edition can give the tab. */
+export function useOwnTabFields(port?: OwnTabPort): readonly ShDeclaredField[] {
+  const { offered } = useStore(port?.state ?? NOT_OFFERED);
+  return offered ? [field("ownTab")] : [];
 }

@@ -16,6 +16,8 @@ export interface EngineSettings {
    * @since 0.3.0
    */
   readonly idleLeftOut: readonly number[];
+  /** Whether nothing is made final or folded yet, as the other settings may not be the user's. */
+  readonly keepEvents?: boolean;
 }
 
 /** The retention that keeps every session: a century, longer than any device keeps a history. */

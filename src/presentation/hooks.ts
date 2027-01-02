@@ -1,6 +1,6 @@
 import type { ShSettingsPort, ShSettingsSnapshot } from "@shelveslabs/ui";
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { createStore, type I18nView, type Store, type Translate } from "../index";
+import { createStore, type Engine, type I18nView, type Store, type Translate } from "../index";
 import type { GameNames } from "./names";
 
 /** Reads a store and draws again when it changes. */
@@ -14,6 +14,20 @@ const NO_ARRIVALS = /* @__PURE__ */ createStore({ count: 0 });
 export function useNames(names?: GameNames): GameNames | undefined {
   useStore(names?.arrived ?? NO_ARRIVALS);
   return names;
+}
+
+/**
+ * Reads the names still missing again when the view opens, or once the game it opened over ends.
+ * @since 0.3.0
+ */
+export function useNamesRetry(
+  names: GameNames | undefined,
+  { state, current }: Pick<Engine, "state" | "current">,
+): void {
+  const idle = useSyncExternalStore(state.subscribe, () => current() === null);
+  useEffect(() => {
+    if (idle) void names?.retry?.(() => current() === null);
+  }, [names, idle, current]);
 }
 
 /** The translator's text; the component re-renders when the active catalog changes. */

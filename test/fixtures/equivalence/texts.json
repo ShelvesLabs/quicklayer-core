@@ -35,6 +35,7 @@
       }
     },
     "explanation.current.unknown": "Started before capture began",
+    "explanation.current.under-minute": "Under a minute so far",
     "explanation.current.about": "About {duration} so far",
     "explanation.current.exact": "{duration} so far",
     "explanation.current.place": {
@@ -83,10 +84,23 @@
       }
     },
     "panel.history.all": "All",
+    "panel.history.memory": "The history lasts only until a restart: there is no storage",
+    "panel.history.read-only": "The history is read-only: a newer version of QuickLayer saved it",
+    "panel.data.title": "Manage data",
+    "panel.data.description": "Back up, import, fix and delete",
+    "panel.data.description-no-files": "Restore points, fixes and deletion",
+    "panel.fix.title": "Fix",
+    "panel.fix.description": "Put right what was recorded",
+    "panel.advanced.title": "Advanced",
+    "panel.advanced.counting": "Counting",
+    "panel.advanced.native": "In Steam's tabs",
+    "panel.advanced.updates": "Updates",
+    "panel.advanced.experimental": "Experimental",
     "panel.capture.label": "Capture",
     "panel.capture.description": "Remember new sessions",
     "panel.lease.other": "Recorded by another QuickLayer",
     "panel.lease.other-detail": "It records play here; this one shows its history and takes over when it stops",
+    "panel.lease.until-detail": "It records play until no game has been open for ten minutes; then this one does",
     "panel.native.consent-title": "Turn on native integrations?",
     "panel.native.consent-body": "QuickLayer will show what you turn on on the client's own surfaces:",
     "panel.native.area.performance": "Performance tab: the game running now, its session and today's time",
@@ -106,18 +120,16 @@
     "notice.battery": "Battery at {level}% and not charging",
     "notice.summary": "Played {duration}, {week} this week",
     "notice.save-failed": "The last session could not be saved on this device",
-    "panel.storage.label": "Saved",
     "panel.storage.persistent": "On this device",
     "panel.storage.memory": "Until restart (no storage)",
     "panel.storage.read-only": "Read-only (saved by a newer version)",
-    "panel.size.label": "History size",
     "panel.file.label": "History file",
+    "panel.file.title": "The history alone",
     "panel.file.description": "The sessions in a .json file",
-    "panel.file.description-programs": "The sessions in a .json file; import also reads other programs' play history",
+    "panel.file.description-programs": "The sessions in a .json file, or another program's play history",
     "panel.export.button": "Export history",
     "panel.export.saved": "Saved as {name}",
     "panel.import.button": "Import history",
-    "panel.import.button-programs": "Import history from QuickLayer or another program",
     "panel.import.added": "Sessions imported: {sessions} · daily totals: {daily}",
     "panel.import.doubtful": {
       "cardinal": {
@@ -149,11 +161,16 @@
     "panel.restore.wrong-product": "This is another product's backup",
     "panel.restore.read-only": "This history is read-only",
     "panel.points.title": "Restore points",
+    "panel.points.description": "Saved before each import, restore and delete",
     "panel.points.empty": "No restore points yet",
     "panel.points.user": "Made by you · {size} KB",
     "panel.points.automatic": "Automatic · {size} KB",
     "panel.points.restore": "Restore",
+    "panel.points.restore-title": "Restore the history from {date}?",
+    "panel.points.restore-description": "The history goes back to what it was then. A restore point of the history as it is now is saved first.",
     "panel.points.remove": "Remove",
+    "panel.points.remove-title": "Remove this restore point?",
+    "panel.points.remove-description": "The history saved on {date} can no longer be brought back from it.",
     "panel.points.make": "Make a restore point",
     "panel.points.restored": "History restored to {date}",
     "panel.points.unreadable": "This restore point could not be read",
@@ -170,8 +187,11 @@
     "panel.hidden.description": "Hidden from the cards",
     "panel.hidden.show": "Show",
     "panel.delete.button": "Delete history",
+    "panel.delete.row": "Deletes every session on this device. This cannot be undone.",
+    "panel.delete.row-points": "Deletes every session on this device. Only a restore point brings them back.",
     "panel.delete.title": "Delete {name} history?",
     "panel.delete.description": "Every remembered session on this device is deleted, with the changes you made to them, the earlier time, the games' states and the notes. This cannot be undone.",
+    "panel.delete.description-points": "Every remembered session on this device is deleted, with the changes you made to them, the earlier time, the games' states and the notes. Only a restore point brings them back.",
     "panel.delete.confirm": "Delete",
     "panel.delete.cancel": "Cancel",
     "panel.stats.title": "Statistics",
@@ -194,6 +214,12 @@
     "stats.totals.games": "Games",
     "stats.totals.battery": "Battery",
     "stats.totals.battery-used": "{percent}% used in {duration} on battery",
+    "stats.totals.battery-charges": {
+      "cardinal": {
+        "one": "{percent}%, about {count} charge, in {duration} on battery",
+        "other": "{percent}%, about {count} charges, in {duration} on battery"
+      }
+    },
     "stats.note.estimated": "Some time is estimated",
     "stats.note.overlap": "Time played at the same time counts once",
     "stats.games.title": "By game",
@@ -492,7 +518,7 @@
     "stats.delete.action": "Delete",
     "stats.delete.title": "Delete this session?",
     "stats.delete.body": "{session}. It leaves every total. You can undo this in “Changes you made” while the detail is kept, {count} days.",
-    "stats.delete.body-for-good": "{session}. It leaves every total and the history. Only a restore point brings it back: one taken before this still holds the session, until you remove that point in the panel's History section. Traces of it may stay on this device for a few hours, longer while a game is left open.",
+    "stats.delete.body-for-good": "{session}. It leaves every total and the history. Only a restore point brings it back: one taken before this still holds the session, until you remove that point in Manage data. Traces of it may stay on this device for a few hours, longer while a game is left open.",
     "stats.delete.keep": "Keep it",
     "stats.delete.for-good": "Delete for good",
     "stats.delete.for-good-note": "Can't be undone",
@@ -990,14 +1016,67 @@
     "import.refused.missing": "It is no longer there.",
     "import.refused.unreadable": "QuickLayer may not open it. Copy it to Downloads and choose it there.",
     "import.refused.no-room": "There is no space to make a copy to read. Free some space and try again.",
-    "import.refused.unsupported": "This device can't read this kind of file.",
     "import.refused.failed": "It could not be read now. Try again.",
     "import.refused.not-ready": "The history is not open yet. Try again in a moment.",
     "import.refused.zone-not-kept": "The time zone of its times could not be saved on this device, and without it a later import would repeat sessions.",
     "import.refused.read-only": "The history is read-only here.",
     "import.refused.not-stored": "The history could not be saved. It is as it was, or already has all of the file.",
     "stats.detail.idle-left-out": "Count only the time with input",
-    "stats.detail.idle-left-out-description": "Leaves the time with no input on the controls out of this game's sessions, from the last few hours on."
+    "stats.detail.idle-left-out-description": "Leaves the time with no input on the controls out of this game's sessions, from the last few hours on.",
+    "overlay.card.reentry": "Reentry",
+    "overlay.card.reentry-next-day": "Back the next day",
+    "overlay.card.reentry-away": {
+      "cardinal": {
+        "one": "Back after {count} day",
+        "other": "Back after {count} days"
+      }
+    },
+    "overlay.card.reentry-saved": "last save {duration} ago",
+    "overlay.card.reentry-saved-days": {
+      "cardinal": {
+        "one": "last save {count} day ago",
+        "other": "last save {count} days ago"
+      }
+    },
+    "overlay.card.achievements": "Achievements",
+    "overlay.card.hidden-achievement": "Hidden achievement",
+    "overlay.menu.reentry-shrink": "Shrink Reentry",
+    "overlay.menu.reentry-open": "Open Reentry",
+    "overlay.reentry.last-session": "Last session",
+    "overlay.reentry.journey": "Your journey",
+    "overlay.reentry.journey-time": {
+      "cardinal": {
+        "one": "{duration} in {count} session",
+        "other": "{duration} over {count} sessions"
+      }
+    },
+    "overlay.reentry.last-save": "Last save",
+    "overlay.reentry.unlocked": "Unlocked",
+    "overlay.reentry.locked": "Locked",
+    "panel.saves.checking": "Checking the list of save places…",
+    "panel.saves.never": "The list of save places was not checked yet",
+    "panel.saves.found": "Saves known for {known} of {installed} games · list of {date}",
+    "panel.saves.failed": "The last check failed; the last list stays",
+    "panel.saves.check-now": "Check now",
+    "panel.saves.credit": "Save places from PCGamingWiki, through the Ludusavi Manifest (CC BY-NC-SA 3.0)",
+    "panel.saves.erase": "Erase what the reading keeps",
+    "panel.saves.erase-title": "Erase what the reading keeps?",
+    "panel.saves.erase-body": "The reading turns off, and the list of save places and what it noted of your saves leave this device. No save is touched. Another program that uses the same list downloads it again when it needs it.",
+    "panel.saves.erase-accept": "Erase",
+    "panel.saves.erase-failed": "It could not be erased; try again",
+    "panel.saves.consent-title": "Read save progress?",
+    "panel.saves.consent-body": "QuickLayer will look at your games' save files as each session starts, while it runs and as it ends: only their names, sizes and times. It looks at nothing before a session starts.",
+    "panel.saves.consent-copy": "No save is opened, copied or changed.",
+    "panel.saves.consent-list": "To know where each game saves, it downloads the open list of save places (Ludusavi Manifest, from PCGamingWiki) from GitHub when you turn this on, and checks it again at the days you choose.",
+    "panel.saves.consent-kept": "The list and those names, sizes and times stay on this device, even after you turn this off, until you erase them here.",
+    "panel.saves.consent-network": "Nothing about you or your play is sent anywhere.",
+    "panel.saves.consent-through": "QuickLayer will ask {reader} when a game last saved, as its session starts and while Reentry is open.",
+    "panel.saves.consent-through-kept": "QuickLayer keeps none of it. What {reader} downloads and keeps on this device is its own: it stays when you turn this off, until you erase it on its page.",
+    "panel.saves.through-absent": "Needs {reader}, which is not installed or is too old",
+    "panel.saves.through-off": "Needs {reader}, which is turned off or not allowed",
+    "panel.saves.through-silent": "No answer from {reader}, which reads the saves",
+    "panel.saves.consent-accept": "Turn on",
+    "panel.saves.consent-cancel": "Cancel"
   },
   "pt": {
     "explanation.duration.under-minute": "menos de um minuto",
@@ -1035,6 +1114,7 @@
       }
     },
     "explanation.current.unknown": "Começou antes do início da captura",
+    "explanation.current.under-minute": "Menos de um minuto até agora",
     "explanation.current.about": "Cerca de {duration} até agora",
     "explanation.current.exact": "{duration} até agora",
     "explanation.current.place": {
@@ -1081,10 +1161,23 @@
       }
     },
     "panel.history.all": "Tudo",
+    "panel.history.memory": "O histórico só dura até reiniciar: não há onde salvar",
+    "panel.history.read-only": "O histórico é somente leitura: uma versão mais nova do QuickLayer o salvou",
+    "panel.data.title": "Gerenciar dados",
+    "panel.data.description": "Backup, importar, corrigir e apagar",
+    "panel.data.description-no-files": "Pontos de recuperação, correções e exclusão",
+    "panel.fix.title": "Corrigir",
+    "panel.fix.description": "Arrume o que foi registrado",
+    "panel.advanced.title": "Avançado",
+    "panel.advanced.counting": "Contagem",
+    "panel.advanced.native": "Nas abas da Steam",
+    "panel.advanced.updates": "Atualizações",
+    "panel.advanced.experimental": "Experimental",
     "panel.capture.label": "Capturar",
     "panel.capture.description": "Lembrar as novas sessões",
     "panel.lease.other": "Registrado por outro QuickLayer",
     "panel.lease.other-detail": "Ele registra as partidas aqui; este mostra o histórico dele e assume quando ele parar",
+    "panel.lease.until-detail": "Ele registra até ficar dez minutos sem jogo aberto; depois, é este",
     "panel.native.consent-title": "Ligar as integrações nativas?",
     "panel.native.consent-body": "O QuickLayer vai mostrar o que você ligar nas superfícies do próprio cliente:",
     "panel.native.area.performance": "Aba de desempenho: o jogo aberto agora, a sessão e o tempo de hoje",
@@ -1104,18 +1197,16 @@
     "notice.battery": "Bateria em {level}%, sem carregar",
     "notice.summary": "Jogou {duration}, {week} nesta semana",
     "notice.save-failed": "A última sessão não pôde ser salva neste dispositivo",
-    "panel.storage.label": "Salvo",
     "panel.storage.persistent": "Neste dispositivo",
     "panel.storage.memory": "Até reiniciar (sem armazenamento)",
     "panel.storage.read-only": "Somente leitura (salvo por uma versão mais nova)",
-    "panel.size.label": "Tamanho do histórico",
     "panel.file.label": "Arquivo do histórico",
+    "panel.file.title": "Só o histórico",
     "panel.file.description": "As sessões num arquivo .json",
-    "panel.file.description-programs": "As sessões num arquivo .json; a importação lê também o histórico de jogo de outros programas",
+    "panel.file.description-programs": "As sessões num arquivo .json, ou o histórico de outro programa",
     "panel.export.button": "Exportar o histórico",
     "panel.export.saved": "Salvo como {name}",
     "panel.import.button": "Importar um histórico",
-    "panel.import.button-programs": "Importar histórico do QuickLayer ou de outro programa",
     "panel.import.added": "Sessões importadas: {sessions} · totais diários: {daily}",
     "panel.import.doubtful": {
       "cardinal": {
@@ -1147,11 +1238,16 @@
     "panel.restore.wrong-product": "Este backup é de outro produto",
     "panel.restore.read-only": "Este histórico é somente leitura",
     "panel.points.title": "Pontos de recuperação",
+    "panel.points.description": "Salvos antes de cada importação, restauração e exclusão",
     "panel.points.empty": "Nenhum ponto de recuperação ainda",
     "panel.points.user": "Criado por você · {size} KB",
     "panel.points.automatic": "Automático · {size} KB",
     "panel.points.restore": "Restaurar",
+    "panel.points.restore-title": "Restaurar o histórico de {date}?",
+    "panel.points.restore-description": "O histórico volta a ser o que era. Antes, um ponto de recuperação do histórico de agora é salvo.",
     "panel.points.remove": "Remover",
+    "panel.points.remove-title": "Remover este ponto de recuperação?",
+    "panel.points.remove-description": "Não vai mais dar para trazer de volta, por ele, o histórico salvo em {date}.",
     "panel.points.make": "Criar um ponto de recuperação",
     "panel.points.restored": "Histórico restaurado para {date}",
     "panel.points.unreadable": "Não foi possível ler este ponto de recuperação",
@@ -1168,8 +1264,11 @@
     "panel.hidden.description": "Escondido dos cartões",
     "panel.hidden.show": "Mostrar",
     "panel.delete.button": "Apagar o histórico",
+    "panel.delete.row": "Apaga todas as sessões deste dispositivo. Não pode ser desfeito.",
+    "panel.delete.row-points": "Apaga todas as sessões deste dispositivo. Só um ponto de recuperação as traz de volta.",
     "panel.delete.title": "Apagar o histórico do {name}?",
     "panel.delete.description": "Todas as sessões lembradas neste dispositivo serão apagadas, com as mudanças que você fez nelas, o tempo anterior, os estados dos jogos e as anotações. Isso não pode ser desfeito.",
+    "panel.delete.description-points": "Todas as sessões lembradas neste dispositivo serão apagadas, com as mudanças que você fez nelas, o tempo anterior, os estados dos jogos e as anotações. Só um ponto de recuperação as traz de volta.",
     "panel.delete.confirm": "Apagar",
     "panel.delete.cancel": "Cancelar",
     "panel.stats.title": "Estatísticas",
@@ -1192,6 +1291,12 @@
     "stats.totals.games": "Jogos",
     "stats.totals.battery": "Bateria",
     "stats.totals.battery-used": "{percent}% usados em {duration} na bateria",
+    "stats.totals.battery-charges": {
+      "cardinal": {
+        "one": "{percent}%, cerca de {count} carga, em {duration} na bateria",
+        "other": "{percent}%, cerca de {count} cargas, em {duration} na bateria"
+      }
+    },
     "stats.note.estimated": "Parte do tempo é estimada",
     "stats.note.overlap": "Tempo jogado ao mesmo tempo conta uma vez",
     "stats.games.title": "Por jogo",
@@ -1490,7 +1595,7 @@
     "stats.delete.action": "Excluir",
     "stats.delete.title": "Excluir esta sessão?",
     "stats.delete.body": "{session}. Ela sai de todos os totais. Dá para desfazer em “Mudanças que você fez” enquanto o detalhe estiver guardado, {count} dias.",
-    "stats.delete.body-for-good": "{session}. Ela sai de todos os totais e do histórico. Só um ponto de recuperação a traz de volta: um tirado antes disto ainda guarda a sessão, até você removê-lo na seção Histórico do painel. Rastros dela podem ficar neste dispositivo por algumas horas, mais enquanto um jogo ficar aberto.",
+    "stats.delete.body-for-good": "{session}. Ela sai de todos os totais e do histórico. Só um ponto de recuperação a traz de volta: um tirado antes disto ainda guarda a sessão, até você removê-lo em Gerenciar dados. Rastros dela podem ficar neste dispositivo por algumas horas, mais enquanto um jogo ficar aberto.",
     "stats.delete.keep": "Manter",
     "stats.delete.for-good": "Apagar de vez",
     "stats.delete.for-good-note": "Não dá para desfazer",
@@ -1988,14 +2093,67 @@
     "import.refused.missing": "Ele não está mais lá.",
     "import.refused.unreadable": "O QuickLayer não pode abri-lo. Copie para Downloads e escolha por lá.",
     "import.refused.no-room": "Não há espaço para fazer uma cópia de leitura. Libere espaço e tente de novo.",
-    "import.refused.unsupported": "Este dispositivo não lê este tipo de arquivo.",
     "import.refused.failed": "Não foi possível ler agora. Tente de novo.",
     "import.refused.not-ready": "O histórico ainda não abriu. Tente de novo daqui a pouco.",
     "import.refused.zone-not-kept": "O fuso dos horários não pôde ser salvo neste dispositivo, e sem ele uma importação futura repetiria sessões.",
     "import.refused.read-only": "O histórico é somente leitura aqui.",
     "import.refused.not-stored": "Não deu para salvar o histórico. Ele está como antes ou já tem o arquivo inteiro.",
     "stats.detail.idle-left-out": "Contar só o tempo com interação",
-    "stats.detail.idle-left-out-description": "Tira das sessões deste jogo, das últimas horas em diante, o tempo sem toque nos controles."
+    "stats.detail.idle-left-out-description": "Tira das sessões deste jogo, das últimas horas em diante, o tempo sem toque nos controles.",
+    "overlay.card.reentry": "Reentry",
+    "overlay.card.reentry-next-day": "De volta no dia seguinte",
+    "overlay.card.reentry-away": {
+      "cardinal": {
+        "one": "De volta depois de {count} dia",
+        "other": "De volta depois de {count} dias"
+      }
+    },
+    "overlay.card.reentry-saved": "último save há {duration}",
+    "overlay.card.reentry-saved-days": {
+      "cardinal": {
+        "one": "último save há {count} dia",
+        "other": "último save há {count} dias"
+      }
+    },
+    "overlay.card.achievements": "Conquistas",
+    "overlay.card.hidden-achievement": "Conquista escondida",
+    "overlay.menu.reentry-shrink": "Encolher o Reentry",
+    "overlay.menu.reentry-open": "Abrir o Reentry",
+    "overlay.reentry.last-session": "Última sessão",
+    "overlay.reentry.journey": "Sua jornada",
+    "overlay.reentry.journey-time": {
+      "cardinal": {
+        "one": "{duration} em {count} sessão",
+        "other": "{duration} em {count} sessões"
+      }
+    },
+    "overlay.reentry.last-save": "Último save",
+    "overlay.reentry.unlocked": "Conquistada",
+    "overlay.reentry.locked": "Bloqueada",
+    "panel.saves.checking": "Conferindo a lista de locais de save…",
+    "panel.saves.never": "A lista de locais de save ainda não foi conferida",
+    "panel.saves.found": "Saves conhecidos de {known} de {installed} jogos · lista de {date}",
+    "panel.saves.failed": "A última conferência falhou; fica a última lista",
+    "panel.saves.check-now": "Verificar agora",
+    "panel.saves.credit": "Locais de save do PCGamingWiki, pelo Ludusavi Manifest (CC BY-NC-SA 3.0)",
+    "panel.saves.erase": "Apagar o que a leitura guarda",
+    "panel.saves.erase-title": "Apagar o que a leitura guarda?",
+    "panel.saves.erase-body": "A leitura desliga, e a lista de locais de save e o que ela anotou dos seus saves saem deste aparelho. Nenhum save é tocado. Outro programa que use a mesma lista a baixa de novo quando precisar.",
+    "panel.saves.erase-accept": "Apagar",
+    "panel.saves.erase-failed": "Não deu para apagar; tente de novo",
+    "panel.saves.consent-title": "Ler o progresso dos saves?",
+    "panel.saves.consent-body": "O QuickLayer vai olhar os arquivos de save dos seus jogos quando cada sessão começa, durante ela e quando ela termina: só os nomes, os tamanhos e as datas. Antes de a sessão começar, não olha nada.",
+    "panel.saves.consent-copy": "Nenhum save é aberto, copiado ou mudado.",
+    "panel.saves.consent-list": "Para saber onde cada jogo salva, ele baixa do GitHub a lista aberta de locais de save (Ludusavi Manifest, do PCGamingWiki) quando você liga isto, e a confere de novo nos dias que você escolher.",
+    "panel.saves.consent-kept": "A lista e esses nomes, tamanhos e datas ficam neste aparelho, mesmo depois de você desligar isto, até você os apagar aqui.",
+    "panel.saves.consent-network": "Nada sobre você ou as suas partidas é enviado a lugar nenhum.",
+    "panel.saves.consent-through": "O QuickLayer vai perguntar ao {reader} quando um jogo salvou por último, quando a sessão dele começa e enquanto o Reentry está aberto.",
+    "panel.saves.consent-through-kept": "O QuickLayer não guarda nada disso. O que o {reader} baixa e guarda neste aparelho é dele: fica quando você desliga isto, até você o apagar na página dele.",
+    "panel.saves.through-absent": "Precisa do {reader}, que não está instalado ou é antigo demais",
+    "panel.saves.through-off": "Precisa do {reader}, que está desligado ou não foi permitido",
+    "panel.saves.through-silent": "Sem resposta do {reader}, que lê os saves",
+    "panel.saves.consent-accept": "Ligar",
+    "panel.saves.consent-cancel": "Cancelar"
   },
   "settings": {
     "sections": [
@@ -2028,29 +2186,29 @@
               {
                 "value": "stack",
                 "label": {
-                  "en-US": "Stacked beside the menu",
-                  "pt-BR": "Empilhados ao lado do menu"
+                  "en-US": "Stack",
+                  "pt-BR": "Pilha"
                 }
               },
               {
                 "value": "list",
                 "label": {
-                  "en-US": "Centered list",
-                  "pt-BR": "Lista centralizada"
+                  "en-US": "List",
+                  "pt-BR": "Lista"
                 }
               },
               {
                 "value": "grid",
                 "label": {
-                  "en-US": "Centered grid",
-                  "pt-BR": "Grade centralizada"
+                  "en-US": "Grid",
+                  "pt-BR": "Grade"
                 }
               },
               {
                 "value": "panel",
                 "label": {
-                  "en-US": "Panel beside the menu",
-                  "pt-BR": "Painel ao lado do menu"
+                  "en-US": "Panel",
+                  "pt-BR": "Painel"
                 }
               }
             ]
@@ -2443,10 +2601,6 @@
             "label": {
               "en-US": "Cards' look",
               "pt-BR": "Visual dos cartões"
-            },
-            "description": {
-              "en-US": "Native draws the cards as the client's own surfaces; clean keeps QuickLayer's",
-              "pt-BR": "O nativo desenha os cartões como as superfícies do próprio cliente; o limpo mantém os do QuickLayer"
             },
             "default": "native",
             "shownWhen": {

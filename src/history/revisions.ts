@@ -242,7 +242,7 @@ function correctedIn({ corrected }: Session, part: number, second: 0 | 1) {
 
 /** The two sessions a cut makes. The history does not say when in a session its time was played,
  *  so each gets its share of the hours, and the two add up to the one. */
-function cutSession(s: Session, cut: number): readonly [Session, Session] {
+export function cutSession(s: Session, cut: number): readonly [Session, Session] {
   const part = (cut - s.start) / (s.end - s.start);
   const { battery: _unknown, stretches: _whole, corrected: _shared, noInputMs, ...rest } = s;
   const piece = (second: 0 | 1) => ({

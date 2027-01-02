@@ -1,57 +1,43 @@
 // The panel's pieces: the capture line, the statistics row, the declared settings in sections that
-// fold (written through the edition's settings) and the history with its rules, its files, its
-// restore points and its deletion. `PanelContent` puts them together; the cards never live there.
+// fold (written through the edition's settings) and the history with its rules and the way to its
+// data. `PanelContent` puts them together; the cards never live there.
 import {
   type HostUiPort,
   pickLocalizedText,
-  ShActionGroup,
   ShButton,
-  ShConfirm,
+  type ShDeclaredField,
   type ShDeclaredSection,
   ShDeclaredSetting,
   ShIcon,
   ShNavRow,
-  ShRow,
   type ShSectionMemory,
   type ShSettingsDeclaration,
   type ShSettingsPort,
   type ShState,
   ShStatusLine,
   ShToggleRow,
-  ShValueRow,
-  useShConfirm,
 } from "@shelveslabs/ui";
-import { Fragment, useState } from "react";
+import type { ReactNode } from "react";
 import {
   type CaptureState,
+  createStore,
   type Engine,
   type EngineState,
-  type ImportOutcome,
+  isInUse,
   KEEP_ALL_DAYS,
   type LeaseState,
   type Store,
   type Translate as TranslateOf,
 } from "../index";
-import {
-  BackupActions,
-  type BackupEngine,
-  failed,
-  NoRestorePoint,
-  RestorePoints,
-  mergedLines,
-  ownRefusal,
-  notSaved,
-} from "./backup";
 import type { PresentationKey } from "./catalogs";
 import type { Display } from "./display";
-import { useFileDialog } from "./file-dialog";
 import type { HistoryFiles } from "./files";
 import { HiddenGames } from "./hidden-games";
-import { type Turn, useTalk } from "./history-talk";
+import { HistoryData, type HistoryDataEngine, sizeText } from "./history-data";
 import { useSettingsValues, useStore } from "./hooks";
+import { LandOnReturn, type PanelReturn } from "./land";
 import type { GameNames } from "./names";
 import type { CardsReload } from "./overlay-root";
-import { OpenFileIcon, SaveFileIcon } from "./panel-icons";
 import { changedSwitches, Section } from "./sections";
 
 type Translate = TranslateOf<PresentationKey>;
@@ -60,11 +46,7 @@ export type { HostUiPort };
 
 /** What the panel needs from the engine: the read model, the privacy actions, the files and the
  *  restore points. */
-export type PanelEngine = Pick<
-  Engine,
-  "state" | "setPaused" | "purge" | "exportFile" | "importText" | "previewText"
-> &
-  BackupEngine;
+export type PanelEngine = Pick<Engine, "state" | "setPaused"> & HistoryDataEngine;
 
 /** The display options an edition may hand the panel. */
 export type PanelDisplay = Pick<Display, "state">;
@@ -88,57 +70,27 @@ const CAPTURE: Record<CaptureState, { state: ShState; key: PresentationKey }> = 
   unavailable: { state: "warning", key: "panel.capture.unavailable" },
 };
 
-/** The declared field after which the history's size is shown. */
-const SIZE_AFTER = "retentionDays";
+const SHOWN_AT_ONCE = ["cardMode", "appearance"];
 
-/** A size as people read it: whole kilobytes below a megabyte, megabytes with one decimal from
- *  there. */
-export function sizeText(bytes: number, locale: string): string {
-  const mega = bytes >= 1_000_000;
-  return new Intl.NumberFormat(locale, {
-    style: "unit",
-    unit: mega ? "megabyte" : "kilobyte",
-    maximumFractionDigits: mega ? 1 : 0,
-  }).format(mega ? bytes / 1_000_000 : Math.max(1, Math.round(bytes / 1_000)));
-}
-
-function HistorySize(props: { history: Pick<Engine, "state">; locale: string; t: Translate }) {
-  const { historyBytes } = useStore(props.history.state);
-  if (historyBytes <= 0) return null;
-  return (
-    <ShValueRow label={props.t("panel.size.label")} value={sizeText(historyBytes, props.locale)} />
-  );
-}
-
-/** The declared field whose two options sit on its row; the others keep their menu. */
-const LOOK_FIELD = "appearance";
-
-/** A declared section's fields shown now. */
-function DeclaredFields(props: {
-  section: ShDeclaredSection;
+/** Declared fields, each written through the edition's settings. */
+export function DeclaredFields(props: {
+  fields: readonly ShDeclaredField[];
   settings: PanelSettings;
   locale: string;
-  t: Translate;
-  /** The history whose size is shown beside how long it is kept. */
-  history?: Pick<Engine, "state">;
 }) {
   const { settings, locale } = props;
   return (
     <>
-      {props.section.fields.map((field) => (
-        <Fragment key={field.id}>
-          <ShDeclaredSetting
-            field={field}
-            port={settings.port}
-            locale={locale}
-            disabled={!settings.writable}
-            presentation={field.id === LOOK_FIELD ? "auto" : undefined}
-            onRefused={settings.onRefused}
-          />
-          {field.id === SIZE_AFTER && props.history ? (
-            <HistorySize history={props.history} locale={locale} t={props.t} />
-          ) : null}
-        </Fragment>
+      {props.fields.map((field) => (
+        <ShDeclaredSetting
+          key={field.id}
+          field={field}
+          port={settings.port}
+          locale={locale}
+          disabled={!settings.writable}
+          presentation={SHOWN_AT_ONCE.includes(field.id) ? "inline" : undefined}
+          onRefused={settings.onRefused}
+        />
       ))}
     </>
   );
@@ -157,11 +109,16 @@ export function DeclaredSection(props: {
   t: Translate;
   /** The client's names for the hidden games. */
   names?: GameNames;
+  /**
+   * Drawn after the fields while the section folds.
+   * @since 0.3.0
+   */
+  children?: ReactNode;
 }) {
   const { settings, section } = props;
   const values = useSettingsValues(settings.port);
   const fields = (
-    <DeclaredFields section={section} settings={settings} locale={props.locale} t={props.t} />
+    <DeclaredFields fields={section.fields} settings={settings} locale={props.locale} />
   );
   if (section.fields.length === 1) return fields;
   return (
@@ -176,196 +133,14 @@ export function DeclaredSection(props: {
       {section.id === CARDS ? (
         <HiddenGames settings={settings} names={props.names} t={props.t} />
       ) : null}
+      {props.children}
     </Section>
   );
-}
-
-function storageText(state: EngineState, t: Translate): string {
-  if (state.storeStatus === "read-only") return t("panel.storage.read-only");
-  return t(state.storage === "persistent" ? "panel.storage.persistent" : "panel.storage.memory");
 }
 
 function captureDetail(state: EngineState, t: Translate): string {
   if (state.capture === "unavailable") return t("panel.capture.unavailable-detail");
   return t("panel.capture.sessions", { count: state.sessions30 });
-}
-
-function PurgeControl(props: { engine: PanelEngine; name: string; t: Translate }) {
-  const { t } = props;
-  const openConfirm = useShConfirm();
-  const [inline, setInline] = useState(false);
-  const talk = useTalk(props.engine);
-  const purge = (withoutRestorePoint: boolean) => {
-    const turn = talk.begin();
-    const deleting = props.engine.purge({ withoutRestorePoint });
-    return turn.answer(deleting, { ...failed(t), row: "file" }, (deleted) => {
-      if (deleted || turn.ask({ kind: "delete-anyway" })) return;
-      turn.tell({ ...notSaved(t), row: "file" });
-    });
-  };
-  const ask = () => {
-    talk.begin();
-    if (!openConfirm(confirm)) setInline(true);
-  };
-  const confirm = {
-    title: t("panel.delete.title", { name: props.name }),
-    description: t("panel.delete.description"),
-    confirmLabel: t("panel.delete.confirm"),
-    cancelLabel: t("panel.delete.cancel"),
-    destructive: true,
-    onConfirm: () => {
-      setInline(false);
-      void purge(false);
-    },
-    onCancel: () => setInline(false),
-  };
-  if (inline) return <ShConfirm {...confirm} />;
-  return (
-    <>
-      <ShButton variant="danger" shape="wide" onActivate={ask}>
-        {t("panel.delete.button")}
-      </ShButton>
-      {talk.question?.kind === "delete-anyway" ? (
-        <NoRestorePoint t={t} onContinue={() => void purge(true)} />
-      ) : null}
-    </>
-  );
-}
-
-function importText(outcome: Exclude<ImportOutcome, "no-restore-point">, t: Translate): string {
-  if (typeof outcome === "string") return ownRefusal(outcome, t);
-  const { malformed } = outcome;
-  const lines = [
-    ...mergedLines(outcome, t),
-    ...(malformed > 0 ? [t("panel.import.malformed", { count: malformed })] : []),
-  ];
-  return lines.join(t("explanation.separator"));
-}
-
-/** The sessions kept here that importing the file would delete for good. */
-function removedBy(engine: Pick<Engine, "previewText">, text: string): number {
-  const preview = engine.previewText(text);
-  return typeof preview === "string" ? 0 : (preview.removed ?? 0);
-}
-
-/** The import's open question: whether to bring a file that deletes sessions kept here, or to go
- *  on without a restore point. */
-function ImportQuestion(props: {
-  talk: ReturnType<typeof useTalk>;
-  merge: (text: string, withoutRestorePoint?: boolean) => Promise<void>;
-  t: Translate;
-}) {
-  const { talk, merge, t } = props;
-  const { question } = talk;
-  if (question?.kind === "import-anyway")
-    return <NoRestorePoint t={t} onContinue={() => void merge(question.text, true)} />;
-  if (question?.kind !== "import-removing") return null;
-  return (
-    <>
-      <ShStatusLine
-        state="warning"
-        label={t("panel.import.removes", { count: question.removed })}
-      />
-      <ShButton shape="wide" variant="primary" onActivate={() => void merge(question.text)}>
-        {t("panel.import.confirm")}
-      </ShButton>
-      <ShButton shape="wide" onActivate={() => void talk.begin()}>
-        {t("panel.import.cancel")}
-      </ShButton>
-    </>
-  );
-}
-
-/** The file row's texts: where the edition opens the import's page, that page also reads other
- *  programs' play history, and the row says so. */
-function fileKeys(openImport?: () => void): Record<"description" | "open", PresentationKey> {
-  return openImport
-    ? { description: "panel.file.description-programs", open: "panel.import.button-programs" }
-    : { description: "panel.file.description", open: "panel.import.button" };
-}
-
-/** Saves the history to a file and reads one back, each through the picker, from one row. A file
- *  that deletes sessions kept here is imported only after the user says so. Where the edition
- *  opens the import's page, reading one is that page's. */
-function HistoryFile(props: {
-  engine: PanelEngine;
-  files: HistoryFiles;
-  ready: boolean;
-  openImport?: () => void;
-  t: Translate;
-}) {
-  const { engine, files, openImport, t } = props;
-  const picker = useFileDialog(files, t);
-  const talk = useTalk(engine);
-  const asking = talk.question?.kind === "import-removing";
-  const save = async () => {
-    const turn = talk.begin();
-    const file = engine.exportFile();
-    const line = file ? await picker.save(file, ".json") : null;
-    if (line) turn.tell({ ...line, row: "file" });
-  };
-  const merged = (turn: Turn, text: string, result: ImportOutcome) => {
-    if (result !== "no-restore-point")
-      return turn.tell({
-        ok: typeof result !== "string",
-        text: importText(result, t),
-        row: "file",
-      });
-    if (!turn.ask({ kind: "import-anyway", text })) turn.tell({ ...notSaved(t), row: "file" });
-  };
-  const merge = (text: string, withoutRestorePoint = false) => {
-    const turn = talk.begin();
-    const importing = engine.importText(text, { withoutRestorePoint });
-    return turn.answer(importing, { ...failed(t), row: "file" }, (result) =>
-      merged(turn, text, result),
-    );
-  };
-  const read = (turn: Turn, text: string) => {
-    const removed = removedBy(engine, text);
-    if (removed === 0) return merge(text);
-    turn.ask({ kind: "import-removing", text, removed });
-  };
-  const open = async () => {
-    const turn = talk.begin();
-    const answer = await picker.open(".json");
-    if (!answer) return;
-    if (answer.ok) await read(turn, answer.text);
-    else turn.tell({ ok: false, text: answer.message, row: "file" });
-  };
-  const outcome = talk.toldIn("file");
-  const keys = fileKeys(openImport);
-  return (
-    <>
-      <ShRow
-        label={t("panel.file.label")}
-        description={t(keys.description)}
-        after={
-          <ShActionGroup
-            compact
-            actions={[
-              {
-                id: "save",
-                icon: <SaveFileIcon />,
-                label: t("panel.export.button"),
-                disabled: !props.ready,
-                onActivate: () => void save(),
-              },
-              {
-                id: "open",
-                icon: <OpenFileIcon />,
-                label: t(keys.open),
-                disabled: !props.ready || asking,
-                onActivate: openImport ?? (() => void open()),
-              },
-            ]}
-          />
-        }
-      />
-      {picker.inline}
-      <ImportQuestion talk={talk} merge={merge} t={t} />
-      {outcome ? <ShStatusLine state={outcome.ok ? "ok" : "warning"} label={outcome.text} /> : null}
-    </>
-  );
 }
 
 /** The capture's state, with the sessions of the last 30 days. */
@@ -378,19 +153,20 @@ export function CaptureStatus(props: { engine: Pick<Engine, "state">; t: Transla
   );
 }
 
-/** Says another edition records play here, while this one draws its history; nothing otherwise. */
+/** Says another edition records play here, or is the one in use; nothing otherwise. */
 export function LeaseStatus(props: {
   lease: Store<{ readonly state: LeaseState | null }>;
   t: Translate;
 }) {
   const { t } = props;
   const lease = useStore(props.lease).state;
-  if (!lease || lease.held) return null;
+  const inUse = isInUse(lease);
+  if (!lease || (lease.held && inUse)) return null;
   return (
     <ShStatusLine
       state="off"
       label={t("panel.lease.other")}
-      detail={t("panel.lease.other-detail")}
+      detail={t(inUse ? "panel.lease.until-detail" : "panel.lease.other-detail")}
     />
   );
 }
@@ -459,99 +235,112 @@ export interface HistorySectionProps {
   /** Translates the views' keys. */
   readonly t: Translate;
   /**
-   * Opens the list of the changes the user made to sessions; no row without it.
+   * Opens the page that keeps the history's data in order; without it the section does here what
+   * that page does.
    * @since 0.3.0
    */
-  readonly openChanges?: () => void;
+  readonly openData?: () => void;
   /**
-   * Opens the page that finds short sessions and deletes them together; no row without it.
+   * Takes the focus back to the row that opened that page.
    * @since 0.3.0
    */
-  readonly openShortSessions?: () => void;
-  /**
-   * Opens the page that imports a history, shown before anything is stored; without it "Import
-   * history" reads QuickLayer's own file at once.
-   * @since 0.3.0
-   */
-  readonly openImport?: () => void;
+  readonly back?: PanelReturn;
 }
 
-type Opens = Pick<HistorySectionProps, "openChanges" | "openShortSessions" | "openImport" | "t">;
+const STAYS: PanelReturn = /* @__PURE__ */ createStore({ row: null });
 
-/** The rows that open what changes sessions, each only where the edition opens it. */
-function ChangeRows({ openChanges, openShortSessions, openImport, t }: Opens) {
+type DataProps = Pick<HistorySectionProps, "engine" | "name" | "files" | "locale" | "t">;
+
+/** The row that opens the page of the history's data, with the history's size. */
+function DataRow(props: DataProps & { openData: () => void; back?: PanelReturn }) {
+  const { files, t, openData, back = STAYS } = props;
+  const { historyBytes } = useStore(props.engine.state);
+  const { row } = useStore(back);
+  const what = t(files ? "panel.data.description" : "panel.data.description-no-files");
+  const size = historyBytes > 0 ? [sizeText(historyBytes, props.locale)] : [];
+  const open = () => {
+    back.set({ row: null });
+    openData();
+  };
   return (
     <>
-      {openImport ? (
-        <ShNavRow
-          label={t("import.title")}
-          description={t("import.entry")}
-          onActivate={openImport}
-        />
-      ) : null}
-      {openChanges ? (
-        <ShNavRow
-          label={t("stats.changes.title")}
-          description={t("stats.changes.open")}
-          onActivate={openChanges}
-        />
-      ) : null}
-      {openShortSessions ? (
-        <ShNavRow
-          label={t("stats.short.title")}
-          description={t("panel.history.short")}
-          onActivate={openShortSessions}
-        />
+      <ShNavRow
+        label={t("panel.data.title")}
+        description={[what, ...size].join(t("explanation.separator"))}
+        onActivate={open}
+      />
+      {row === "data" ? <LandOnReturn back={back} /> : null}
+    </>
+  );
+}
+
+/** What the page of the history's data does, where the edition has no page to open. */
+function DataFold(props: DataProps & { sections: ShSectionMemory }) {
+  const { historyBytes } = useStore(props.engine.state);
+  return (
+    <Section
+      id="history-data"
+      title={props.t("panel.data.title")}
+      sections={props.sections}
+      summary={historyBytes > 0 ? sizeText(historyBytes, props.locale) : undefined}
+    >
+      <HistoryData {...props} />
+    </Section>
+  );
+}
+
+function badlyKept(state: EngineState): PresentationKey | undefined {
+  if (state.storeStatus === "read-only") return "panel.history.read-only";
+  return state.ready && state.storage !== "persistent" ? "panel.history.memory" : undefined;
+}
+
+/**
+ * What is wrong with the history, over every section: that it lasts only until a restart, that a
+ * newer version saved it, and the changes to sessions that stopped applying.
+ * @since 0.3.0
+ */
+export function HistoryWarnings(props: {
+  engine: Pick<Engine, "state">;
+  name: string;
+  t: Translate;
+}) {
+  const { name, t } = props;
+  const state = useStore(props.engine.state);
+  const kept = badlyKept(state);
+  const count = state.orphanedRevisions;
+  return (
+    <>
+      {kept ? <ShStatusLine state="warning" label={t(kept)} /> : null}
+      {count ? (
+        <ShStatusLine state="warning" label={t("panel.history.orphaned", { count, name })} />
       ) : null}
     </>
   );
 }
 
-/** The changes to sessions that stopped applying since the engine started, when there are any. */
-function LostChanges(props: { count?: number; name: string; t: Translate }) {
-  const { count, name, t } = props;
-  if (!count) return null;
-  return <ShStatusLine state="warning" label={t("panel.history.orphaned", { count, name })} />;
-}
-
-/** The history's rules first, then the capture's switch, where it is kept, its file, the full
- *  backup, the pages that change sessions, the restore points and, last and apart, the deletion.
- *  Closed, the header says how long it is kept. */
+/** The capture's switch, how long the history is kept and the way to its data. Closed, the header
+ *  says how long it is kept. */
 export function HistorySection(props: HistorySectionProps) {
-  const { t, locale, rules } = props;
-  const engine = useStore(props.engine.state);
+  const { engine, name, files, t, locale, rules, sections, openData } = props;
+  const { retentionDays } = useStore(engine.state);
+  const data = { engine, name, files, locale, t };
   return (
     <Section
       id="history"
       title={rules ? pickLocalizedText(rules.section.label, locale) : t("panel.history.title")}
-      sections={props.sections}
-      summary={retentionText(engine.retentionDays, t)}
+      sections={sections}
+      summary={retentionText(retentionDays, t)}
       note={t("panel.privacy.note")}
     >
-      {rules ? <DeclaredFields {...rules} locale={locale} t={t} history={props.engine} /> : null}
-      <PauseRow engine={props.engine} t={t} />
-      <ShValueRow label={t("panel.storage.label")} value={storageText(engine, t)} />
-      {props.files ? (
-        <>
-          <HistoryFile
-            engine={props.engine}
-            files={props.files}
-            ready={engine.ready}
-            openImport={props.openImport}
-            t={t}
-          />
-          <BackupActions engine={props.engine} files={props.files} locale={locale} t={t} />
-        </>
+      <PauseRow engine={engine} t={t} />
+      {rules ? (
+        <DeclaredFields fields={rules.section.fields} settings={rules.settings} locale={locale} />
       ) : null}
-      <ChangeRows
-        openImport={props.files ? undefined : props.openImport}
-        openChanges={props.openChanges}
-        openShortSessions={props.openShortSessions}
-        t={t}
-      />
-      <LostChanges count={engine.orphanedRevisions} name={props.name} t={t} />
-      <RestorePoints engine={props.engine} locale={locale} t={t} />
-      <PurgeControl engine={props.engine} name={props.name} t={t} />
+      {openData ? (
+        <DataRow {...data} openData={openData} back={props.back} />
+      ) : (
+        <DataFold {...data} sections={sections} />
+      )}
     </Section>
   );
 }

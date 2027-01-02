@@ -10,6 +10,10 @@ export const STOP = ":is([data-sh-target],[tabindex],button,input)";
 /** How often the client is asked again, and how many times at most. */
 const ASK_AGAIN_MS = 100;
 const ASKS = 30;
+/** How long a client may take to draw what opens. */
+export const DRAW_MS = ASKS * ASK_AGAIN_MS;
+/** How long it may then take to give a row drawn the focus. */
+export const TAKE_MS = 1_500;
 
 interface Opening {
   /** Every stop of what opened: the user may have moved to any of them meanwhile. */

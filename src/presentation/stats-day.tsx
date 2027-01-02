@@ -11,6 +11,7 @@ import {
   MINUTE,
   type Session,
 } from "../index";
+import { deviceOf, type OwnIds } from "../stats/plays";
 import { isDoubtful, sessionFacts } from "./game-detail";
 import { withNote } from "./note";
 import { QuietTitle } from "./quiet-title";
@@ -23,7 +24,7 @@ interface DayProps {
   readonly play: DayPlay;
   readonly calendar: Calendar;
   readonly account: string | null;
-  readonly device: string;
+  readonly own: OwnIds;
   readonly devices: DeviceNames;
   readonly named: (game: { readonly appId: number; readonly name?: string }) => string;
   readonly picture: (appId: number) => ReactNode;
@@ -177,7 +178,7 @@ function Sessions(props: DayProps) {
       {props.notice}
       {play.sessions.map((part) => {
         const { session } = part;
-        const facts = sessionFacts(session, props.account, props.device, t);
+        const facts = sessionFacts(session, props.account, props.own, t);
         const time = timePlayedText(part.activeMs, t);
         return (
           <SessionRow
@@ -230,7 +231,10 @@ function OnlyTotals(props: DayProps) {
             icon={props.picture(total.appId)}
             label={named(total)}
             description={joined(
-              [t("stats.games.sessions", { count: total.sessions }), devices.get(total.device)],
+              [
+                t("stats.games.sessions", { count: total.sessions }),
+                devices.get(deviceOf(total.device, props.own)),
+              ],
               t,
             )}
             value={timePlayedText(total.activeMs, t)}

@@ -175,6 +175,26 @@ describe("the mark of a session that is not to come back", () => {
   });
 });
 
+it("keeps the short parts of a play that long sleeps split, compacted at any hour", async () => {
+  const { kv, store } = await historyOf([]);
+  await store.startRun();
+  const signals: [CaptureSignal, number, number][] = [
+    [{ kind: "app.start", appId: 111 }, 0, 0],
+    [{ kind: "suspend" }, 4, 4],
+    [{ kind: "resume" }, 484, 4],
+    [{ kind: "suspend" }, 488, 8],
+    [{ kind: "resume" }, 968, 8],
+    [{ kind: "app.stop", appId: 111 }, 972, 12],
+  ];
+  for (const [signal, at, mono] of signals) {
+    await store.append(signal, T0 + at * MINUTE, mono * MINUTE);
+    await store.compact(T0 + at * MINUTE);
+  }
+  await store.compact(T0 + 2 * DAY);
+  const { sessions } = (await HistoryStore.open(kv)).view(T0 + 2 * DAY);
+  expect(sessions.map((s) => s.activeMs / MINUTE)).toEqual([4, 4, 4]);
+});
+
 describe("two games that a long sleep split", () => {
   const FIRST = 111;
   const SECOND = 222;

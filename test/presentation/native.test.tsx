@@ -1,15 +1,10 @@
-import {
-  ShProvider,
-  type ShSectionMemory,
-  type ShSettingsPort,
-  type ShSettingValue,
-} from "@shelveslabs/ui";
+import { ShProvider, type ShSettingsPort, type ShSettingValue } from "@shelveslabs/ui";
 import { describe, expect, it } from "vitest";
 import type { NativeArea, Notice, TabSectionState, TabSections } from "../../src/index";
 import {
+  AdvancedSection,
   backupSettings,
   NATIVE_SECTION,
-  NativeSection,
   noticeText,
   type PanelSettings,
   panelSections,
@@ -48,24 +43,21 @@ const row = (c: HTMLElement, label: string) =>
 const button = (c: HTMLElement, text: string) =>
   [...c.querySelectorAll<HTMLElement>(".sh-btn")].find((b) => b.textContent === text);
 
-/** The section open, as the user left it. */
-function opened(): ShSectionMemory {
-  const sections = panelSections();
-  sections.keep("native", true);
-  return sections;
-}
-
+/** The advanced section open, with the native integrations alone. */
 async function section(
   settings: PanelSettings,
   areas: readonly NativeArea[] = ["performance"],
-  more: { sections?: ShSectionMemory; tabs?: TabSections } = {},
+  more: { tabs?: TabSections } = {},
 ) {
+  const sections = panelSections();
+  sections.keep("advanced", true);
   return mount(
     <ShProvider pluginId="panel" surface="qam">
-      <NativeSection
+      <AdvancedSection
         settings={settings}
-        areas={areas}
-        sections={more.sections ?? opened()}
+        counting={[]}
+        nativeAreas={areas}
+        sections={sections}
         tabs={more.tabs}
         locale="en-US"
         t={t}
@@ -94,7 +86,7 @@ function tabStates(initial: Partial<Record<NativeArea, TabSectionState>>) {
   return { tabs, set };
 }
 
-describe("the native integrations section", () => {
+describe("the native integrations", () => {
   it("draws nothing without an offered area", async () => {
     const view = await section(nativeSettings().settings, []);
     expect(view.container.textContent).toBe("");
@@ -148,15 +140,15 @@ describe("the native integrations section", () => {
     await view.unmount();
   });
 
-  it("is the master's row alone while it is off, and a section that starts closed once on", async () => {
+  it("are the master's row alone in their group while it is off", async () => {
     const { settings } = nativeSettings({ nativeConsent: "performance" });
-    const view = await section(settings, ["performance"], { sections: panelSections() });
+    const view = await section(settings);
     const c = view.container;
-    expect(c.querySelector(".sh-collapsible")).toBeNull();
-    expect(row(c, "Native integrations")).toBeDefined();
-    await click(row(c, "Native integrations"));
-    expect(c.querySelector(".sh-collapsible")?.getAttribute("data-sh-open")).toBe("false");
+    const group = byText(c, "In Steam's tabs")?.closest(".sh-section");
+    expect(group?.contains(row(c, "Native integrations") ?? null)).toBe(true);
     expect(row(c, "Performance tab")).toBeUndefined();
+    await click(row(c, "Native integrations"));
+    expect(group?.contains(row(c, "Performance tab") ?? null)).toBe(true);
     await view.unmount();
   });
 

@@ -19,6 +19,7 @@ import {
 import { type ReactNode, type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import {
   type CurrentSession,
+  describeCurrent,
   type Engine,
   type GameState,
   type I18nView,
@@ -39,7 +40,8 @@ import { GamePicture, type PageArt, useGamesArt } from "./game-art";
 import { IdleLeftOutRow } from "./idle-left-out";
 import { type ClientPlaytime, GameDetailView } from "./game-detail";
 import { notesAccount, StateChoice, stateOf } from "./game-state";
-import { useStore, useTranslator } from "./hooks";
+import { HistoryData, type HistoryDataEngine, sizeText, storageText } from "./history-data";
+import { useNames, useNamesRetry, useStore, useTranslator } from "./hooks";
 import type { HistoryFiles } from "./files";
 import { ImportPage } from "./import-page";
 import { useLevelFocus } from "./level-focus";
@@ -70,6 +72,7 @@ import { More } from "./stats-more";
 import { LAST_WEEK, RangePicker } from "./stats-range";
 import { type StatsReader, type StatsScope, useStatsReader } from "./stats-reader";
 import {
+  joined,
   periodText,
   timePlayedText,
   type StatsTab,
@@ -86,35 +89,31 @@ export type { GameGroup } from "./stats-filters";
 type Translate = TranslateOf<PresentationKey>;
 
 /**
- * A screen of the page besides its periods and games: the changes the user made, the short
- * sessions to delete together, or the import of a history.
+ * A screen of the page besides its periods and games: the history's data, the changes the user
+ * made, the short sessions to delete together, or the import of a history.
  * @since 0.3.0
  */
-export type StatsScreen = "changes" | "short-sessions" | "import";
+export type StatsScreen = "data" | "changes" | "short-sessions" | "import";
 
 /** What the page needs from the engine: the history as of now, the running session, whose play is
- *  counted, the changes to sessions and the import of a history. */
-export type StatsEngine = Pick<
-  Engine,
-  | "state"
-  | "current"
-  | "historyView"
-  | "correct"
-  | "today"
-  | "accounts"
-  | "chooseScope"
-  | "revise"
-  | "previewRevision"
-  | "removeForGood"
-  | "setGameState"
-  | "setNote"
-  | "previewText"
-  | "importText"
-  | "previewPlan"
-  | "importPlan"
-  | "restorePoints"
-  | "useRestorePoint"
->;
+ *  counted, the changes to sessions, the import of a history and what keeps its data in order. */
+export type StatsEngine = HistoryDataEngine &
+  Pick<
+    Engine,
+    | "current"
+    | "historyView"
+    | "correct"
+    | "today"
+    | "accounts"
+    | "chooseScope"
+    | "revise"
+    | "previewRevision"
+    | "removeForGood"
+    | "setGameState"
+    | "setNote"
+    | "previewPlan"
+    | "importPlan"
+  >;
 
 /** What the statistics page draws from. */
 export interface StatsPageProps {
@@ -158,14 +157,15 @@ export interface StatsPageProps {
    */
   readonly screen?: StatsScreen;
   /**
-   * Where the `import` screen opens QuickLayer's own file and the ones to pick for a program;
-   * without it only the histories `playFiles` finds are offered.
+   * Where the `import` screen opens QuickLayer's own file and the ones to pick for a program, and
+   * the `data` screen saves and opens the backup and the history's file; without it only the
+   * histories `playFiles` finds are offered, and no backup.
    * @since 0.3.0
    */
   readonly files?: HistoryFiles;
   /**
    * What finds and reads the histories of other programs; without it the `import` screen offers
-   * none of them.
+   * none of them, and the `data` screen imports QuickLayer's own file at once.
    * @since 0.3.0
    */
   readonly playFiles?: PlayFilesPort;
@@ -181,8 +181,8 @@ type Named = (game: { readonly appId: number; readonly name?: string }) => strin
 
 function currentText(current: CurrentSession, t: Translate): string {
   if (current.startUncertain) return t("explanation.current.unknown");
-  const key = current.uncertainMs > 0 ? "explanation.current.about" : "explanation.current.exact";
-  return t(key, { duration: timePlayedText(current.activeMs, t) });
+  const { activeMs, uncertainMs } = current;
+  return describeCurrent(activeMs, uncertainMs > 0, t, timePlayedText(activeMs, t));
 }
 
 function Now(props: { current: CurrentSession | null; named: Named; t: Translate }) {
@@ -259,24 +259,25 @@ function useShownGame(start: number | undefined, goBack: () => void, focus: Leve
   };
 }
 
-/** The screen over the period or the game; back from it goes to what it covers, or out of the
- *  page when the page opened on it. */
+/** The screens over the period or the game, the last one shown; back from it goes to what it
+ *  covers, or out of the page when the page opened on it. */
 function useShownScreen(start: StatsScreen | undefined, goBack: () => void, focus: LevelFocus) {
-  const [screen, setScreen] = useState<StatsScreen | null>(start ?? null);
+  const [screens, setScreens] = useState<readonly StatsScreen[]>(start ? [start] : []);
   const openScreen = (next: StatsScreen) => {
     focus.enter();
-    setScreen(next);
+    setScreens([...screens, next]);
   };
   const closeScreen = () => {
     focus.leave();
-    setScreen(null);
+    setScreens(screens.slice(0, -1));
   };
+  const isFirst = start !== undefined && screens.length === 1;
   return {
-    screen,
+    screen: screens.at(-1) ?? null,
     openScreen,
-    /** To the period under it, wherever the page opened. */
-    dropScreen: () => setScreen(null),
-    leaveScreen: start === undefined ? closeScreen : goBack,
+    /** To the period under them, wherever the page opened. */
+    dropScreen: () => setScreens([]),
+    leaveScreen: isFirst ? goBack : closeScreen,
   };
 }
 
@@ -383,7 +384,7 @@ function PeriodBody({ page }: { page: Page }) {
           play={day}
           calendar={reader.calendar}
           account={props.engine.state.get().account}
-          device={reader.history.device}
+          own={reader.history}
           devices={page.devices}
           notice={page.notice}
           onSession={page.onSession}
@@ -604,6 +605,7 @@ function ScreenPage(props: ScreenProps) {
   const { page } = props;
   if (props.screen === "changes") return <ChangesOf {...props} />;
   if (props.screen === "import") return <ImportOver page={page} onBack={props.onBack} />;
+  if (props.screen === "data") return <DataOver page={page} onBack={props.onBack} />;
   return (
     <ShortSessionsPage
       changing={page.changing}
@@ -628,6 +630,34 @@ function ImportOver({ page, onBack }: Pick<ScreenProps, "page" | "onBack">) {
       onBack={onBack}
       onYear={() => page.onPeriod({ unit: "year" })}
     />
+  );
+}
+
+/** The history's data, with where it is saved and its size; its other screens open over it. */
+function DataOver({ page, onBack }: Pick<ScreenProps, "page" | "onBack">) {
+  const { files, playFiles, name, engine } = page.props;
+  const { t, tag } = page.writing;
+  const state = useStore(engine.state);
+  const size = state.historyBytes > 0 ? sizeText(state.historyBytes, tag) : "";
+  return (
+    <ShPageShell
+      title={t("panel.data.title")}
+      onBack={onBack}
+      backLabel={t("stats.back")}
+      headerExtra={joined([storageText(state, t), size], t)}
+      centered
+    >
+      <HistoryData
+        engine={engine}
+        name={name}
+        files={files}
+        openImport={playFiles && (() => page.onScreen("import"))}
+        openChanges={() => page.onScreen("changes")}
+        openShortSessions={() => page.onScreen("short-sessions")}
+        locale={tag}
+        t={t}
+      />
+    </ShPageShell>
   );
 }
 
@@ -807,7 +837,9 @@ function usePage(props: StatsPageProps, focus: LevelFocus, around: Around): Page
   const { filter, ...filtered } = useFilters({ ...props, groups: sets }, reader, focus, t);
   const shown = useShownSpan(focus);
   const writing = { t, tag, today: engine.today() };
-  const named: Named = (played) => gameName(played, t, props.names);
+  const names = useNames(props.names);
+  useNamesRetry(names, engine);
+  const named: Named = (played) => gameName(played, t, names);
   const { retentionDays } = engine.state.get();
   const where = JSON.stringify([shown.span, around.game, around.screen]);
   const told = useNotice(engine, focus, { t, writing, retentionDays, named }, where);
@@ -879,8 +911,8 @@ function Levels({ props, styles }: { props: StatsPageProps; styles: RefObject<El
 
 /**
  * The statistics page: a period's totals, chart and games beside the period before it, a day's
- * sessions, each game's detail, the dialogs that change a session, the changes made and the
- * short sessions to delete together.
+ * sessions, each game's detail, the dialogs that change a session, the changes made, the short
+ * sessions to delete together and the history's data.
  */
 export function StatsPage(props: StatsPageProps) {
   const styles = useRef<HTMLStyleElement>(null);

@@ -79,7 +79,7 @@ describe("deleting a session", () => {
     await option(page, 0, "Delete");
     await forGood(page);
     expect(question(page).body).toBe(
-      "Game 1, Wed, Dec 23, 10:00 AM, 1 h 00 min. It leaves every total and the history. Only a restore point brings it back: one taken before this still holds the session, until you remove that point in the panel's History section. Traces of it may stay on this device for a few hours, longer while a game is left open.",
+      "Game 1, Wed, Dec 23, 10:00 AM, 1 h 00 min. It leaves every total and the history. Only a restore point brings it back: one taken before this still holds the session, until you remove that point in Manage data. Traces of it may stay on this device for a few hours, longer while a game is left open.",
     );
     await page.press("button", "Delete");
     await until(() => expect(sessionRows(page)).toHaveLength(1));

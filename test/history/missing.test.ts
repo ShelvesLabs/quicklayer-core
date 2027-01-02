@@ -170,7 +170,7 @@ describe("a session the history has cut", () => {
 
   it.each([
     ["a shorter copy", whole, cut],
-    ["one that did not end cut", { ...cut, endReason: "stop" }, whole],
+    ["one still open", { ...cut, endReason: "open" }, whole],
     ["another start", cut, { ...whole, start: whole.start + 1000 }],
   ])("stays as it is with %s", async (_what, first, second) => {
     expect((await playedAfter(first, second)).report).toMatchObject({ sessions: 0 });

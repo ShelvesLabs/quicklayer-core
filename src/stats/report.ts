@@ -58,7 +58,7 @@ export interface ReportWeekday extends PlayCount {
 }
 
 /**
- * One device's play: the sum of its own sessions.
+ * One device's play; time two games shared counts once.
  * @since 0.3.0
  */
 export interface ReportDevice extends PlayCount {
@@ -203,7 +203,13 @@ function devicesOf(plays: readonly Play[], own: string): ReportDevice[] {
   return [...grouped(plays, (p) => p.device)]
     .map(([device, list]) => {
       const origin = list[0].origin;
-      return { ...counted(list), device, own: device === own, ...(origin && { origin }) };
+      return {
+        ...counted(list),
+        activeMs: timeOf(list).activeMs,
+        device,
+        own: device === own,
+        ...(origin && { origin }),
+      };
     })
     .sort((a, b) => mostPlayed(a, b) || a.device.localeCompare(b.device));
 }

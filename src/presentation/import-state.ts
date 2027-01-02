@@ -94,8 +94,6 @@ interface Stage extends Importing {
   readonly set: (step: ImportStep) => void;
   /** Goes to a step and puts the focus in it. */
   readonly show: (step: ImportStep, selector?: string) => void;
-  /** Takes note that the device reads no database. */
-  readonly noDatabases: () => void;
 }
 
 const refuse = (stage: Stage, said: Said) => stage.show({ at: "file", said }, SAID);
@@ -157,7 +155,6 @@ function firstChoices({ engine }: Stage, { reading, links }: ProgramPlay): Impor
 
 function notRead(stage: Stage, play: Unread) {
   const { t, tag } = stage.writing;
-  if (play.refused === "unsupported") stage.noDatabases();
   refuse(stage, unreadText(play, t, tag));
 }
 
@@ -339,15 +336,13 @@ async function goBackTo(
 /** The step an import is at and what the user can do in it. */
 export function useImport(importing: Importing) {
   const [step, set] = useState<ImportStep>({ at: "file" });
-  const [readsDatabases, setReadsDatabases] = useState(true);
   const turns = useTurns();
   const { port, goTo } = importing;
   const show = (next: ImportStep, selector = BODY) => {
     goTo(selector);
     set(next);
   };
-  const noDatabases = () => setReadsDatabases(false);
-  const stage: Stage = { ...importing, turns, set, show, noDatabases };
+  const stage: Stage = { ...importing, turns, set, show };
   const leaving = useRef(turns);
   useEffect(() => {
     const { end } = leaving.current;
@@ -358,8 +353,6 @@ export function useImport(importing: Importing) {
   }, [port]);
   return {
     step,
-    /** False once the device said it reads no database: its ways in are no longer offered. */
-    readsDatabases,
     read: (chosen: ChosenPlay) => port && void read(stage, port, chosen),
     readOwn: (text: string) => void readOwn(stage, text),
     /** Says why a picker gave no file. */

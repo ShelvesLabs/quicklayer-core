@@ -9,8 +9,15 @@ const root = join(import.meta.dirname, "..", "..");
 const folder = mkdtempSync(join(tmpdir(), "quicklayer-core-packed-"));
 const modules = join(folder, "node_modules");
 const ENTRIES = ["", "/testing", "/presentation", "/deck-shelves"];
-// The peers, and the one dependency, as an install would put them beside the package.
-const BESIDE = ["react", "react-dom", "@shelveslabs/ui", "@deck-shelves/api", "@shelveslabs/data"];
+// The peers and the dependencies, as an install would put them beside the package.
+const BESIDE = [
+  "react",
+  "react-dom",
+  "@shelveslabs/ui",
+  "@deck-shelves/api",
+  "@shelveslabs/data",
+  "@open-gaming-tools/game-identity",
+];
 
 const node = (args: string[]) =>
   execFileSync("node", args, { cwd: folder, encoding: "utf8", stdio: "pipe" });

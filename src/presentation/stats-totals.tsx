@@ -1,7 +1,7 @@
 // A period's four numbers, each with the one of the period before it.
 import { ShSection, ShTileGrid } from "@shelveslabs/ui";
 import { ShMetric, type ShMetricChange } from "@shelveslabs/ui/charts";
-import type { ReportChange, ReportTotals } from "../index";
+import { MINUTE, type ReportChange, type ReportTotals } from "../index";
 import type { PeriodReading } from "./stats-reader";
 import {
   beforeText,
@@ -46,6 +46,10 @@ function changeOf(
   };
 }
 
+// "About under a minute" says nothing.
+const isAbout = (change: ReportChange, key: keyof ReportTotals) =>
+  change.approximate && (key !== "activeMs" || Math.abs(change.activeMs) >= MINUTE);
+
 const MEASURES = [
   { key: "activeMs", label: "stats.totals.time", text: timePlayedText },
   { key: "sessions", label: "stats.totals.sessions", text: String },
@@ -82,7 +86,7 @@ function Known(props: TotalsProps & { readonly totals: ReportTotals }) {
             value={text(totals[key], t)}
             change={
               change
-                ? changeOf(change[key], text(Math.abs(change[key]), t), change.approximate, t)
+                ? changeOf(change[key], text(Math.abs(change[key]), t), isAbout(change, key), t)
                 : undefined
             }
             detail={was(text(before.totals?.[key] ?? 0, t))}

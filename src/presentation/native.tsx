@@ -6,7 +6,7 @@ import {
   pickLocalizedText,
   ShConfirm,
   type ShDeclaredField,
-  type ShSectionMemory,
+  type ShSettingsSnapshot,
   type ShSettingValue,
   ShStatusLine,
   ShToggleRow,
@@ -30,7 +30,6 @@ import type { PresentationKey } from "./catalogs";
 import { useSettingsValues } from "./hooks";
 import { type GameNames, gameName } from "./names";
 import type { PanelSettings } from "./panel";
-import { changedSwitches, Section } from "./sections";
 import { NATIVE_SECTION } from "./settings";
 
 type Translate = TranslateOf<PresentationKey>;
@@ -83,16 +82,14 @@ const STATE_TEXT: Readonly<Partial<Record<TabSectionState, PresentationKey>>> = 
   failed: "panel.native.state.failed",
 };
 
-/** What the native integrations section draws from. */
-export interface NativeSectionProps {
+/** What the native integrations draw from. */
+export interface NativeRowsProps {
   /** The declared settings. */
   readonly settings: PanelSettings;
   /** The areas this edition can show; none draws nothing. */
   readonly areas: readonly NativeArea[];
   /** The sections in the client's tabs, whose state shows under each tab's switch. */
   readonly tabs?: TabSections;
-  /** Which of the panel's sections are open. */
-  readonly sections: ShSectionMemory;
   /** The language dates are written in. */
   readonly locale: string;
   /** Translates the views' keys. */
@@ -172,10 +169,18 @@ function SwitchRow(props: {
   );
 }
 
-/** The master and every offered area, with each tab section's state under its area, in a
- *  section that starts closed and counts, while closed, the switches on; the master alone while
- *  it is off. */
-export function NativeSection(props: NativeSectionProps) {
+/** The switches drawn now: the master and, while it is on, each offered area. */
+export function nativeFields(
+  areas: readonly NativeArea[],
+  values: ShSettingsSnapshot,
+): readonly ShDeclaredField[] {
+  if (areas.length === 0) return [];
+  const on = values[NATIVE_MASTER] === true;
+  return [field(NATIVE_MASTER), ...(on ? areas.map((area) => field(AREA_SWITCH[area])) : [])];
+}
+
+/** The master and every offered area, with each tab section's state under its area. */
+export function NativeRows(props: NativeRowsProps) {
   const { settings, areas, locale, t, tabs } = props;
   const values = useSettingsValues(settings.port);
   const { write, ask, dialog } = useNativeWrites(settings, t);
@@ -186,47 +191,29 @@ export function NativeSection(props: NativeSectionProps) {
     next ? ask(areas, () => write(NATIVE_MASTER, true)) : write(NATIVE_MASTER, false);
   const switchArea = (area: NativeArea) => (next: boolean) =>
     next ? ask([area], () => write(AREA_SWITCH[area], true)) : write(AREA_SWITCH[area], false);
-  const master = (
-    <SwitchRow
-      id={NATIVE_MASTER}
-      locale={locale}
-      checked={on}
-      disabled={disabled}
-      onChange={switchMaster}
-    >
-      {areas.map((area) => (
-        <SwitchRow
-          key={area}
-          id={AREA_SWITCH[area]}
-          locale={locale}
-          checked={values[AREA_SWITCH[area]] === true}
-          disabled={disabled}
-          onChange={switchArea(area)}
-        >
-          {tabs ? <TabState tabs={tabs} area={area} t={t} /> : null}
-        </SwitchRow>
-      ))}
-    </SwitchRow>
-  );
-  if (!on)
-    return (
-      <>
-        {master}
-        {dialog}
-      </>
-    );
   return (
-    <Section
-      id={NATIVE_SECTION.id}
-      title={pickLocalizedText(NATIVE_SECTION.label, locale)}
-      sections={props.sections}
-      summary={changedSwitches(
-        [field(NATIVE_MASTER), ...areas.map((area) => field(AREA_SWITCH[area]))],
-        values,
-      )}
-    >
-      {master}
+    <>
+      <SwitchRow
+        id={NATIVE_MASTER}
+        locale={locale}
+        checked={on}
+        disabled={disabled}
+        onChange={switchMaster}
+      >
+        {areas.map((area) => (
+          <SwitchRow
+            key={area}
+            id={AREA_SWITCH[area]}
+            locale={locale}
+            checked={values[AREA_SWITCH[area]] === true}
+            disabled={disabled}
+            onChange={switchArea(area)}
+          >
+            {tabs ? <TabState tabs={tabs} area={area} t={t} /> : null}
+          </SwitchRow>
+        ))}
+      </SwitchRow>
       {dialog}
-    </Section>
+    </>
   );
 }

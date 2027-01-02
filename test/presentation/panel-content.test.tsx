@@ -89,6 +89,9 @@ function updatesPort(found: UpdateFound | null = null) {
   return Object.assign(port, { dismissed, opened });
 }
 
+const buttonOf = (c: HTMLElement, text: string) =>
+  [...c.querySelectorAll<HTMLElement>(".sh-btn")].find((b) => b.textContent === text);
+
 const ownTab = (offered: boolean): OwnTabPort => ({ state: createStore({ offered }) });
 
 const press = (c: HTMLElement, id: string) =>
@@ -112,13 +115,41 @@ describe("the panel", () => {
       { title: "Cards", open: true },
       { title: "Notifications", open: false },
       { title: "History", open: false },
-      { title: "Additional features", open: false },
-      { title: "Native integrations", open: false },
+      { title: "Advanced", open: false },
     ]);
     expect(toggle(c, "History")?.textContent).toContain("30 d");
     await click(toggle(c, "History"));
     expect(toggle(c, "History")?.textContent).not.toContain("30 d");
     await view.unmount();
+    await engine.dispose();
+  });
+
+  it("offers the save reading where the edition runs it: one row while off, then a section", async () => {
+    const { engine } = await startedEngine("first-run");
+    const facts = {
+      known: 0,
+      installed: 0,
+      checkedAt: null,
+      checking: false,
+      failed: false,
+      erasing: false,
+    };
+    const saves = { list: { state: createStore(facts), checkNow: () => undefined } };
+    const titles = (c: HTMLElement) => headers(c).map((header) => header.title);
+    const none = await panel(engine, {}, { readSaves: true });
+    expect(titles(none.container)).not.toContain("Saves");
+    await none.unmount();
+    const off = await panel(engine, { saves });
+    expect(byText(off.container, "Read save progress")).toBeDefined();
+    expect(titles(off.container)).not.toContain("Saves");
+    await off.unmount();
+    const values = { readSaves: true, savesAccepted: true, nativeIntegrations: true };
+    const on = await panel(engine, { saves, nativeAreas: ["performance"] }, values);
+    expect(headers(on.container).slice(-2)).toEqual([
+      { title: "Saves", open: false },
+      { title: "Advanced", open: false },
+    ]);
+    await on.unmount();
     await engine.dispose();
   });
 
@@ -153,12 +184,14 @@ describe("the panel", () => {
     expect(headers(again.container)).toEqual([
       { title: "Cards", open: false },
       { title: "History", open: true },
+      { title: "Manage data", open: false },
+      { title: "Advanced", open: false },
     ]);
     await again.unmount();
     await engine.dispose();
   });
 
-  it("keeps the notices, the statistics, the accounts and the reload out of every section", async () => {
+  it("keeps the notices, the statistics and the accounts out of every section", async () => {
     const { engine } = await startedEngine("first-run");
     const recovery = createStore<RecoveryState>({
       offer: { id: "a", createdAt: T0, bytes: 2048, made: "automatic" },
@@ -166,7 +199,6 @@ describe("the panel", () => {
     const accounts = ["a".repeat(32), "b".repeat(32)];
     const twoAccounts = { ...engine, recovery, accounts: () => accounts };
     const view = await panel(twoAccounts, {
-      reload: createCardsReload(),
       openStats: () => undefined,
       status: <span>The edition's line</span>,
     });
@@ -180,13 +212,9 @@ describe("the panel", () => {
       "Accounts",
     ])
       expect(outside(text)).toBe(true);
-    const reload = [...c.querySelectorAll(".sh-btn")].find(
-      (b) => b.textContent === "Reload the cards",
-    );
-    expect(reload?.closest(".sh-collapsible")).toBeNull();
     const order = [
       ...c.textContent.matchAll(
-        /Capture on|The edition's line|could not be read|Statistics|Accounts|Reload the cards/g,
+        /Capture on|The edition's line|could not be read|Statistics|Accounts/g,
       ),
     ];
     expect(order.map((m) => m[0])).toEqual([
@@ -195,9 +223,26 @@ describe("the panel", () => {
       "could not be read",
       "Statistics",
       "Accounts",
-      "Reload the cards",
     ]);
     await view.unmount();
+    await engine.dispose();
+  });
+
+  it("ends the cards' section with their reload, which stays without settings", async () => {
+    const { engine } = await startedEngine("first-run");
+    const view = await panel(engine, { reload: createCardsReload() });
+    const c = view.container;
+    const reload = buttonOf(c, "Reload the cards");
+    const cards = toggle(c, "Cards")?.closest(".sh-collapsible");
+    expect(cards?.querySelector(".sh-collapsible__content")?.lastElementChild).toBe(
+      reload?.closest(".sh-btn"),
+    );
+    await click(toggle(c, "Cards"));
+    expect(buttonOf(c, "Reload the cards")).toBeUndefined();
+    await view.unmount();
+    const plain = await panel(engine, { reload: createCardsReload(), settings: undefined });
+    expect(buttonOf(plain.container, "Reload the cards")).toBeDefined();
+    await plain.unmount();
     await engine.dispose();
   });
 
@@ -212,6 +257,9 @@ describe("the panel", () => {
     expect(block?.textContent).toMatch(
       /^Capture on.*Recorded by another QuickLayer.*The edition's line$/,
     );
+    await act(() => engine.setPaused(true));
+    expect(block?.textContent).toMatch(/^Capture paused/);
+    expect(block?.textContent).not.toContain("Recorded by another QuickLayer");
     await view.unmount();
     await engine.dispose();
   });
@@ -248,14 +296,18 @@ describe("the panel", () => {
 
   it("draws a section down to one row as that row alone, and folds it again once it grows", async () => {
     const { engine } = await startedEngine("first-run");
-    const view = await panel(engine, { nativeAreas: ["performance"] }, { showCards: false });
+    const view = await panel(engine, {}, { showCards: false });
     const c = view.container;
-    expect(headers(c)).toEqual([{ title: "History", open: false }]);
+    expect(headers(c).map((h) => h.title)).toEqual(["History", "Advanced"]);
     for (const id of ["showCards", "showNotices"]) expect(loose(c, id)).toBe(true);
-    expect(byText(c, "Native integrations")?.closest(".sh-collapsible")).toBeNull();
     await press(c, "showNotices");
     await press(c, "showCards");
-    expect(headers(c).map((h) => h.title)).toEqual(["Cards", "Notifications", "History"]);
+    expect(headers(c).map((h) => h.title)).toEqual([
+      "Cards",
+      "Notifications",
+      "History",
+      "Advanced",
+    ]);
     await view.unmount();
     await engine.dispose();
   });
@@ -348,15 +400,15 @@ describe("the panel", () => {
     const view = await panel(engine, { updates: updatesPort(), ownTab: tab });
     const c = view.container;
     expect(loose(c, "checkUpdates")).toBe(false);
-    expect(toggle(c, "Additional features")?.textContent).not.toMatch(/\d/);
+    expect(toggle(c, "Advanced")?.textContent).not.toMatch(/\d/);
     await act(() => tab.state.set({ offered: true }));
-    await click(toggle(c, "Additional features"));
+    await click(toggle(c, "Advanced"));
     expect(byText(c, "Beta channel")).toBeDefined();
     await press(c, "betaChannel");
     await press(c, "ownTab");
-    await click(toggle(c, "Additional features"));
-    expect(toggle(c, "Additional features")?.textContent).toContain("2");
-    await click(toggle(c, "Additional features"));
+    await click(toggle(c, "Advanced"));
+    expect(toggle(c, "Advanced")?.textContent).toContain("2");
+    await click(toggle(c, "Advanced"));
     await press(c, "checkUpdates");
     expect(byText(c, "Beta channel")).toBeUndefined();
     await view.unmount();
@@ -387,11 +439,12 @@ describe("the panel", () => {
     const count = (title: string) => toggle(c, title)?.querySelector(".sh-count")?.textContent;
     expect(count("Cards")).toBeUndefined();
     await click(toggle(c, "Cards"));
-    expect(
-      ["Cards", "Notifications", "History", "Additional features", "Native integrations"].map(
-        count,
-      ),
-    ).toEqual(["1", "2", "30 d", "1", "2"]);
+    expect(["Cards", "Notifications", "History", "Advanced"].map(count)).toEqual([
+      "1",
+      "2",
+      "30 d",
+      "3",
+    ]);
     await click(toggle(c, "Notifications"));
     expect(count("Notifications")).toBeUndefined();
     await press(c, "noticeSummary");
@@ -479,7 +532,10 @@ describe("the panel", () => {
       </ShProvider>,
     );
     const c = view.container;
-    expect(headers(c)).toEqual([{ title: "History", open: true }]);
+    expect(headers(c)).toEqual([
+      { title: "History", open: true },
+      { title: "Manage data", open: false },
+    ]);
     expect(c.querySelector("[data-sh-setting]")).toBeNull();
     expect(byText(c, "Capture")).toBeDefined();
     await view.unmount();

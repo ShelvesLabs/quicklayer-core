@@ -11,13 +11,15 @@ import type { CsvLimit } from "../history/csv";
 import { type CsvTableName, exportCsv, readSessionsCsv } from "../history/csv-export";
 import { exportHistory } from "../history/export";
 import { type ExportFile, readExport } from "../history/import";
-import type { GameState } from "../history/notes";
+import { type GameState, type NoteRecord, readNotes } from "../history/notes";
 import { patientPlaces, patientReads, ReadTries } from "../history/patient";
 import type { ImportPlan, PlanRefusal } from "../history/plan";
 import type { ImportPreview } from "../history/preview";
 import type { RevisionOutcome, RevisionPreview } from "../history/propose";
 import { type SessionChange, sessionsOf } from "../history/revisions";
 import { type HistoryView, HistoryStore, type MergeReport } from "../history/store";
+import { fileReassigned } from "../history/reassign";
+import { type HandedFile, since } from "../history/twice";
 import {
   type DataPlaces,
   type KeyValue,
@@ -32,7 +34,7 @@ import {
 } from "../history/records";
 import { rank, type RankerOptions, type RankResult } from "../ranking/ranker";
 import { type PowerSample, type PowerSource, type PowerSupply, powerSample } from "../power/power";
-import type { BuilderOptions } from "../sessions/sessions";
+import type { BuilderOptions, Session } from "../sessions/sessions";
 import { type CaptureSignal, type InputState, isHexId, type RawEvent } from "../sessions/events";
 import { createStore, type Store } from "../shared/store";
 import { DAY, dayIndex, MINUTE } from "../shared/time";
@@ -53,6 +55,8 @@ import {
   removePoint,
   type RestorePoint,
   restoreFirst,
+  settingsInPoints,
+  type PointSettings,
   takePoint,
 } from "./points";
 import { DEFAULT_ENGINE_SETTINGS, type EngineSettings, engineSettings } from "./settings";
@@ -85,6 +89,16 @@ export interface EngineState {
   readonly storeStatus: StoreStatus;
   /** True while the user has capture paused. */
   readonly paused: boolean;
+  /**
+   * When the user last paused or resumed it, in ms since the epoch; 0 for never.
+   * @since 0.3.0
+   */
+  readonly pausedAt: number;
+  /**
+   * When the user last deleted the history, here or in another edition on this device; 0 for never.
+   * @since 0.3.0
+   */
+  readonly deletedAt: number;
   /** Finished sessions in the last 30 days. */
   readonly sessions30: number;
   /** True while a game is running. */
@@ -93,7 +107,7 @@ export interface EngineState {
   readonly retentionDays: number;
   /** How far back daily totals go, in days. */
   readonly historyDays: number;
-  /** The signed-in account last recorded, or null. */
+  /** The signed-in account, or null while it is not known. */
   readonly account: string | null;
   /** Whose play the statistics showed last: the choice is kept with the history. */
   readonly scope: AccountScope;
@@ -203,6 +217,24 @@ export interface ChangeOptions {
   readonly withoutRestorePoint?: boolean;
 }
 
+/**
+ * A history as one edition hands it to another on the same device.
+ * @since 0.3.0
+ */
+export interface HandedHistory {
+  /** The history file. */
+  readonly text: string;
+  /** The states and notes, which the file does not carry. */
+  readonly notes?: readonly NoteRecord[];
+  /** The signed-in account as the edition names it: null while it is not known, and left out where
+   *  the edition reads none. */
+  readonly account?: string | null;
+  /** When the user last deleted the history there. */
+  readonly deletedAt?: number;
+  /** The device id of its own sessions. */
+  readonly device?: string;
+}
+
 /** What restoring a backup did, or why it changed nothing. */
 export type RestoreOutcome =
   (MergeReport & { readonly settings: boolean }) | BackupRefusal | "read-only" | "no-restore-point";
@@ -289,6 +321,20 @@ export interface Engine {
   /** Merges an export's text into the history: the history file or the sessions' CSV. */
   importText(text: string, options?: ChangeOptions): Promise<ImportOutcome>;
   /**
+   * The history for another edition on this device to `join`, or null before the history opens. The
+   * games still open stay out, unless `open` asks for them as they are now.
+   * @since 0.3.0
+   */
+  handed(options?: { readonly open?: boolean }): HandedHistory | null;
+  /**
+   * Brings the play another edition on this device recorded, with no restore point: of a play both
+   * have, the fuller record stays, and what the user deleted in either does not come back.
+   *
+   * @returns False when a part is to be joined again later, since a session here may still go on.
+   * @since 0.3.0
+   */
+  join(history: HandedHistory): Promise<boolean>;
+  /**
    * What importing an export's text would do, changing nothing.
    * @since 0.3.0
    */
@@ -324,15 +370,18 @@ export interface Engine {
   removeRestorePoint(id: string): Promise<boolean>;
   /** Brings the history back to a restore point, after saving one of the history as it is. */
   useRestorePoint(id: string, options?: ChangeOptions): Promise<PointOutcome>;
+  /** The settings of the newest restore point that holds them, changing nothing. */
+  settingsInRestorePoints(): Promise<PointSettings | null>;
   /** The restore point offered at start when the history does not read. */
   readonly recovery: Store<RecoveryState>;
   /** Restores the offered point, or starts the history over; then the engine starts. When no
    *  restore point of the history as it is can be saved first, the offer stays, marked. */
   answerRecovery(restore: boolean, options?: ChangeOptions): Promise<void>;
-  /** Pauses or resumes the capture; the choice is kept across restarts. */
-  setPaused(paused: boolean): Promise<void>;
-  /** Deletes the history; false when no restore point could be taken first. */
-  purge(options?: ChangeOptions): Promise<boolean>;
+  /** Pauses or resumes the capture; the choice is kept across restarts, with when it was made: now,
+   *  when left out. What is played while paused stays out of the history. */
+  setPaused(paused: boolean, at?: number): Promise<void>;
+  /** Deletes the history, as of `at` or of now; false when no restore point could be taken. */
+  purge(options?: ChangeOptions & { readonly at?: number }): Promise<boolean>;
   /** Applies changed settings; the cards and summaries are read again. */
   updateSettings(settings: Partial<EngineSettings>): void;
   /** Stops capture, clears the timer, ends the run cleanly. Safe to call twice. */
@@ -363,6 +412,7 @@ function retention(settings: EngineSettings): Partial<RetentionPolicy> {
     aggregateDays: Math.max(DEFAULT_RETENTION.aggregateDays, retentionDays),
     maxSessions: room.maxSessions,
     quotaBytes: room.quotaBytes,
+    keepEvents: settings.keepEvents === true,
   };
 }
 
@@ -424,6 +474,19 @@ function forCards(view: HistoryView, account: string | null): HistoryView {
   return { ...view, sessions: its(view.sessions), open: its(view.open), daily: its(view.daily) };
 }
 
+/** The view with the games still open as sessions that end now. */
+function endingNow(view: HistoryView): HistoryView {
+  const ended = view.open.map((s): Session => {
+    return { ...s, endReason: "recovered", flags: { ...s.flags, endUncertain: true } };
+  });
+  const { revised } = view;
+  return {
+    ...view,
+    sessions: [...view.sessions, ...ended],
+    ...(revised && { revised: { ...revised, observed: [...revised.observed, ...ended] } }),
+  };
+}
+
 /** The accounts of the history's records, in the order each first played. */
 function accountsOf(view: HistoryView): string[] {
   const records = [...view.daily, ...view.sessions, ...view.open].sort((a, b) => a.start - b.start);
@@ -440,6 +503,8 @@ function scopeOf(text: string | undefined): AccountScope {
 
 /** Where the accounts' names are kept: beside the history, never in its files or backups. */
 const NAMES_KEY = "account-names";
+// When the user last deleted the history.
+const DELETED_KEY = "deleted-at";
 
 const isName = (name: unknown): name is string =>
   typeof name === "string" && name.trim() !== "" && name.length <= 64;
@@ -479,6 +544,12 @@ function historySettings(values: Readonly<Record<string, unknown>>): Partial<Eng
     ...(values.retentionDays !== undefined && { retentionDays }),
     ...(values.minSessionMinutes !== undefined && { minSessionMinutes }),
   };
+}
+
+/** Another edition's history, with the notes it gives beside its file. */
+function readHanded({ text, notes, device }: HandedHistory): HandedFile | null {
+  const file = readExport(text);
+  return file && { ...file, device, ...(notes && { notes: readNotes(notes) }) };
 }
 
 const inDoubt = (found: ImportPreview | undefined) =>
@@ -537,6 +608,7 @@ export function createEngine(options: EngineOptions): Engine {
   let settings: EngineSettings = { ...DEFAULT_ENGINE_SETTINGS, ...options.settings };
   let history: HistoryStore | null = null;
   let data: Data | null = null;
+  let pointSettings: PointSettings["values"] | undefined;
   const places = options.data ?? {};
   const recovery = createStore<RecoveryState>({ offer: null });
   let handle: CaptureHandle | null = null;
@@ -548,6 +620,8 @@ export function createEngine(options: EngineOptions): Engine {
   // dated by its first start, often inside the previous run; read at that date, the run's next
   // step would count that stretch a second time.
   let runFloor = Number.NEGATIVE_INFINITY;
+  // The pause choice from the moment it is made; the history keeps it a little later.
+  let chosen: boolean | null = null;
   let timer: unknown = null;
   let disposed = false;
   const reads = new ReadTries(scheduler);
@@ -562,6 +636,8 @@ export function createEngine(options: EngineOptions): Engine {
     storage: options.storage,
     storeStatus: "ok",
     paused: false,
+    pausedAt: 0,
+    deletedAt: 0,
     sessions30: 0,
     gameRunning: false,
     retentionDays: settings.retentionDays,
@@ -590,6 +666,7 @@ export function createEngine(options: EngineOptions): Engine {
       sessions30: view.sessions.filter((s) => s.start >= since).length + folded,
       gameRunning: view.open.length > 0,
       paused: history.paused,
+      pausedAt: history.pausedAt,
       storeStatus: history.status,
       retentionDays: settings.retentionDays,
       revision: state.get().revision + 1,
@@ -706,7 +783,8 @@ export function createEngine(options: EngineOptions): Engine {
   ): Promise<void> {
     const now = clock.now();
     const when = Math.max(Math.min(at ?? now, now), runFloor);
-    await appendSampled(store, signal, when, clock.mono() - (now - when));
+    const told = store.timely({ at: when, mono: clock.mono() - (now - when) });
+    await appendSampled(store, signal, told.at, told.mono);
     if (disposed) return;
     if (signal.kind === "app.stop") await compactNow(store);
     refresh();
@@ -748,14 +826,20 @@ export function createEngine(options: EngineOptions): Engine {
     offAccount = account.onChange(recordAccount);
   }
 
+  // A pause being lifted holds until the history takes events again.
+  const isPaused = () => chosen === true || (history?.paused ?? false);
+
+  /** Paused, the account is still followed: the others are told whose history this is. */
   function noCapture(): void {
-    state.set({ capture: history?.paused ? "paused" : "unavailable" });
+    const paused = isPaused();
+    if (paused && options.source && !offAccount && options.account) followAccount(options.account);
+    state.set({ capture: paused ? "paused" : "unavailable" });
   }
 
   function startCapture(): void {
     const source = options.source;
-    if (!source || !history || history.paused) noCapture();
-    else listen(source);
+    if (source && history && !isPaused()) listen(source);
+    else noCapture();
   }
 
   function listen(source: CaptureSource): void {
@@ -787,9 +871,14 @@ export function createEngine(options: EngineOptions): Engine {
 
   /** The history's own run starts, after a preview's seeding, before the live capture. */
   async function adopt(opened: HistoryStore): Promise<void> {
+    opened.setPolicy(retention(settings));
     history = opened;
+    chosen = null;
+    const deletedAt = Number(await options.kv.get(DELETED_KEY)) || 0;
     runFloor = opened.lastAt ?? runFloor;
-    state.set({ scope: scopeOf(opened.scope) });
+    notBefore(Math.max(deletedAt, opened.pausedAt));
+    const { paused, pausedAt } = opened;
+    state.set({ scope: scopeOf(opened.scope), deletedAt, paused, pausedAt });
     await opened.startRun();
     await compactNow(opened);
   }
@@ -821,6 +910,53 @@ export function createEngine(options: EngineOptions): Engine {
     await pending;
     if (!(await guard(store, "pre-import", choice))) return "no-restore-point";
     return mergeFile(store, file);
+  }
+
+  /** The account signed in, null while the source cannot tell; undefined without a source. */
+  function signedIn(): string | null | undefined {
+    if (!options.account) return undefined;
+    const id = options.account.current();
+    return isHexId(id) ? id : null;
+  }
+
+  /** What another edition has of its signed-in account, in the name this one gives it; what came
+   *  before either could tell is put right too. */
+  async function inOwnName(
+    store: HistoryStore,
+    file: HandedFile,
+    theirs: HandedHistory["account"],
+  ): Promise<HandedFile> {
+    const own = signedIn();
+    if (!theirs || own === null || own === theirs) return file;
+    if (await store.reassign(theirs, own)) changed(store);
+    return fileReassigned(file, theirs, own);
+  }
+
+  /** Lets go of what the user deleted in another edition while this one did not hear of it. */
+  async function forgetWith(store: HistoryStore, deletedAt: number): Promise<void> {
+    if (deletedAt <= state.get().deletedAt) return;
+    await store.forget(deletedAt, clock.now(), builderOptions(settings));
+    await markDeleted(deletedAt);
+    changed(store);
+  }
+
+  /** Nothing recorded from here on tells of play from before the instant. */
+  function notBefore(at: number): void {
+    runFloor = Math.max(runFloor, Math.min(at, clock.now()));
+  }
+
+  async function markDeleted(at: number): Promise<void> {
+    state.set({ deletedAt: at });
+    notBefore(at);
+    await options.kv.set(DELETED_KEY, at).catch((error) => report("history", error));
+  }
+
+  async function joinNow(store: HistoryStore, from: HandedHistory, file: HandedFile) {
+    await forgetWith(store, from.deletedAt ?? 0);
+    const named = await inOwnName(store, file, from.account);
+    const joined = await store.join(since(named, state.get().deletedAt), ...asOfNow());
+    if (joined?.isNew) changed(store);
+    return joined?.isWhole ?? true;
   }
 
   async function mergePlan(
@@ -913,20 +1049,39 @@ export function createEngine(options: EngineOptions): Engine {
     return done;
   }
 
-  async function pauseCapture(store: HistoryStore): Promise<void> {
-    await store.append({ kind: "run.stop" }, clock.now(), clock.mono());
+  async function pauseCapture(store: HistoryStore, at: number): Promise<void> {
+    await store.append({ kind: "run.stop", paused: true }, clock.now(), clock.mono());
     stopCapture();
-    await store.setPaused(true);
-    state.set({ capture: "paused" });
+    await store.setPaused(true, at);
+    noCapture();
   }
 
-  async function resumeCapture(store: HistoryStore): Promise<void> {
-    await store.setPaused(false);
-    runFloor = store.lastAt ?? runFloor;
+  async function resumeCapture(store: HistoryStore, at: number): Promise<void> {
+    await store.setPaused(false, at);
+    // What was played while paused stays out.
+    runFloor = clock.now();
     await store.startRun();
+    stopCapture();
     startCapture();
-    await pending;
   }
+
+  /** The choice stays as it was, made later: what was played before a newer resume stays out. */
+  async function renewChoice(store: HistoryStore, paused: boolean, at: number): Promise<void> {
+    await store.setPaused(paused, at);
+    if (!paused) notBefore(at);
+  }
+
+  const settlePause = (store: HistoryStore, paused: boolean, at: number) => {
+    if (paused === store.paused) return renewChoice(store, paused, at);
+    return paused ? pauseCapture(store, at) : resumeCapture(store, at);
+  };
+
+  const settingsPlace = (place: SettingsValues): SettingsValues => ({
+    get: () => place.get(),
+    set: (values) => {
+      pointSettings = values;
+    },
+  });
 
   /** The stored history and the accounts' names, read as a host still coming up allows: each
    *  read is bounded and tried again. */
@@ -934,6 +1089,7 @@ export function createEngine(options: EngineOptions): Engine {
     const kv = patientReads(options.kv, reads);
     const over = await openHistoryData(kv, {
       ...patientPlaces(places, reads),
+      ...(places.settings && { settings: settingsPlace(places.settings) }),
       clock: dataClock(clock),
     });
     data = over;
@@ -960,7 +1116,7 @@ export function createEngine(options: EngineOptions): Engine {
     if (disposed) return;
     await prepare(opened);
     if (disposed) return;
-    state.set({ ready: true });
+    state.set({ ready: true, account: signedIn() ?? null });
     startCapture();
     await pending;
     refresh();
@@ -1090,10 +1246,23 @@ export function createEngine(options: EngineOptions): Engine {
     }
   }
 
+  const exported = (view: HistoryView, now: number) =>
+    exportHistory({ view, now, tzOffsetMin: clock.tzOffsetMin(now), timeZone: clock.timeZone?.() });
+
+  // In one task, so no signal finds a log over its room before it is compacted.
+  async function releaseEvents(store: HistoryStore): Promise<void> {
+    if (!store.keepsEvents || settings.keepEvents) return;
+    store.setPolicy(retention(settings));
+    await compactNow(store);
+  }
+
   function applySettings(next: Partial<EngineSettings>): void {
     settings = { ...settings, ...next };
     cache.clear();
-    history?.setPolicy(retention(settings));
+    const store = history;
+    const isReleased = store?.keepsEvents === true && !settings.keepEvents;
+    store?.setPolicy({ ...retention(settings), ...(isReleased && { keepEvents: true }) });
+    if (store && isReleased) void serialized(() => releaseEvents(store));
     state.set({ retentionDays: settings.retentionDays });
     refresh();
   }
@@ -1228,11 +1397,9 @@ export function createEngine(options: EngineOptions): Engine {
     exportFile() {
       if (!history) return null;
       const now = clock.now();
-      const tzOffsetMin = clock.tzOffsetMin(now);
-      const view = viewAt(history, now);
       return {
-        name: `quicklayer-history-${localDate(now, tzOffsetMin)}.json`,
-        text: exportHistory({ view, now, tzOffsetMin, timeZone: clock.timeZone?.() }),
+        name: `quicklayer-history-${localDate(now, clock.tzOffsetMin(now))}.json`,
+        text: exported(viewAt(history, now), now),
       };
     },
     exportCsv(table) {
@@ -1243,6 +1410,22 @@ export function createEngine(options: EngineOptions): Engine {
         name: `quicklayer-${table}-${localDate(now, tzOffsetMin)}.csv`,
         text: exportCsv({ view: viewAt(history, now), now, tzOffsetMin }, table),
       };
+    },
+    handed({ open = false } = {}) {
+      if (!history) return null;
+      const now = clock.now();
+      const view = viewAt(history, now);
+      return {
+        text: exported(open ? endingNow(view) : view, now),
+        ...(view.notes && { notes: view.notes.records }),
+        account: signedIn(),
+        deletedAt: state.get().deletedAt,
+        device: view.device,
+      };
+    },
+    async join(from) {
+      const [store, file] = [history, readHanded(from)];
+      return !store || !file || serialized(() => joinNow(store, from, file));
     },
     async importText(text, choice) {
       const file = readText(text);
@@ -1301,7 +1484,10 @@ export function createEngine(options: EngineOptions): Engine {
       return takePoint(over, "manual");
     },
     async removeRestorePoint(id) {
-      return places.restorePoints && data ? removePoint(data, id) : false;
+      const over = data;
+      if (!places.restorePoints || !over) return false;
+      // A change under way keeps the point it took until it ends.
+      return serialized(() => removePoint(over, id));
     },
     async useRestorePoint(id, choice = {}) {
       const [store, over] = [history, data];
@@ -1313,11 +1499,23 @@ export function createEngine(options: EngineOptions): Engine {
         return outcome;
       });
     },
-    async setPaused(paused) {
-      if (!history) return;
+    async settingsInRestorePoints() {
+      const over = data;
+      if (!places.restorePoints || !over) return null;
+      return serialized(() =>
+        settingsInPoints(over, () => {
+          const values = pointSettings;
+          pointSettings = undefined;
+          return values;
+        }),
+      );
+    },
+    async setPaused(paused, at = clock.now()) {
+      const store = history;
+      if (!store) return;
+      chosen = paused;
+      await serialized(() => settlePause(store, paused, at));
       await pending;
-      if (paused) await pauseCapture(history);
-      else await resumeCapture(history);
       refresh();
       arm();
     },
@@ -1326,7 +1524,9 @@ export function createEngine(options: EngineOptions): Engine {
       if (!store) return false;
       await pending;
       if (!(await guard(store, "pre-reset", choice))) return false;
-      await store.purge();
+      const at = Math.min(choice?.at ?? clock.now(), clock.now());
+      await store.purge(at, builderOptions(settings));
+      await markDeleted(at);
       state.set({ accountNames: {} });
       // The history is gone by now: names left behind are no failure of the deletion.
       await options.kv.remove(NAMES_KEY).catch((error) => report("account", error));

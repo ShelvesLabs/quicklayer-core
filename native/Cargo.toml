@@ -19,6 +19,8 @@ path = "src/main.rs"
 [dependencies]
 # The archives an import reads are deflated, by the pure Rust backend.
 flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
+# Where a game keeps its saves and what a session changed in them; the npm package ships the crate.
+game-progress = { path = "../node_modules/@open-gaming-tools/game-progress/native" }
 getrandom = "0.4"
 hmac = "0.12"
 rusqlite = { version = "0.44", features = ["bundled", "hooks", "limits"] }

@@ -1,5 +1,5 @@
 import { describe as group, expect, it } from "vitest";
-import { describe, explain, formatDuration } from "../../src/explanation/explain";
+import { describe, describeCurrent, explain, formatDuration } from "../../src/explanation/explain";
 import { REASONS_EN_US } from "../../src/explanation/en-us";
 import { REASONS_PT_BR } from "../../src/explanation/pt-br";
 import { translator } from "../../src/i18n/translate";
@@ -24,6 +24,18 @@ group("explanation", () => {
     expect(describe({ kind: "current", ms: 20 * MINUTE, uncertain: true })).toBe(
       "About 20 min so far",
     );
+  });
+
+  it("never says about before under a minute", () => {
+    const pt = translator(REASONS_PT_BR, REASONS_EN_US);
+    for (const uncertain of [true, false]) {
+      const just = { kind: "current", ms: 30_000, uncertain } as const;
+      expect([describe(just), describe(just, pt)]).toEqual([
+        "Under a minute so far",
+        "Menos de um minuto até agora",
+      ]);
+    }
+    expect(describeCurrent(MINUTE, true)).toBe("About 1 min so far");
   });
 
   it("joins a card's facts and avoids repeating the week", () => {

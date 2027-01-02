@@ -49,11 +49,9 @@ const TEXT = ".json";
 export function endingsFor(
   { endings }: HistoryImporter,
   files: HistoryFiles | undefined,
-  readsDatabases: boolean,
 ): readonly string[] {
   if (!files) return [];
-  const all = readsDatabases && listsFolders(files);
-  return all ? endings : endings.filter((ending) => ending === TEXT);
+  return listsFolders(files) ? endings : endings.filter((ending) => ending === TEXT);
 }
 
 interface SourcesProps {
@@ -61,8 +59,6 @@ interface SourcesProps {
   readonly port?: PlayFilesPort;
   readonly importers: readonly HistoryImporter[];
   readonly found: Found;
-  /** False once the device said it reads no database. */
-  readonly readsDatabases: boolean;
   readonly engine: Pick<Engine, "state">;
   readonly writing: Writing;
   readonly onOwn: () => void;
@@ -134,9 +130,9 @@ type Endings = readonly string[];
 
 /** One program's ways in, the file it exports first where it exports one; none, no section. */
 function Program(props: ProgramProps) {
-  const { importer, readsDatabases } = props;
-  const endings = endingsFor(importer, props.files, readsDatabases);
-  const found = readsDatabases ? (props.found[importer.origin] ?? []) : [];
+  const { importer } = props;
+  const endings = endingsFor(importer, props.files);
+  const found = props.found[importer.origin] ?? [];
   if (found.length + endings.length === 0) return null;
   const rows = [
     <ChooseRow key="choose" {...props} endings={endings} />,
@@ -157,8 +153,8 @@ export const NoSource = ({ writing: { t } }: Pick<SourcesProps, "writing">): Rea
 );
 
 /** That nothing is written yet, and what a database copied by hand may lack. */
-function joinedNotes({ files, port, importers, readsDatabases, writing: { t } }: SourcesProps) {
-  const picks = port ? importers.flatMap((each) => endingsFor(each, files, readsDatabases)) : [];
+function joinedNotes({ files, port, importers, writing: { t } }: SourcesProps) {
+  const picks = port ? importers.flatMap((each) => endingsFor(each, files)) : [];
   const copy = picks.includes(".db") ? [t("import.files.copy")] : [];
   return [t("import.files.note"), ...copy].join(" ");
 }

@@ -72,6 +72,9 @@ know where it runs.
   `compareEnergy` compares two devices only in watts of the same part measured the same way, never a
   measure with an estimate, and says why when it cannot. `batteryPerHour` and `batteryUse` are
   unchanged.
+- **Saves and Reentry:** where an edition reads the games' saves, the user turns the reading on
+  after accepting what it reads. A game back after a break then opens its card as Reentry: how long
+  it waited, its last save and, when asked, its achievements. Everything starts off.
 - **Engine:** joins them, event-driven, with one timer only while a game runs.
 - **Habits:** a game's sessions, captured time and active days over the week and 30 days, its
   last session and the battery it drains per hour, for other products to read; a game never
@@ -89,7 +92,7 @@ know where it runs.
 |---|---|---|
 | `@shelveslabs/quicklayer-core` | the domain, the engine, the ports and their system and in-memory implementations | nothing |
 | `@shelveslabs/quicklayer-core/testing` | scripted scenarios with fictional games, a manual clock, random event streams, a made-up device's play files | nothing |
-| `@shelveslabs/quicklayer-core/presentation` | the cards in two looks, the statistics page, the panel and its pieces, the sections in the client's own tabs, the display options, the texts and the declared settings | `react`, `@shelveslabs/ui` |
+| `@shelveslabs/quicklayer-core/presentation` | the cards in two looks, the statistics page, the panel and its pieces, the sections in the client's own tabs, the display options, the save reading and Reentry, the texts and the declared settings | `react`, `@shelveslabs/ui` |
 | `@shelveslabs/quicklayer-core/deck-shelves` | the habits as Deck Shelves fields, the play history over a period, and `registerHabits`, which offers both through its client | `@deck-shelves/api` 5 |
 
 ## Install
@@ -102,9 +105,11 @@ pnpm add @shelveslabs/quicklayer-core @shelveslabs/ui react
 pnpm add @shelveslabs/quicklayer-core @deck-shelves/api
 ```
 
-ESM and CJS builds, each with its type declarations. The history is kept through
-`@shelveslabs/data`, the one dependency. React and the UI library are optional peer dependencies,
-read only by `./presentation`; `@deck-shelves/api` is one too, read only by `./deck-shelves`.
+ESM and CJS builds, each with its type declarations. Two dependencies: the history is
+kept through `@shelveslabs/data`, and `./presentation` joins the ids of one game through
+`@open-gaming-tools/game-identity`. React and the UI library are optional peer dependencies, read
+only by `./presentation`; so are `@open-gaming-tools/game-progress`, of which it takes only types,
+and `@deck-shelves/api`, read only by `./deck-shelves`.
 
 ## Quick start
 
@@ -168,12 +173,12 @@ import { registerHabits } from "@shelveslabs/quicklayer-core/deck-shelves";
 
 // Works whichever loads first, and Deck Shelves mounts it again after each restart or update.
 const cancel = registerHabits(engine);
-// on unload, or when another edition takes over the capture:
+// on unload, or when another edition is the one in use:
 cancel();
 ```
 
-Register from one edition only: Deck Shelves takes one integration per name, so the edition that
-holds the capture lease is the one that offers the fields and the history.
+Register from one edition only: Deck Shelves takes one integration per name, so the edition in use
+(`isInUse`) is the one that offers the fields and the history, as `registerWhileHeld` does.
 
 ## Reports
 
@@ -331,11 +336,15 @@ scheduler is optional.
 | `PowerSource` | what feeds the device, the battery's level and, where the platform reads them, the energy in Wh and the power in W, each with what it is of and whether it is estimated; a value it lacks comes with the reason, never as zero. Given in place of `BatterySource`, and read at the same moments (`powerFromBattery` makes one of a battery source) |
 | `PlayFilesPort` | the histories other programs keep on the device, and the file the user picks as text; without it, none is offered (`madeUpPlayFiles`, in `./testing`, answers with what a test gives it) |
 | `LocaleSource` | the language the texts follow (`fixedLocale`) |
-| `CaptureLease` | who records play when two editions run side by side (`sharedLease` speaks the protocol over an object both can reach, `leasedSource` captures only while holding it) |
+| `CaptureLease` | who records play when two editions run side by side (`sharedLease` speaks the protocol over an object both can reach, `leasedSource` captures only while holding it, and `leasedEngine` is the engine over both). One that leads is the one in use from the start, and takes the capture once no game is open; pausing or deleting in one reaches the others |
+| `Copies` | what each of the two editions says about its own Quick Access tab, in the record of `copiesOn`, so that one tab shows |
+| `CardsTurn` | which of two editions in one client draws the cards (`cardsTurn` speaks the protocol over the same object): the one that leads, which the others give a moment as the menu opens, else the first with a place for them, and the next once that one loses it, fails or leaves; the cards never change hands while they show |
 | `ArtSource`, `ClientPlaytime`, `HistoryFiles` | the games' art, the client's own playtime, and the files the history and the backup are saved to and read from: the user's folders, or the host's own picker |
 | `ArtCachePort` | the store's image origins and the platform to keep them with (`artPlatform` makes it from a page), or a cache the host opened |
 | `TabSectionsPort` | sections inside the client's own Quick Access tabs (`tabSections`, or `nativeTabSections` with the views) |
-| `CardActions`, `CardsFocus` | what a card does on A and from its options menu, how the focus leaves the cards and how it comes to them (`createCardsFocus`) |
+| `GameProgressPorts` | a game's saves (`SavesFeed`) and achievements: the client of `@open-gaming-tools/game-progress` is a `SavesFeed` as it is, and an edition that reads the saves through another plugin gives one with that plugin's state in `through`; without them there is no save reading |
+| `CardActions` | what a card does on A and from its options menu, and how the focus leaves the cards |
+| `CardsSidePort` | the left side of the Quick Access, where the controller reaches the cards from any tab (`createCardsSide`), and, in `CardsApartFocus`, the focus the cards had before the side came; without the port the cards stay where the edition draws them |
 | `UpdatesPort`, `OwnTabPort` | a newer version the edition found, and whether it can give QuickLayer a tab of its own |
 
 A `CaptureSource` maps what its platform tells with two functions: `noticeSignal` reads an app's
@@ -355,48 +364,98 @@ in the press's own turn and draw no picker.
 
 An edition that keeps the settings itself gives `storedSettings` a key-value store and the panel
 its `port`. It starts from every default (`ALL_DEFAULT_SETTINGS`), `load` reads what was saved, and
-a write is kept and saved once `settingRefusal` takes the value.
+a write is kept and saved once `settingRefusal` takes the value. The sections it is given besides,
+as `[SAVES_SECTION]` where the edition reads saves, are kept after the others.
 
-`PanelContent` is the whole panel: the running game's card, the capture, a newer version, the
-statistics with the account choice and the cards' reload at the top, then sections that fold (Cards
-open; Notifications, History, Additional features and Native integrations closed). Closed, a section
-counts its switches away from their default, and History says how long it keeps sessions. There, an
-import and a restore say what they brought, each with its own count: sessions and daily totals,
-changes to sessions, totals of earlier time, game states and notes, and apart the sessions kept here
-that the file deleted. A history file that deletes sessions kept here says how many and is imported
-only once the user says so. A line counts the changes to sessions that stopped applying because an
-earlier version folded their sessions (`orphanedRevisions`). "Delete history" deletes the changes to
-sessions, the earlier time, the states and the notes with the sessions, and its question says so.
-With `openImport`, importing opens the import's page, which also reads other programs' play history,
-with a preview before anything is stored. A section down to one row draws that row alone. With
+`PanelContent` is the whole panel: the running game's card, the capture with what is wrong with the
+history, a newer version and the statistics with the account choice at the top, then sections that
+fold (Cards open; Notifications, History, Saves and Advanced closed). Closed, a section counts its
+switches away from their default, and History says how long it keeps sessions. Notifications and
+Saves draw one row alone while they are off. Advanced gathers how sessions are counted, the native
+integrations, the update check and the own tab, each only where the edition offers it. With
 `version`, a last line gives the product's name and the installed version. `panelSections` keeps
 which are open on a key-value of the device, outside the history, its exports and its backups, as
-the UI library's section memory under `panel-sections`. `ReloadCards` draws the cards anew through
-the `createCardsReload` the edition also hands to `OverlayCardRoot`; the cards leave for a moment
-and come back. `PanelTitle` is the product's name for the place above the panel in a tab of
-QuickLayer's own, as the UI library's `ShPanelTitle`. `followOwnTab` tells the edition when the
-user's switch (`OWN_TAB_SWITCH`) asks for that tab and when it stops; the edition shows the tab and
-takes it away.
+the UI library's section memory under `panel-sections`. The cards' section ends with `ReloadCards`,
+which draws the cards anew through the `createCardsReload` the edition also hands to
+`OverlayCardRoot`; the cards leave for a moment and come back. `PanelTitle` is the product's name
+for the place above the panel in a tab of QuickLayer's own, as the UI library's `ShPanelTitle`.
+`followOwnTab` tells the edition when the user's switch (`OWN_TAB_SWITCH`) asks for that tab and
+when it stops; the edition shows the tab and takes it away.
+
+History has the capture's switch, how long the history is kept and "Manage data", which opens the
+statistics page on its `"data"` screen through `openData`: the full backup, the history's own file,
+the restore points, each of which can be removed, the changes the user made, the short sessions and,
+last and apart, "Delete history". An edition without that page leaves `openData` out, and the same
+parts fold into the section, but for the ones that are pages. What the edition does not have, as
+`files`, is left out of both. `createPanelReturn` gives the panel its `back`: asked as the page is
+left with the panel open again, it takes the focus to that row once the row is drawn, and gives up a
+moment later or as soon as the edition says the panel is out of sight.
+
+An import and a restore say what they brought, each with its own count: sessions and daily totals,
+changes to sessions, totals of earlier time, game states and notes, and apart the sessions kept here
+that the file deleted. A history file that deletes sessions kept here says how many and is imported
+only once the user says so. A line at the top of the panel counts the changes to sessions that
+stopped applying because an earlier version folded their sessions (`orphanedRevisions`). "Delete
+history" deletes the changes to sessions, the earlier time, the states and the notes with the
+sessions, and its question says so.
 
 `OverlayCardRoot` draws the cards on the UI library's card layer, filling the root the edition gives
 them, as a stack, a list, a grid or a panel. The panel is one column as tall as that root against
 the menu's side, so for it the root touches the menu and both bars; the cards that do not fit scroll
 after the focus. `panel` says how it is drawn: `filled` puts the look's background behind the cards
 and a header over them, and `wide` gives it more of the space. With `actions`, the layer darkens the
-game behind it and each card is a focus stop: A opens the game's detail, the options button offers
-the detail, the game's page, playing or going back to it, and hiding it from the cards; B, and Right
-from a card on the arrangement's right edge, call `onLeave`, and the other directions stay among the
-cards. In the panel, A opens a column beside the cards instead, with the game's name and banner
-above its play today, this week and on this device, its last sessions and the way to its detail; B,
-Right or the card itself closes it. The game's page and play are optional, and the menu leaves out
-the ones the edition does not bind. The edition calls `focusCards()` to bring the focus over. With
-the client's focus target in `ui`, the cards need its button codes (`focus.buttonCodes`) as well:
-without the code of B no press would give the focus back, so the cards then take none, as without
-`actions`. The game's name and the reason take one line each, and move to show the rest while the
-card has the focus; in a grid block a recent game's card has no heading, and its name and reason
-take up to two lines each. `StatsPage` opens on one game's detail with `game`, and back from it
-leaves the page. The hidden games are a declared setting (`hideGame`), listed in Cards with the way
-to show each again.
+game behind it and each card is a focus stop: A, or Left from a card on the left
+edge, opens the game's play, the options button offers the detail, the game's page, playing or going
+back to it, and hiding it from the cards; B, and Right from a card on the arrangement's right edge,
+call `onLeave`, and the other directions stay among the cards. The play is a column in the cards'
+own layout, with the game's name and banner above its play today, this week and on this device and,
+as the last item, the way to its detail; the panel adds the last sessions, and the stack and the
+list the last one. B, Right or the card itself closes it. `quickAccess` folds the Quick Access menu
+to its tabs before the column opens, and the column takes that room beside the cards: `fold`
+answers once the cards' root is that much wider, and calls `onUnfold` when the menu takes its room
+back, which closes the column. Refused with `not-ready` it is asked again for a moment; with `ended`
+or `closed` nothing opens. Without it, refused otherwise, or when it fails, which `onError` hears,
+the panel folds to its cards' pictures, and in the other layouts the column has **Back** for touch
+and covers the cards where there is no room beside them. With `quickAccess` a tap on a card does not
+take the focus from the menu, and a drag scrolls the cards. `exits` leads past the ends of the stack
+alone. The game's page and play are optional, and the menu leaves out the ones the edition does not
+bind, or the play where `canPlay` says it does not work now. The focus comes over from the client's
+own menu: the edition draws the cards in the `Place` of `createCardsSide`, which hands them to the
+side its port gives and draws them `apart` when the side does not take them; `leave` gives the focus
+back, and `useInCardsSide` tells the cards
+where they are. With the client's focus target in `ui`, the cards need its button codes
+(`focus.buttonCodes`) as well: without the code of B no press would give the focus back, so the
+cards then take none, as without `actions`. The game's name and the reason take one line each, and
+move to show the rest while the card has the focus; in a grid block a recent game's card has no
+heading, and its name and reason take up to two lines each. `StatsPage` opens on one game's detail
+with `game`, and back from it leaves the page. The hidden games are a declared setting (`hideGame`),
+listed in Cards with the way to show each again.
+
+The save reading shows where the edition gives `PanelContent` its `saves`: one switch, alone until
+the user accepts what it reads, then a section with Reentry's rows and, where the edition keeps the
+list of save places, the list with its check and its credit; one whose `SavesFeed` has `clear` also
+gets the button that turns the reading off and erases what it kept. Where another plugin reads the
+saves, the switch says what is missing of it and cannot be turned on. `createSavesReading` runs it: a look
+is taken as each session starts and ends, and the list is checked as the reading is turned on and,
+at the days chosen, as sessions end; nothing is asked while it is off. `createReentry`, followed
+after it, tells whether the running game is back after a break, and `OverlayCardRoot` takes it as
+`reentry`. A first look that takes more than `REENTRY_LOOK_MS` does not hold the card back: it adds
+the last save when it comes. The card then says how long the game waited and its last save, with the achievements
+under it when asked, until the session's first new save or the user shrinks it, from the card's
+options or from a button in the column the card opens, where it opens again too. In the panel it
+adds the last session and all the play before this one, and that column has the rest.
+The settings are `SAVES_SECTION`.
+
+```ts
+const reading = createSavesReading({ saves, settings: settings.port, engine, onError });
+const reentry = createReentry({ achievements, reading, settings: settings.port, engine,
+  clock: systemClock, every, onError });
+const stops = [reading.follow(), reentry.follow()];
+```
+
+The engine's places come from the [Ludusavi Manifest](https://github.com/mtkennerly/ludusavi-manifest),
+compiled from [PCGamingWiki](https://www.pcgamingwiki.com/) under CC BY-NC-SA 3.0: an edition that
+shows them credits both, and there is no commercial use.
 
 The native integrations are a section in two of the client's tabs: the running game in the
 performance tab and the capture's switch in Quick Settings. Each has its own switch and its own consent, and shows only in
@@ -424,6 +483,7 @@ request a line on stdin, one reply a line on stdout, with named arguments.
 | `save_text`, `open_text` | an export or backup saved under a free name, a `.json` or `.slvault` file opened; only inside the home folder, never a file named as a secret |
 | `find_play_history`, `read_play_history` | another program's play history in the plugins' data folder: a copy of its database, only the tables and columns asked |
 | `read_chosen_play`, `stop_play_reading` | a history file the user picked (an export, a database or a backup archive), and the end of the reading under way |
+| `game_progress_*` | the saves of an installed game and what a session changed in them, by names, sizes and times, and the list of save places, as `@open-gaming-tools/game-progress` declares them |
 | `quicklayer_input_status` | whether the user touched the device in the last 30 seconds and since when, from the system's time since the last input; never what the input was |
 
 A reading answers `{"ok": true, "text": ...}` or `{"ok": false, "reason": ...}`, one at a time: a
@@ -505,18 +565,17 @@ screen again until it has it.
 
 These properties are the edition's: `groups` gives sets of games to narrow the page to, such as the user's
 collections, and `openRetention` opens the setting for how long sessions are kept whole. `screen`
-opens the page on one of the two, `"changes"` or `"short-sessions"`, and back from it leaves the
-page; with `game`, the changes are that game's. Given `openChanges` and `openShortSessions`, the
-panel's History section has a row for each, before the restore points.
+opens the page on the history's data (`"data"`) or on one of the two, `"changes"` or
+`"short-sessions"`, and back from it leaves the page; with `game`, the changes are that game's. The
+screen of the history's data has a row for each of the two, and back from them goes to that row.
 
 ### Importing a history
 
 With `screen: "import"`, `StatsPage` opens on "Import history", in three steps: the file, its preview
 and the result. `files` gives QuickLayer's own file and the ones to pick for a program, and
 `playFiles` (a `PlayFilesPort`) finds and reads the histories of other programs; what an edition does
-not bind is not offered. A device that answers `unsupported` is offered no database again. The panel's
-"Import history" opens this page through `openImport`; without it, it reads QuickLayer's own file at
-once.
+not bind is not offered. "Import history", on the screen of the history's data, opens this one where
+the edition gives `playFiles`; without it, it reads QuickLayer's own file at once.
 
 The preview counts what goes in, what is here already, what is in doubt and what stays out, each
 with its reason, and stores nothing. The user says there which sessions changed in their program go
@@ -591,6 +650,7 @@ carry, so a theme can reach each part by its class.
 | `--ql-layer-bg-clean` | that block in the clean look, none |
 | `--ql-layer-pad` | that block's padding |
 | `--ql-card-bg` | a card's background |
+| `--ql-card-bg-stack` | a card's background in the native stack and its column |
 | `--ql-card-bg-clean` | a card's background in the clean look |
 | `--ql-card-radius` | a card's corner |
 | `--ql-card-pad` | a card's padding |
@@ -610,6 +670,7 @@ carry, so a theme can reach each part by its class.
 | `--ql-type-color` | the card type's icon |
 | `--ql-list-text-shadow` | a list row's text shadow outside the native block |
 | `--ql-list-divider` | the line between list rows |
+| `--ql-list-divider-opened` | the color of that line around the card whose column is open |
 | `--ql-block-max` | a grid block's largest size |
 | `--ql-lead-accent` | the running game's title |
 | `--ql-lead-bg` | the running game's ring in the stack and the grid |
@@ -621,15 +682,20 @@ carry, so a theme can reach each part by its class.
 | `--ql-lead-grid-min` | the grid's smallest width with the running game's card |
 | `--ql-panel-width` | the panel's width |
 | `--ql-panel-width-wide` | the panel's width when the edition asks for a wide one |
-| `--ql-panel-bg` | the native panel's background when the edition asks for one, the menu's colour nearly closed |
+| `--ql-panel-bg` | the native panel's background when the edition asks for one, the menu's colour |
 | `--ql-panel-bg-clean` | that background in the clean look |
 | `--ql-panel-text-shadow-clean` | the shadow behind the panel's text in the clean look |
-| `--ql-panel-card-bg` | a card's background in the native panel that has its own: none |
 | `--ql-panel-line` | the line at the panel's edge: none |
 | `--ql-panel-line-clean` | that line in the clean look |
 | `--ql-panel-card-shadow` | a card's shadow in the native panel, and the running game's in both looks |
-| `--ql-play-banner-ratio` | the shape of the game's banner in the column beside the panel |
 | `--ql-play-head` | how much of the name and the banner over that column's first line shows with it |
+| `--ql-play-gap` | the space between the blocks of a game's play in the grid |
+| `--ql-play-card-pad` | the padding of those blocks |
+| `--ql-play-banner-panel` | the height of the game's banner in the column beside the panel |
+| `--ql-play-banner-list` | that height in the list |
+| `--ql-play-banner-grid` | that height in the grid |
+| `--ql-reentry-gap` | the space between Reentry's lines on the panel's card |
+| `--ql-reentry-line-size` | the size of their text |
 | `--ql-quiet-opacity` | the quiet line's opacity |
 | `--ql-quiet-why-size` | the quiet line's text size |
 | `--ql-game-art-size` | a game's picture beside its name in the statistics |
@@ -669,6 +735,9 @@ from the number of cards and that space; a theme changes the block through `--ql
 | `.ql-card` | one card, the layer's `.sh-layer-card`, with its parts the layer's `.sh-layer-card__*` |
 | `.ql-card--icon` | a card with its art |
 | `.ql-card--current` | the running game's card, set first and apart |
+| `.ql-card--reentry` | that card while it is Reentry |
+| `.ql-reentry-lines` | Reentry's lines on the panel's card |
+| `.ql-reentry-line` | one of them |
 | `.ql-quiet` | the line shown when there is no card |
 | `.ql-icon` | a card's art or type icon |
 | `.ql-icon--art` | a game's art image |
@@ -679,6 +748,10 @@ from the number of cards and that space; a theme changes the block through `--ql
 | `.ql-play-banner` | the game's banner in the column beside the panel, the layer's `.sh-layer-flyout` |
 | `.ql-play-head` | the game's name and reason at the top of that column, set in from the top by the panel's inset (`--sh-layer-panel-inset`) |
 | `.ql-play-totals` | that column's lines of play time and sessions |
+| `.ql-play` | a game's play in the stack, the list or the grid |
+| `.ql-play-row` | a line of play time in the list: a label and its value |
+| `.ql-play-value` | that value |
+| `.ql-play-action` | a button at its end |
 | `.ql-playing` | the running game's card in the panel |
 | `.ql-version` | the product's name and version at the end of the panel, from `PanelFooter` |
 | `.ql-tab-performance` | the performance tab's section |

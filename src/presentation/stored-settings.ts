@@ -3,6 +3,7 @@
 // and kept even when saving it fails, so the panel follows what the user chose.
 import type {
   ShDeclaredField,
+  ShDeclaredSection,
   ShSettingsPort,
   ShSettingsSnapshot,
   ShSettingValue,
@@ -22,14 +23,17 @@ import {
  */
 export const SETTINGS_KEY = "values";
 
+type Fields = ReadonlyMap<string, ShDeclaredField>;
+
+const fieldsOf = (sections: readonly ShDeclaredSection[]): Fields =>
+  new Map(sections.flatMap((section) => section.fields.map((field) => [field.id, field])));
+
 // The native integrations and the additional features are kept beside the shared settings; the
 // panel draws them apart.
-function declaredFields(): ReadonlyMap<string, ShDeclaredField> {
-  const sections = [...SETTINGS_DECLARATION.sections, NATIVE_SECTION, ADDITIONAL_SECTION];
-  return new Map(sections.flatMap((section) => section.fields.map((field) => [field.id, field])));
-}
+const declaredFields = () =>
+  fieldsOf([...SETTINGS_DECLARATION.sections, NATIVE_SECTION, ADDITIONAL_SECTION]);
 
-const defaultsOf = (fields: ReadonlyMap<string, ShDeclaredField>) =>
+const defaultsOf = (fields: Fields) =>
   Object.fromEntries([...fields].map(([id, field]) => [id, field.default]));
 
 // Each made in one call, so a build that reads no stored setting leaves both out.
@@ -65,7 +69,11 @@ const offered = (field: ShDeclaredField, value: unknown) =>
  * settingRefusal("retentionDays", 45); // "not-an-option"
  */
 export function settingRefusal(id: string, value: unknown): SettingRefusal | undefined {
-  const field = FIELDS.get(id);
+  return refusalIn(FIELDS, id, value);
+}
+
+function refusalIn(fields: Fields, id: string, value: unknown): SettingRefusal | undefined {
+  const field = fields.get(id);
   if (!field) return "unknown-key";
   if (typeof value !== typeof field.default) return "wrong-type";
   if (!offered(field, value)) return "not-an-option";
@@ -73,10 +81,10 @@ export function settingRefusal(id: string, value: unknown): SettingRefusal | und
 }
 
 // What a saved value holds that its fields still take.
-function kept(saved: unknown): ShSettingsSnapshot {
+function kept(fields: Fields, saved: unknown): ShSettingsSnapshot {
   if (typeof saved !== "object" || saved === null) return {};
   const fine = Object.entries(saved).filter(
-    ([id, value]) => settingRefusal(id, value) === undefined,
+    ([id, value]) => refusalIn(fields, id, value) === undefined,
   );
   return Object.fromEntries(fine);
 }
@@ -86,7 +94,7 @@ function kept(saved: unknown): ShSettingsSnapshot {
  * @since 0.3.0
  */
 export interface StoredSettings {
-  /** Read, observe and write; {@link settingRefusal} checks each write. */
+  /** Read, observe and write; each write is checked as {@link settingRefusal} checks a value. */
   readonly port: ShSettingsPort;
   /** Reads the saved values; the defaults stay where the read fails. */
   load(): Promise<void>;
@@ -95,15 +103,23 @@ export interface StoredSettings {
 /**
  * The settings over an edition's key-value store: the defaults until `load` reads what was saved,
  * leaving out what the fields no longer take. A write its field takes is kept at once and every
- * value saved under {@link SETTINGS_KEY}; `onError` hears a read or a save that fails.
+ * value saved under {@link SETTINGS_KEY}; `onError` hears a read or a save that fails. `beside`
+ * names the sections an edition keeps after the others, such as `SAVES_SECTION` where it reads
+ * saves.
  * @since 0.3.0
  * @example
  * const settings = storedSettings(kv, (error) => console.warn("the settings", error));
  * await settings.load();
  * settings.port.set("retentionDays", 90); // { status: "ok" }
  */
-export function storedSettings(kv: KeyValue, onError: (error: unknown) => void): StoredSettings {
-  let values: ShSettingsSnapshot = { ...ALL_DEFAULT_SETTINGS };
+export function storedSettings(
+  kv: KeyValue,
+  onError: (error: unknown) => void,
+  beside: readonly ShDeclaredSection[] = [],
+): StoredSettings {
+  const fields = beside.length === 0 ? FIELDS : new Map([...FIELDS, ...fieldsOf(beside)]);
+  const defaults = defaultsOf(fields);
+  let values: ShSettingsSnapshot = { ...defaults };
   const listeners = new Set<(snapshot: ShSettingsSnapshot) => void>();
   const changed = (next: ShSettingsSnapshot) => {
     values = next;
@@ -112,7 +128,7 @@ export function storedSettings(kv: KeyValue, onError: (error: unknown) => void):
   const port: ShSettingsPort = {
     get: () => values,
     set(id: string, value: ShSettingValue): ShSettingWriteResult {
-      const reason = settingRefusal(id, value);
+      const reason = refusalIn(fields, id, value);
       if (reason) return { status: "refused", reason };
       changed({ ...values, [id]: value });
       kv.set(SETTINGS_KEY, values).catch(onError);
@@ -128,6 +144,6 @@ export function storedSettings(kv: KeyValue, onError: (error: unknown) => void):
     load: () =>
       kv
         .get(SETTINGS_KEY)
-        .then((saved) => changed({ ...ALL_DEFAULT_SETTINGS, ...kept(saved) }), onError),
+        .then((saved) => changed({ ...defaults, ...kept(fields, saved) }), onError),
   };
 }

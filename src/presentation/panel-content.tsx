@@ -1,9 +1,10 @@
-// The panel as every edition draws it. The top never folds: the running game's card, the capture
-// and the edition's own lines, the recovery offer and a newer version, the statistics with whose
-// play they show, and the cards' reload. Under it the sections fold: the cards (open at first, the
-// look last), the notifications, the history with its data, and the additional features and the
-// native integrations where the edition offers them. The version the edition gives closes it.
-import { type ShSectionMemory, useShShownSections } from "@shelveslabs/ui";
+// The panel as every edition draws it. The top never folds: the running game's card, the capture,
+// what is wrong with the history and the edition's own lines, the recovery offer and a newer
+// version, and the statistics with whose play they show. Under it the sections fold: the cards
+// (open at first, their reload last), the notifications, the history with the way to its data, the
+// save reading where the edition offers it, and the advanced settings. The version the edition
+// gives closes it.
+import { type ShDeclaredSection, type ShSectionMemory, useShShownSections } from "@shelveslabs/ui";
 import { type ReactNode, useState } from "react";
 import type {
   LeaseState,
@@ -13,19 +14,22 @@ import type {
   Translate as TranslateOf,
 } from "../index";
 import { type AccountChoiceEngine, AccountRow } from "./account-choice";
-import { AdditionalSection, type OwnTabPort, UpdateNotice, type UpdatesPort } from "./additional";
+import { type OwnTabPort, UpdateNotice, type UpdatesPort } from "./additional";
+import { AdvancedSection, isCounting } from "./advanced";
 import { RecoveryOffer } from "./backup";
 import type { PresentationKey } from "./catalogs";
 import type { HistoryFiles } from "./files";
 import type { PageArt } from "./game-art";
 import type { ClientPlaytime } from "./game-detail";
+import { useNamesRetry, useStore } from "./hooks";
 import type { GameNames } from "./names";
-import { NativeSection } from "./native";
+import type { PanelReturn } from "./land";
 import type { CardsReload } from "./overlay-root";
 import {
   CaptureStatus,
   DeclaredSection,
   HistorySection,
+  HistoryWarnings,
   LeaseStatus,
   type PanelDisplay,
   type PanelEngine,
@@ -34,12 +38,14 @@ import {
   StatsRow,
 } from "./panel";
 import { type PlayingEngine, PlayingNow } from "./playing-now";
+import { type SavesPort, SavesSection } from "./saves";
 import { panelSections } from "./sections";
 import { PanelFooter } from "./panel-footer";
 
 type Translate = TranslateOf<PresentationKey>;
 
-/** The declared section the history's data joins. */
+const CARDS = "cards";
+/** The declared section whose rules the History and the advanced settings share. */
 const HISTORY = "history";
 
 // Status lines have no inset of their own; these line up with the rows below them.
@@ -80,23 +86,23 @@ export interface PanelContentProps {
   readonly updates?: UpdatesPort;
   /** Whether the edition can give QuickLayer a tab of its own; none leaves its row out. */
   readonly ownTab?: OwnTabPort;
+  /**
+   * The save reading the edition runs; none leaves its section out, and Reentry's rows with it.
+   * @since 0.3.0
+   */
+  readonly saves?: SavesPort;
   readonly openStats?: () => void;
   /**
-   * Opens the statistics page on the changes the user made to sessions; no row without it.
+   * Opens the statistics page on the history's data; without it the history's section does what
+   * that page does, as far as it needs no page.
    * @since 0.3.0
    */
-  readonly openChanges?: () => void;
+  readonly openData?: () => void;
   /**
-   * Opens the statistics page on the short sessions to delete together; no row without it.
+   * Takes the focus back to the row that opened that page, as the page is left.
    * @since 0.3.0
    */
-  readonly openShortSessions?: () => void;
-  /**
-   * Opens the statistics page on the import of a history; without it "Import history" reads
-   * QuickLayer's own file at once.
-   * @since 0.3.0
-   */
-  readonly openImport?: () => void;
+  readonly back?: PanelReturn;
   /** The edition's own lines, after the capture's. */
   readonly status?: ReactNode;
   /** The product's name. */
@@ -115,6 +121,8 @@ export interface PanelContentProps {
 
 function PanelTop(props: PanelContentProps) {
   const { engine, t } = props;
+  // Paused, no edition records play.
+  const { paused } = useStore(engine.state);
   return (
     <>
       <PlayingNow
@@ -127,40 +135,62 @@ function PanelTop(props: PanelContentProps) {
       />
       <div style={LINES}>
         <CaptureStatus engine={engine} t={t} />
-        {props.lease ? <LeaseStatus lease={props.lease} t={t} /> : null}
+        <HistoryWarnings engine={engine} name={props.name} t={t} />
+        {props.lease && !paused ? <LeaseStatus lease={props.lease} t={t} /> : null}
         {props.status}
       </div>
       <RecoveryOffer engine={engine} locale={props.locale} t={t} />
       {props.updates ? <UpdateNotice updates={props.updates} t={t} /> : null}
       {props.openStats ? <StatsRow t={t} onOpen={props.openStats} /> : null}
       <AccountRow engine={engine} t={t} />
-      {props.reload ? <ReloadCards reload={props.reload} t={t} /> : null}
     </>
   );
 }
 
-function SettingsSections(
-  props: PanelContentProps & { settings: PanelSettings; sections: ShSectionMemory },
-) {
-  const { settings } = props;
+/** The declared sections but the history's; the cards' ends with their reload. */
+function DeclaredSections(props: SectionsProps & { shown: readonly ShDeclaredSection[] }) {
+  const { settings, sections, locale, t, names, reload } = props;
+  return props.shown
+    .filter((section) => section.id !== HISTORY)
+    .map((section) => (
+      <DeclaredSection
+        key={section.id}
+        section={section}
+        settings={settings}
+        sections={sections}
+        locale={locale}
+        t={t}
+        names={names}
+      >
+        {section.id === CARDS && reload ? <ReloadCards reload={reload} t={t} /> : null}
+      </DeclaredSection>
+    ));
+}
+
+type SectionsProps = PanelContentProps & { settings: PanelSettings; sections: ShSectionMemory };
+
+function SettingsSections(props: SectionsProps) {
+  const { settings, saves } = props;
   const shown = useShShownSections(settings.declaration, settings.port);
   const history = shown.find((section) => section.id === HISTORY);
+  const fields = history?.fields ?? [];
+  const kept = history && { ...history, fields: fields.filter((field) => !isCounting(field)) };
   return (
     <>
-      {shown
-        .filter((section) => section.id !== HISTORY)
-        .map((section) => (
-          <DeclaredSection
-            key={section.id}
-            section={section}
-            settings={settings}
-            sections={props.sections}
-            locale={props.locale}
-            t={props.t}
-            names={props.names}
-          />
-        ))}
-      <HistorySection {...props} rules={history ? { section: history, settings } : undefined} />
+      <DeclaredSections {...props} shown={shown} />
+      <HistorySection {...props} rules={kept && { section: kept, settings }} />
+      {saves ? <SavesSection {...props} saves={saves} /> : null}
+      <AdvancedSection {...props} counting={fields.filter(isCounting)} />
+    </>
+  );
+}
+
+/** What the panel draws without settings: nothing that is one. */
+function PlainSections(props: PanelContentProps & { sections: ShSectionMemory }) {
+  return (
+    <>
+      {props.reload ? <ReloadCards reload={props.reload} t={props.t} /> : null}
+      <HistorySection {...props} />
     </>
   );
 }
@@ -170,33 +200,15 @@ export function PanelContent(props: PanelContentProps) {
   const [own] = useState(() => panelSections());
   const sections = props.sections ?? own;
   const { settings } = props;
+  useNamesRetry(props.names, props.engine);
   return (
     <>
       <PanelTop {...props} />
       {settings ? (
         <SettingsSections {...props} settings={settings} sections={sections} />
       ) : (
-        <HistorySection {...props} sections={sections} />
+        <PlainSections {...props} sections={sections} />
       )}
-      {settings ? (
-        <AdditionalSection
-          settings={settings}
-          updates={props.updates}
-          ownTab={props.ownTab}
-          sections={sections}
-          locale={props.locale}
-        />
-      ) : null}
-      {settings && props.nativeAreas ? (
-        <NativeSection
-          settings={settings}
-          areas={props.nativeAreas}
-          tabs={props.tabs}
-          sections={sections}
-          locale={props.locale}
-          t={props.t}
-        />
-      ) : null}
       {props.children}
       <PanelFooter name={props.name} version={props.version} t={props.t} />
     </>
